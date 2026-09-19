@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>I Love Jaipur — A local's guide to the Pink City</title>
+  <meta name="description" content="Skip the tourist traps. A curated guide to Jaipur's palaces, forts, food and bazaars, with sunrise-to-sunset planning for the Pink City.">
+  <meta name="theme-color" content="#FFF6E9">
+  <meta property="og:title" content="I Love Jaipur — A local's guide to the Pink City">
+  <meta property="og:description" content="Palaces, forts, kachoris and bazaars — Jaipur, the way locals love it.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Tiro+Devanagari+Hindi&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- Shared SVG: ogee arch clip for place cards + icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="archClip" clipPathUnits="objectBoundingBox"><path d="M0 1V.4C0 .22 .44 .22 .5 0C.56 .22 1 .22 1 .4V1Z"/></clipPath>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.500" r="2.500" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C5 15.500 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500 4.800 4.800 0 0 1 21 8.800C21 12 19 15.500 12 21Z" fill="currentColor"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="nav" id="nav">
+    <div class="wrap nav-in">
+      <a class="logo" href="#top" aria-label="I Love Jaipur, home">
+        <span class="logo-i">I</span><svg class="logo-heart" aria-hidden="true"><use href="#i-heart"/></svg><span class="logo-name">Jaipur</span>
+      </a>
+      <nav class="nav-links" id="navlinks" aria-label="Main">
+        <a href="#places">Places</a>
+        <a href="#taste">Taste</a>
+        <a href="#bazaars">Bazaars</a>
+        <a href="#light">Golden hour</a>
+        <a href="#plan">Plan</a>
+        <a class="btn btn-sm" href="#letter">Get the letter</a>
+      </nav>
+      <button class="nav-toggle" id="navtoggle" aria-expanded="false" aria-controls="navlinks" aria-label="Open menu">
+        <svg class="ic-open" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ic-close" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="hero-art" data-hero></div>
+      <div class="wrap hero-in">
+        <p class="eyebrow"><span lang="hi" class="hindi">जयपुर</span> · The Pink City</p>
+        <h1>Fall in love with <em>Jaipur,</em> one golden hour at a time.</h1>
+        <p class="lead">Palaces that glow at sunrise, kachoris worth queueing for, and bazaars that smell of jasmine and hot chai. A local's guide to Rajasthan's rose-coloured capital.</p>
+        <div class="hero-cta">
+          <a class="btn" href="#places">Explore the city <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-ghost" href="#plan">Plan 3 days</a>
+        </div>
+      </div>
+      <div class="hero-fade" aria-hidden="true"></div>
+    </section>
+
+    <!-- FACTS -->
+    <section class="facts" aria-label="Jaipur at a glance">
+      <div class="wrap facts-in">
+        <div><strong>1727</strong><span>Founded by Maharaja Sawai Jai Singh II</span></div>
+        <div><strong>3</strong><span>UNESCO World Heritage sites</span></div>
+        <div><strong>953</strong><span>Windows on Hawa Mahal alone</span></div>
+        <div><strong>1876</strong><span>The year the city was painted pink</span></div>
+      </div>
+    </section>
+
+    <!-- MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Hawa Mahal</span><i></i><span>Amer Fort</span><i></i><span>City Palace</span><i></i><span>Jal Mahal</span><i></i><span>Jantar Mantar</span><i></i><span>Nahargarh</span><i></i><span>Johari Bazaar</span><i></i><span>Albert Hall</span><i></i>
+        <span>Hawa Mahal</span><i></i><span>Amer Fort</span><i></i><span>City Palace</span><i></i><span>Jal Mahal</span><i></i><span>Jantar Mantar</span><i></i><span>Nahargarh</span><i></i><span>Johari Bazaar</span><i></i><span>Albert Hall</span><i></i>
+      </div>
+    </div>
+
+    <!-- PLACES -->
+    <section class="section" id="places">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">Must-see</p>
+          <h2>Six places that make the postcard.</h2>
+          <p class="sub">Each one has a best hour. Get the timing right and the crowds thin out, the light softens, and the city shows off.</p>
+        </header>
+
+        <div class="places">
+          <article class="place reveal">
+            <div class="arch"><div class="arch-art" data-art="hawa" role="img" aria-label="Illustration of Hawa Mahal"></div><svg class="arch-line" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1V.4C0 .22 .44 .22 .5 0C.56 .22 1 .22 1 .4V1"/></svg><span class="arch-no">01</span></div>
+            <h3>Hawa Mahal</h3><p class="hi" lang="hi">हवा महल</p>
+            <p>The Palace of Winds: a five-storey honeycomb of 953 tiny windows, built in 1799 so royal women could watch street life unseen. Stand across the road at sunrise, when the sandstone turns rose-gold.</p>
+            <ul class="meta"><li><svg aria-hidden="true"><use href="#i-sun"/></svg>Best at sunrise</li><li><svg aria-hidden="true"><use href="#i-clock"/></svg>45 min</li></ul>
+          </article>
+
+          <article class="place reveal">
+            <div class="arch"><div class="arch-art" data-art="amer" role="img" aria-label="Illustration of Amer Fort"></div><svg class="arch-line" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1V.4C0 .22 .44 .22 .5 0C.56 .22 1 .22 1 .4V1"/></svg><span class="arch-no">02</span></div>
+            <h3>Amer Fort</h3><p class="hi" lang="hi">आमेर किला</p>
+            <p>A hilltop fortress-palace of sandstone and marble, begun in 1592. Walk the ramp early, find the mirrored Sheesh Mahal, then look down over Maota Lake from the ramparts.</p>
+            <ul class="meta"><li><svg aria-hidden="true"><use href="#i-sun"/></svg>Best 8–10 am</li><li><svg aria-hidden="true"><use href="#i-clock"/></svg>Half day</li></ul>
+          </article>
+
+          <article class="place reveal">
+            <div class="arch"><div class="arch-art" data-art="city" role="img" aria-label="Illustration of the City Palace"></div><svg class="arch-line" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1V.4C0 .22 .44 .22 .5 0C.56 .22 1 .22 1 .4V1"/></svg><span class="arch-no">03</span></div>
+            <h3>City Palace</h3><p class="hi" lang="hi">सिटी पैलेस</p>
+            <p>Still home to Jaipur's royal family. Courtyards, peacock gates and the seven-storey Chandra Mahal, folded into one walled compound at the heart of the old city.</p>
+            <ul class="meta"><li><svg aria-hidden="true"><use href="#i-sun"/></svg>Best in the morning</li><li><svg aria-hidden="true"><use href="#i-clock"/></svg>2 hrs</li></ul>
+          </article>
+
+          <article class="place reveal">
+            <div class="arch"><div class="arch-art" data-art="jal" role="img" aria-label="Illustration of Jal Mahal"></div><svg class="arch-line" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1V.4C0 .22 .44 .22 .5 0C.56 .22 1 .22 1 .4V1"/></svg><span class="arch-no">04</span></div>
+            <h3>Jal Mahal</h3><p class="hi" lang="hi">जल महल</p>
+            <p>A palace afloat in Man Sagar Lake. Visitors admire it from the shore rather than go inside, and the view at dusk, with the Aravallis behind, is Jaipur at its most cinematic.</p>
+            <ul class="meta"><li><svg aria-hidden="true"><use href="#i-sun"/></svg>Best at sunset</li><li><svg aria-hidden="true"><use href="#i-clock"/></svg>30 min</li></ul>
+          </article>
+
+          <article class="place reveal">
+            <div class="arch"><div class="arch-art" data-art="jantar" role="img" aria-label="Illustration of Jantar Mantar"></div><svg class="arch-line" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1V.4C0 .22 .44 .22 .5 0C.56 .22 1 .22 1 .4V1"/></svg><span class="arch-no">05</span></div>
+            <h3>Jantar Mantar</h3><p class="hi" lang="hi">जंतर मंतर</p>
+            <p>An 18th-century open-air observatory of giant stone instruments. The Samrat Yantra sundial rises 27 metres and still keeps time by the sun. A UNESCO World Heritage Site.</p>
+            <ul class="meta"><li><svg aria-hidden="true"><use href="#i-sun"/></svg>Best late morning</li><li><svg aria-hidden="true"><use href="#i-clock"/></svg>1 hr</li></ul>
+          </article>
+
+          <article class="place reveal">
+            <div class="arch"><div class="arch-art" data-art="nahar" role="img" aria-label="Illustration of Nahargarh Fort"></div><svg class="arch-line" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1V.4C0 .22 .44 .22 .5 0C.56 .22 1 .22 1 .4V1"/></svg><span class="arch-no">06</span></div>
+            <h3>Nahargarh Fort</h3><p class="hi" lang="hi">नाहरगढ़</p>
+            <p>The “abode of tigers” watches over the city from the ridge. Come for sunset: the whole pink grid glows below you while the sky changes colour above.</p>
+            <ul class="meta"><li><svg aria-hidden="true"><use href="#i-sun"/></svg>Best at sunset</li><li><svg aria-hidden="true"><use href="#i-clock"/></svg>2 hrs</li></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- TASTE -->
+    <section class="section dark jali" id="taste">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">Taste of Jaipur</p>
+          <h2>Eat like you live here.</h2>
+          <p class="sub">Six plates and cups that define the city. The spots below are good starting points — hours and quality shift, so check before you go.</p>
+        </header>
+        <div class="food">
+          <article class="dish reveal"><div class="plate" data-food="kachori"></div><h3>Pyaaz kachori</h3><p>Flaky, spiced onion pastry served hot with tamarind chutney. Jaipur's breakfast.</p><p class="try"><svg aria-hidden="true"><use href="#i-pin"/></svg>Start at Rawat Mishthan Bhandar</p></article>
+          <article class="dish reveal"><div class="plate" data-food="ghewar"></div><h3>Ghewar</h3><p>A lacy honeycomb disc soaked in syrup and crowned with rabri. Peaks in monsoon and Teej season.</p><p class="try"><svg aria-hidden="true"><use href="#i-pin"/></svg>Start at LMB, Johari Bazaar</p></article>
+          <article class="dish reveal"><div class="plate" data-food="dalbati"></div><h3>Dal baati churma</h3><p>Baked wheat baatis cracked into ghee, with five-lentil dal and sweet crumbled churma.</p><p class="try"><svg aria-hidden="true"><use href="#i-pin"/></svg>Start at Chokhi Dhani</p></article>
+          <article class="dish reveal"><div class="plate" data-food="laalmaas"></div><h3>Laal maas</h3><p>Fiery mutton curry coloured by Mathania chillies. A Rajput hunting-lodge classic.</p><p class="try"><svg aria-hidden="true"><use href="#i-pin"/></svg>Start at Handi, MI Road</p></article>
+          <article class="dish reveal"><div class="plate" data-food="lassi"></div><h3>Kulhad lassi</h3><p>Thick, creamy and topped with malai, in a clay cup you get to smash afterwards.</p><p class="try"><svg aria-hidden="true"><use href="#i-pin"/></svg>Start at Lassiwala, MI Road</p></article>
+          <article class="dish reveal"><div class="plate" data-food="chai"></div><h3>Masala chai</h3><p>Boiled hard with ginger and cardamom at a roadside tapri, in a clay cup.</p><p class="try"><svg aria-hidden="true"><use href="#i-pin"/></svg>Any tapri near Hawa Mahal</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAZAARS -->
+    <section class="section sand" id="bazaars">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">Bazaars &amp; crafts</p>
+          <h2>Bring an empty bag.</h2>
+          <p class="sub">Jaipur has worked in stone, cloth and clay for three centuries. Buy from the people who make it, and bargain gently.</p>
+        </header>
+        <div class="craft">
+          <article class="tile t1 reveal"><div class="tile-art" data-craft="block"></div><div class="tile-txt"><h3>Block printing</h3><p>Hand-carved wooden blocks and natural dyes. Try a workshop in Sanganer or Bagru.</p><span>Sanganer · Bagru</span></div></article>
+          <article class="tile t2 reveal"><div class="tile-art" data-craft="pottery"></div><div class="tile-txt"><h3>Blue pottery</h3><p>Quartz-glazed ceramics in cobalt and turquoise, with no clay in the mix.</p><span>Studios on Amer Road</span></div></article>
+          <article class="tile t3 reveal"><div class="tile-art" data-craft="bangles"></div><div class="tile-txt"><h3>Lac bangles</h3><p>Glitter-set stacks in every colour.</p><span>Tripolia Bazaar</span></div></article>
+          <article class="tile t4 reveal"><div class="tile-art" data-craft="gems"></div><div class="tile-txt"><h3>Gems &amp; jewellery</h3><p>Kundan, meenakari and uncut stones on the city's old jewellers' street.</p><span>Johari Bazaar</span></div></article>
+          <article class="tile t5 reveal"><div class="tile-art" data-craft="mojari"></div><div class="tile-txt"><h3>Mojari</h3><p>Embroidered leather jootis with curled toes.</p><span>Bapu Bazaar</span></div></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- GOLDEN HOUR -->
+    <section class="section light" id="light">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">Golden hour</p>
+          <h2>The same city, four different lights.</h2>
+          <p class="sub">Jaipur is a place you visit twice in a day. Slide through it and see when to be where.</p>
+        </header>
+        <div class="scene" data-time="sunset" id="scene">
+          <div class="scene-art" data-scene></div>
+          <div class="scene-ui">
+            <div class="seg" role="radiogroup" aria-label="Time of day">
+              <button type="button" role="radio" aria-checked="false" data-set="dawn">Sunrise</button>
+              <button type="button" role="radio" aria-checked="false" data-set="noon">Midday</button>
+              <button type="button" role="radio" aria-checked="true" data-set="sunset">Sunset</button>
+              <button type="button" role="radio" aria-checked="false" data-set="night">Night</button>
+            </div>
+            <p class="scene-cap" id="scenecap" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAN -->
+    <section class="section" id="plan">
+      <div class="wrap plan">
+        <header class="sec-head reveal">
+          <p class="eyebrow">Plan</p>
+          <h2>Three days, well spent.</h2>
+          <p class="sub">A gentle pace with the big sights at the right hours, and room for a chai whenever you fancy one.</p>
+          <div class="tabs" role="tablist" aria-label="Itinerary days">
+            <button role="tab" id="tab-1" aria-controls="day-1" aria-selected="true"><b>Day 1</b><span>The Pink City</span></button>
+            <button role="tab" id="tab-2" aria-controls="day-2" aria-selected="false" tabindex="-1"><b>Day 2</b><span>Forts &amp; water</span></button>
+            <button role="tab" id="tab-3" aria-controls="day-3" aria-selected="false" tabindex="-1"><b>Day 3</b><span>Craft &amp; culture</span></button>
+          </div>
+        </header>
+
+        <div class="panels reveal">
+          <ol class="timeline" role="tabpanel" id="day-1" aria-labelledby="tab-1">
+            <li><time>7:00</time><div><h3>Hawa Mahal at sunrise</h3><p>Photograph the facade from the cafes opposite before the traffic wakes up.</p></div></li>
+            <li><time>9:30</time><div><h3>City Palace</h3><p>Courtyards, the peacock gate and the royal museum. Allow two hours.</p></div></li>
+            <li><time>12:00</time><div><h3>Jantar Mantar</h3><p>Next door. Shadows are sharpest near noon, which is when the sundial is at its best.</p></div></li>
+            <li><time>13:30</time><div><h3>Kachori and thali in the bazaars</h3><p>Refuel in Johari Bazaar, then wander for jewellery and textiles.</p></div></li>
+            <li><time>18:00</time><div><h3>Albert Hall Museum at dusk</h3><p>The building lights up after dark, and the square fills with locals.</p></div></li>
+          </ol>
+          <ol class="timeline" role="tabpanel" id="day-2" aria-labelledby="tab-2" hidden>
+            <li><time>8:00</time><div><h3>Amer Fort, early</h3><p>Beat the tour buses. Explore the Sheesh Mahal and the ramparts.</p></div></li>
+            <li><time>11:30</time><div><h3>Panna Meena ka Kund</h3><p>A photogenic stepwell nearby, with geometric staircases on every side.</p></div></li>
+            <li><time>14:00</time><div><h3>Lunch, then Jal Mahal</h3><p>Stop on the lake promenade for the palace floating on the water.</p></div></li>
+            <li><time>17:00</time><div><h3>Nahargarh at sunset</h3><p>Go up before the light turns. Stay until the city switches on below.</p></div></li>
+            <li><time>20:00</time><div><h3>Dinner with a view</h3><p>Rooftop or fort-side. Order the laal maas if you eat meat.</p></div></li>
+          </ol>
+          <ol class="timeline" role="tabpanel" id="day-3" aria-labelledby="tab-3" hidden>
+            <li><time>9:00</time><div><h3>Block-printing workshop</h3><p>Sanganer or Bagru. Carve, dip, stamp, and take your own cloth home.</p></div></li>
+            <li><time>12:30</time><div><h3>Anokhi Museum of Hand Printing</h3><p>A restored haveli near Amer that explains the craft you just tried.</p></div></li>
+            <li><time>15:00</time><div><h3>Blue pottery &amp; Bapu Bazaar</h3><p>Pick up ceramics, jootis and fabric. Keep the bargaining friendly.</p></div></li>
+            <li><time>18:30</time><div><h3>Aarti at Birla Mandir</h3><p>The white marble temple glows at dusk, and the evening prayers are calm and beautiful.</p></div></li>
+            <li><time>20:00</time><div><h3>Village-style dinner</h3><p>Finish with a proper Rajasthani thali. Save room for churma.</p></div></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHEN TO GO -->
+    <section class="section when" id="when">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">When to go</p>
+          <h2>Winter is the sweet spot.</h2>
+          <p class="sub">Days are golden and nights are cool from November to February. Summer is fierce, and the monsoon turns the hills green.</p>
+        </header>
+        <ul class="months reveal" aria-label="Month-by-month guide">
+          <li class="m-best"><b>Jan</b><span>Perfect</span></li><li class="m-best"><b>Feb</b><span>Perfect</span></li><li class="m-good"><b>Mar</b><span>Warm</span></li><li class="m-hot"><b>Apr</b><span>Hot</span></li>
+          <li class="m-xhot"><b>May</b><span>Very hot</span></li><li class="m-xhot"><b>Jun</b><span>Very hot</span></li><li class="m-rain"><b>Jul</b><span>Monsoon</span></li><li class="m-rain"><b>Aug</b><span>Monsoon</span></li>
+          <li class="m-good"><b>Sep</b><span>Humid</span></li><li class="m-good"><b>Oct</b><span>Good</span></li><li class="m-best"><b>Nov</b><span>Perfect</span></li><li class="m-best"><b>Dec</b><span>Perfect</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- LETTER -->
+    <section class="letter" id="letter">
+      <div class="wrap">
+        <div class="letter-card reveal">
+          <p class="eyebrow">The Jaipur letter</p>
+          <h2>One note a month, from the pink city.</h2>
+          <p>New cafes, festival dates and the best time to visit a place you'd otherwise miss. No spam, ever.</p>
+          <form id="letterform" class="letter-form" novalidate>
+            <label for="email">Email address</label>
+            <div class="letter-row">
+              <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
+              <button class="btn" type="submit">Notify me</button>
+            </div>
+            <p class="form-msg" id="formmsg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-in">
+      <a class="logo logo-light" href="#top" aria-label="I Love Jaipur, back to top"><span class="logo-i">I</span><svg class="logo-heart" aria-hidden="true"><use href="#i-heart"/></svg><span class="logo-name">Jaipur</span></a>
+      <p>Made with love for the Pink City. <span lang="hi" class="hindi">पधारो म्हारे देश</span></p>
+      <p class="fine">© <span id="year">2026</span> ilovejaipur.in · Opening hours and prices change, so confirm before you go.</p>
+    </div>
+  </footer>
+
+  <script src="js/art.js" defer></script>
+  <script src="js/main.js" defer></script>
+</body>
+</html>
