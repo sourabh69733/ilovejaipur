@@ -4,7 +4,7 @@ A local's guide to Jaipur, the Pink City. Static site with no build step and no 
 
 ## Run it
 
-Open `index.html`, or serve the folder:
+Serve the folder (links between pages need a server):
 
 ```sh
 python3 -m http.server 8000   # then visit http://localhost:8000
@@ -12,13 +12,25 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 ## Structure
 
-- `index.html`: all content and markup
+- `index.html`: the homepage
+- `jaipur-monument-timings-tickets/`, `jaipur-itinerary-3-days/`, `best-time-to-visit-jaipur/`, `jaipur-food-guide/`: guide pages
+- `404.html`: not-found page (uses absolute paths)
 - `css/styles.css`: design tokens (palette, type), layout, responsive rules, the day/night scene states
 - `js/art.js`: every illustration (landmarks, food, craft tiles, hero, scene), generated as inline SVG
-- `js/main.js`: nav, scroll reveal, hero parallax, time-of-day scene, itinerary tabs, newsletter form
+- `js/main.js`: nav, scroll reveal, hero parallax, Jaipur clock and sun times, ticket calculator, month guide, share buttons, time-of-day scene, itinerary tabs, newsletter form
 
-## To do before launch
+## Updating prices and hours
 
-- Newsletter form has no backend. Set `ENDPOINT` in `js/main.js` (Formspree, Buttondown, etc.).
-- Check the food spots and place details (hours change).
-- Add an `og:image` for link previews.
+Ticket prices live in four places. Change them together:
+
+1. `PRICE` and `COMBO` in `js/main.js` (the calculator)
+2. The place cards and FAQ in `index.html` (the FAQ is also in the JSON-LD block)
+3. The tables and FAQ in `jaipur-monument-timings-tickets/index.html`
+4. "What the tickets cost" in `jaipur-itinerary-3-days/index.html`
+
+When a page changes, also update its visible date, `dateModified` and the `lastmod` in `sitemap.xml`.
+
+## To do
+
+- The newsletter section stays hidden until `ENDPOINT` is set in `js/main.js` (Formspree, Buttondown, etc.).
+- Check the food spots in person.

@@ -333,7 +333,7 @@
         ${place(amer({ ...hz(PAL.sand, 0.45, '#EBA898'), dark: '#D98D82' }), 1462, 660, 0.62)}</g>
       <g class="px" data-depth=".14">${street(-20, 1620, 830, rnd, hz(PAL.pink, 0.25), 60, 150)}${place(hawa(PAL.pink), 1130, 840, 1.5)}</g>
       <g class="px" data-depth=".05">${street(-20, 1620, 910, rnd, PAL.deep, 34, 80)}</g>
-      <g class="px" data-depth=".5">${kite(1010, 200, '#E0447A', '#F4A81D', 0)}${kite(1500, 160, '#1E7A85', '#F4A81D', -2)}${kite(880, 330, '#F4A81D', '#B04A56', -4)}</g>
+      <g class="px" data-depth=".5">${kite(1010, 200, '#E0447A', '#F4A81D', 0)}${kite(1500, 160, '#1E7A85', '#F4A81D', -2)}${kite(1240, 110, '#F4A81D', '#B04A56', -4)}</g>
       ${bird(150, 46, 0)}${bird(230, 58, -14, .8)}${bird(90, 52, -30, 1.1)}${bird(310, 64, -8, .7)}${bird(200, 40, -22, .9)}
     </svg>`;
   }
