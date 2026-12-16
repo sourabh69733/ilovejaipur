@@ -21,6 +21,8 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 ## Updating prices and hours
 
+The official source for state monuments is https://obms-tourist.rajasthan.gov.in/ (open a monument, then its Prices and Timings tabs). City Palace is on https://citypalace.org/visit.
+
 Ticket prices live in four places. Change them together:
 
 1. `PRICE` and `COMBO` in `js/main.js` (the calculator)
