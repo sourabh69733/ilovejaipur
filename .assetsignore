@@ -1,0 +1,13 @@
+# Files listed here are not uploaded or served by the Worker.
+# Same syntax as .gitignore. Add any new non-site file here.
+
+# Git, editor and tool files (all dotfiles and dot folders)
+.*
+node_modules
+
+# Docs and notes
+*.md
+/docs
+
+# Deploy config
+wrangler.jsonc

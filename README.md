@@ -10,6 +10,14 @@ Serve the folder (links between pages need a server):
 python3 -m http.server 8000   # then visit http://localhost:8000
 ```
 
+## Deploy
+
+The site runs on the Cloudflare Worker `ilovejaipur`, using static assets only (no Worker script). Config is in `wrangler.jsonc`, and `not_found_handling` shows `404.html` for unknown paths. The GitHub repo is connected to the Worker in the Cloudflare dashboard.
+
+The whole folder is the asset directory, so `.assetsignore` (gitignore syntax) lists what must not be uploaded or served: `.git`, dotfiles, Markdown files, `docs/`, `wrangler.jsonc`. If you add a file or folder that is not part of the site, add it to `.assetsignore`, or it will be public.
+
+To check locally without logging in: `npx wrangler dev`.
+
 ## Structure
 
 - `index.html`: the homepage
