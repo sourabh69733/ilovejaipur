@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sourabh69733.github.io/ilovejaipur/sitemap.xml
+Sitemap: https://ilovejaipur.in/sitemap.xml
