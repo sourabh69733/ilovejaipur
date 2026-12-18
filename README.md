@@ -24,6 +24,7 @@ To check locally without logging in: `npx wrangler dev`.
 - `jaipur-monument-timings-tickets/`, `jaipur-itinerary-3-days/`, `best-time-to-visit-jaipur/`, `jaipur-food-guide/`: guide pages
 - `404.html`: not-found page (uses absolute paths)
 - `css/styles.css`: design tokens (palette, type), layout, responsive rules, the day/night scene states
+- `fonts/`: self-hosted DM Sans, Fraunces and Tiro Devanagari Hindi (woff2, split by Unicode range; `@font-face` rules are at the top of `css/styles.css`), with their SIL OFL licences as `OFL-*.txt`. Files come from fonts.gstatic.com, the same ones Google Fonts serves
 - `js/art.js`: every illustration (landmarks, food, craft tiles, hero, scene), generated as inline SVG
 - `js/main.js`: nav, scroll reveal, hero parallax, Jaipur clock and sun times, ticket calculator, month guide, share buttons, time-of-day scene, itinerary tabs, newsletter form
 
