@@ -408,7 +408,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .table thead th { background: var(--sand); color: var(--maroon); white-space: nowrap; }
 .table tbody th { color: var(--maroon); font-weight: 600; }
 .table tbody tr:last-child > * { border-bottom: 0; }
-@media (max-width: 700px) { .table-hours td:nth-child(2) { min-width: 11rem; } }
+@media (max-width: 1099px) {
+  .table-hours td:nth-child(2) { min-width: 11rem; }
+  .table-hours thead th { white-space: normal; }
+}
 .prose .timeline { margin: 1.4em 0; }
 .prose .day-cta { margin-bottom: 1em; }
 .next { border-top: 1px solid rgba(75, 23, 39, .16); margin-top: clamp(48px, 7vw, 80px); padding-top: clamp(32px, 5vw, 52px); }
