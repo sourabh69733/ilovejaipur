@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jaipur's old city in 3D (prototype)</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="A 3D map of Jaipur's old city you can move around in, with real streets and building outlines in the light of Jaipur right now.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="map.css">
+</head>
+<body>
+  <main id="intro">
+    <p class="eyebrow">Prototype</p>
+    <h1>Jaipur's old city in 3D</h1>
+    <p>Real streets and more than 43,000 real building outlines, in the light of Jaipur right now. Building heights are estimates.</p>
+    <p id="startline"><button id="start" type="button">Start exploring</button></p>
+    <p class="small" id="startnote">Downloads up to 1 MB. Drag to move, pinch or scroll to zoom.</p>
+    <p class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>. Outlines and heights: <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a>, Microsoft.</p>
+  </main>
+
+  <div id="map" hidden>
+    <canvas id="view" tabindex="0" role="application" aria-label="3D map of Jaipur's old city" aria-describedby="keys"></canvas>
+    <p id="keys" class="sr">Arrow keys move. Plus and minus zoom. Shift with arrow keys turns and tilts. Escape leaves the map view.</p>
+
+    <div class="panel top">
+      <p id="when" aria-live="polite"></p>
+      <div class="seg" role="group" aria-label="Time of day">
+        <button type="button" data-time="now" aria-pressed="true">Now</button>
+        <button type="button" data-time="sunrise" aria-pressed="false">Sunrise</button>
+        <button type="button" data-time="midday" aria-pressed="false">Midday</button>
+        <button type="button" data-time="sunset" aria-pressed="false">Sunset</button>
+        <button type="button" data-time="night" aria-pressed="false">Night</button>
+      </div>
+    </div>
+    <button type="button" id="close" class="round" aria-label="Close the 3D map">✕</button>
+
+    <div class="tools">
+      <button type="button" class="round" data-do="in" aria-label="Zoom in">+</button>
+      <button type="button" class="round" data-do="out" aria-label="Zoom out">−</button>
+      <button type="button" class="round" data-do="left" aria-label="Turn left">↺</button>
+      <button type="button" class="round" data-do="right" aria-label="Turn right">↻</button>
+    </div>
+    <div class="panel bottom" role="group" aria-label="Go to">
+      <button type="button" data-view="hawa">Hawa Mahal</button>
+      <button type="button" data-view="bazaar">Bazaar</button>
+      <button type="button" data-view="city">Old city</button>
+    </div>
+
+    <details id="stats" open>
+      <summary>Readout</summary>
+      <pre id="readout"></pre>
+      <button type="button" id="bench">Run 30 s test</button>
+      <button type="button" id="copy">Copy</button>
+    </details>
+    <p class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a></p>
+    <div id="trouble" role="alert" hidden></div>
+  </div>
+  <script type="module" src="start.js"></script>
+</body>
+</html>
