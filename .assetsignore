@@ -11,3 +11,6 @@ node_modules
 
 # Deploy config
 wrangler.jsonc
+
+# Scripts that make the 3D map's data. Not part of the site.
+/tools
