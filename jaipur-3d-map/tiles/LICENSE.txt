@@ -1,6 +1,6 @@
 Map data for Jaipur's old city
 
-The .bin.gz files in this folder are a database made from:
+The .bin.gz files in this folder, and ../real/street.json, are a database made from:
 
 - Building outlines and streets: Overture Maps Foundation, release 2026-12-16.0, https://overturemaps.org
   which includes data (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright,
@@ -12,6 +12,7 @@ The files are available under the Open Database License (ODbL) 1.0:
 https://opendatacommons.org/licenses/odbl/1-0/
 
 Changes made: outlines simplified to about 0.6 m, very small shapes left out, heights estimated from the raster,
-a 3 m height used where there was none, and everything packed into tiles. The format and the scripts are in
+a 3 m height used where there was none, simple blocks added where the height raster shows buildings but no outline exists,
+street fronts around Hawa Mahal straightened, and everything packed into tiles. The format and the scripts are in
 tools/3d-tiles in the site's repository, https://github.com/sourabh69733/ilovejaipur.
 Heights are estimates and are not fit for survey use.
