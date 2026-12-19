@@ -5,14 +5,18 @@ const TARGET = { firstViewMs: 3000, firstViewKB: 500, freezeMs: 50, idle: 0, p95
 let runs = 0;
 
 export async function runTest(map) {
-  const { readout, VIEWS } = map, parts = {}, card = $('#result'), page = $('#map');
+  const { readout } = map, parts = {}, card = $('#result'), page = $('#map');
+  // The same camera path for both looks. At street level the old look keeps its camera 14 m up.
+  const HAWA = { target: [2158, 9, -2101], distance: 118, tilt: 70 }, CITY = { target: [1850, 0, -1900], distance: 1750, tilt: 47 };
   const street = (t) => ({ target: [2196 - t * 95, 4, -2205 + t * 370], distance: 64, tilt: 77, turn: 168 + t * 12 });
+  const level = (t) => ({ target: [2178 + t * 22, 3, -2085 - t * 88], distance: 45, tilt: 88, turn: -14 + t * 20 });
   const steps = [
+    ['Street level, midday', 'midday', 5, level],
     ['Street, midday', 'midday', 5, street],
-    ['Hawa Mahal, sunset', 'sunset', 5, (t) => ({ ...VIEWS.hawa, turn: 30 + t * 80 })],
+    ['Hawa Mahal, sunset', 'sunset', 5, (t) => ({ ...HAWA, turn: 30 + t * 80 })],
     ['Middle, midday', 'midday', 5, (t) => ({ target: [2100 - t * 700, 0, -1900], distance: 480, tilt: 60, turn: t * 90 })],
     ['Fast pan, midday', 'midday', 4, (t) => ({ target: [300 + t * 3000, 0, -900 - t * 1600], distance: 520, tilt: 58, turn: 40 })],
-    ['High, midday', 'midday', 4, (t) => ({ ...VIEWS.city, turn: 20 + t * 60 })],
+    ['High, midday', 'midday', 4, (t) => ({ ...CITY, turn: 20 + t * 60 })],
     ['Street, night', 'night', 4, street],
   ];
   const before = { view: map.look(), mode: map.mode() };
@@ -54,7 +58,10 @@ export async function runTest(map) {
     }
     await settle();
     beating = false;
-    say('Last check: nothing should be drawn now.');
+    say('Last check: traffic slows to a stop, then nothing should be drawn.');
+    map.lock(false);
+    await wait(300);
+    for (let i = 0; i < 150 && !map.settled(); i++) await wait(100);
     const drawn = readout.numbers().frames;
     await wait(4000);
     const idle = readout.numbers().frames - drawn, end = readout.numbers();
@@ -88,7 +95,7 @@ function showCard(card, r) {
   const table = (rows, head) => { const t = make('table'); if (head) { const h = make('thead'); h.append(row(head.map((x) => [x]), 'th')); t.append(h); } const b = make('tbody'); b.append(...rows); t.append(b); return t; };
   const e = r.end, ms = (v) => (v === null ? 'not measured here' : `${v} ms`), ok = (v, limit) => (v === null ? undefined : v <= limit);
   const browser = /(?:Chrome|Firefox|Version)\/[\d]+/.exec(r.browser)?.[0].replace('/', ' ').replace('Version', 'Safari') ?? '';
-  const close = make('button', 'Done'), heading = make('h2', `3D map test, run ${r.run}`);
+  const close = make('button', 'Done'), heading = make('h2', `3D map test, ${r.look} look, run ${r.run}`);
   close.type = 'button';
   close.addEventListener('click', () => { card.hidden = true; $('#view').focus({ preventScroll: true }); });
   heading.tabIndex = -1;

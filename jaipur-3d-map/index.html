@@ -14,9 +14,9 @@
   <main id="intro">
     <p class="eyebrow">Prototype</p>
     <h1>Jaipur's old city in 3D</h1>
-    <p>Real streets and more than 43,000 real building outlines, in the light of Jaipur right now. Building heights are estimates.</p>
+    <p>Real streets and more than 43,000 real building outlines, in the light of Jaipur right now. Building heights are estimates. Around Hawa Mahal the street is drawn in detail, with made-up shops, traffic and people.</p>
     <p id="startline"><button id="start" type="button">Start exploring</button></p>
-    <p class="small" id="startnote">Downloads up to 1 MB. Drag to move, pinch or scroll to zoom.</p>
+    <p class="small" id="startnote">Downloads up to 1.1 MB. Drag to move, pinch or scroll to zoom.</p>
     <p class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>. Outlines and heights: <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a>, Microsoft.</p>
   </main>
 
@@ -34,6 +34,7 @@
         <button type="button" data-time="night" aria-pressed="false">Night</button>
       </div>
     </div>
+    <p id="life" class="panel" hidden><button type="button" id="traffic" aria-pressed="true">Moving traffic</button> <span>Shops, traffic and people are an illustration, not live.</span></p>
     <button type="button" id="close" class="round" aria-label="Close the 3D map">✕</button>
 
     <div class="tools">
@@ -51,7 +52,7 @@
     <details id="stats" open>
       <summary>Readout</summary>
       <pre id="readout"></pre>
-      <button type="button" id="bench">Run test (40 s)</button>
+      <button type="button" id="bench">Run test (1 min)</button>
       <button type="button" id="copy">Copy</button>
     </details>
     <p class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a></p>

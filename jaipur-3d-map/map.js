@@ -3,11 +3,11 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, Matrix4, Box3, Sphere, Raycaster, Vector2, Frustum, Fog,
   HemisphereLight, DirectionalLight, Mesh, Group, Points, BufferGeometry, BufferAttribute, PCFShadowMap, MapControls,
 } from './vendor/three-0.187.0.min.js';
-import { buildingMaterial, streetMaterial, monumentMaterial, lampMaterial, makeGround, makeSky, lightAt, shared } from './look.js';
-import { hawaMahal, PLACE } from './hawa.js';
 import { sunAt, sunTimes, clock } from './sun.js';
 import { createReadout } from './readout.js';
 
+// Where Hawa Mahal's front stands, and the way it faces.
+const PLACE = { x: 2159.4, z: -2100.8 };
 const UNIT = 0.2, FINE = 0.05;
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -36,6 +36,10 @@ export async function openMap(options) {
 }
 
 async function create({ tapped, watch, params }) {
+  // ?look=old opens the first, illustrated version. It is also the fallback where a worker cannot paint.
+  const real = params.get('look') !== 'old' && typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype;
+  const [{ buildingMaterial, streetMaterial, monumentMaterial, lampMaterial, makeGround, makeSky, lightAt, shared, setup }, builder] =
+    await Promise.all(real ? [import('./real/look.js'), import('./real/stretch.js')] : [import('./look.js'), import('./hawa.js')]);
   const canvas = $('#view');
   const phone = matchMedia('(pointer: coarse)').matches || innerWidth < 820;
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -43,6 +47,7 @@ async function create({ tapped, watch, params }) {
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.info.autoReset = false;
+  setup?.(renderer);
   renderer.debug.checkShaderErrors = params.has('debug'); // asking for the error log makes the page wait for the compiler
 
   const scene = new Scene();
@@ -50,6 +55,8 @@ async function create({ tapped, watch, params }) {
   const camera = new PerspectiveCamera(45, 1, 2, 9000);
   const sky = makeSky(), ground = makeGround();
   const hemi = new HemisphereLight(), sun = new DirectionalLight();
+  const stretch = real ? builder.createStretch({ renderer, phone, onReady: stretchReady, onError: (e) => { console.error(e); trouble('Part of the map could not be built. Please reload the page.'); } }) : null;
+  if (stretch) scene.add(stretch.group);
   const sunDir = new Vector3(0, 1, 0);
   sky.material.uniforms.sun.value = sunDir;
   sun.shadow.mapSize.setScalar(phone ? 1024 : 2048);
@@ -62,17 +69,29 @@ async function create({ tapped, watch, params }) {
     const shape = (names) => { const g = new BufferGeometry(); for (const n of names) g.setAttribute(n, new BufferAttribute(new Float32Array(n === 'position' || n === 'normal' || n === 'color' ? 9 : 12), n === 'position' || n === 'normal' || n === 'color' ? 3 : 4)); return g; };
     const warm = new Group();
     warm.add(new Mesh(shape(['position', 'normal', 'tint', 'wall']), materials.building), new Mesh(shape(['position', 'tint']), materials.street),
-      new Mesh(shape(['position', 'normal', 'color']), materials.monument), new Points(shape(['position']), materials.lamp));
+      new Mesh(shape(['position', 'normal', real ? 'pic' : 'color', 'tint']), materials.monument), new Points(shape(['position']), materials.lamp));
+    if (stretch) for (const k of ['solid', 'holes', 'flat']) warm.add(new Mesh(shape(['position', 'normal', 'pic', 'tint']), stretch.materials[k]));
     for (const m of warm.children) { m.frustumCulled = false; m.castShadow = m.receiveShadow = !m.isPoints; }
     return warm;
   };
+  function stretchReady(bulbs, at) {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(bulbs, 3));
+    const points = new Points(g, materials.lamp);
+    points.matrixAutoUpdate = false;
+    points.matrix.copy(at);
+    lamps.add(points);
+    totals.memory += stretch.memory.bytes;
+    shadowStale = true;
+    invalidate();
+  }
   const getIndex = fetch('tiles/index.json').then((r) => { if (!r.ok) throw new Error('No tile list'); return r.json(); });
   const index = await getIndex;
   const [WIDTH, HEIGHT] = index.size, TILE = index.tile, ROUND = TILE * 0.75; // ROUND: from a tile's middle to past its corner
 
   /* ---------- controls ---------- */
   const controls = new MapControls(camera, canvas);
-  Object.assign(controls, { enableDamping: !reduced.matches, dampingFactor: 0.09, minDistance: 45, maxDistance: 2300, zoomToCursor: !phone, screenSpacePanning: false, rotateSpeed: 0.7 });
+  Object.assign(controls, { enableDamping: !reduced.matches, dampingFactor: 0.09, minDistance: real ? 9 : 45, maxDistance: 2300, zoomToCursor: !phone, screenSpacePanning: false, rotateSpeed: 0.7 });
 
   const place = ({ target, distance, tilt, turn }) => {
     const t = tilt * Math.PI / 180, a = turn * Math.PI / 180;
@@ -86,8 +105,9 @@ async function create({ tapped, watch, params }) {
   const keepInside = () => {
     const t = controls.target, x = clamp(t.x, 60, WIDTH - 60) - t.x, z = clamp(t.z, 60 - HEIGHT, -60) - t.z;
     if (x || z) { t.x += x; t.z += z; camera.position.x += x; camera.position.z += z; }
-    // stay above the rooftops: at least 14 m up
-    controls.maxPolarAngle = Math.min(1.43, Math.acos(clamp((14 - t.y) / camera.position.distanceTo(t), 0, 1)));
+    // Stay above the rooftops: at least 14 m up, but down to eye level over the open road of the detailed stretch.
+    const lowest = real ? clamp(1.7 + builder.offStreet(camera.position.x, camera.position.z) * 1.3, 1.7, 17) : 14;
+    controls.maxPolarAngle = Math.min(real ? 1.62 : 1.43, Math.acos(clamp((lowest - t.y) / camera.position.distanceTo(t), -0.05, 1)));
   };
 
   let flight = null;
@@ -113,7 +133,7 @@ async function create({ tapped, watch, params }) {
     const has = (k) => held.has(k);
     const side = has('ArrowRight') - has('ArrowLeft'), ahead = has('ArrowUp') - has('ArrowDown');
     if (has('Shift')) {
-      view.turn += side * 70 * dt; view.tilt = clamp(view.tilt - ahead * 45 * dt, 2, 81);
+      view.turn += side * 70 * dt; view.tilt = clamp(view.tilt - ahead * 45 * dt, 2, real ? 92 : 81);
     } else {
       view.target[0] += (Math.cos(a) * side - Math.sin(a) * ahead) * go;
       view.target[2] += (-Math.sin(a) * side - Math.cos(a) * ahead) * go;
@@ -180,7 +200,7 @@ async function create({ tapped, watch, params }) {
     for (const [, id, t] of wanted.slice(0, Math.max(0, 6 - inFlight))) {
       t.state = 'loading';
       inFlight++;
-      worker.postMessage({ id, url: new URL(`tiles/${id}.bin.gz`, import.meta.url).href, tx: t.x, ty: t.y });
+      worker.postMessage({ id, url: new URL(`tiles/${id}.bin.gz`, import.meta.url).href, tx: t.x, ty: t.y, size: TILE, cell: index.cell, real });
     }
   }
 
@@ -211,6 +231,7 @@ async function create({ tapped, watch, params }) {
       t.mesh = add(city, new Mesh(geometry(data.buildings, UNIT), materials.building), UNIT, ball(UNIT));
       t.mesh.castShadow = t.mesh.receiveShadow = true;
       t.ends = data.ends;
+      t.ball.center.y = t.middle.y;
     }
     if (data.streets.index.length) {
       const m = add(streets, new Mesh(geometry(data.streets, FINE), materials.street), FINE, ball(FINE));
@@ -230,18 +251,20 @@ async function create({ tapped, watch, params }) {
     const reach = LEVELS[level].reach * (phone ? 1 : 1.7), seen = [];
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    stretchCost = stretch ? stretch.detail(camera, frustum, LEVELS[level].reach) : 0;
+    const budget = Math.max(BUDGET.view * 0.4, BUDGET.view - stretchCost);
     let total = 0;
     for (const t of tiles.values()) {
       if (!t.mesh) continue;
       const d = t.middle.distanceTo(camera.position) - TILE / 2;
       t.far = d;
-      t.detail = d < 900 * reach ? 3 : d < 1700 * reach ? 2 : d < 2600 * reach ? 1 : 0;
+      t.detail = real && d < 60 * reach ? 4 : d < (real ? 620 : 900) * reach ? 3 : d < 1700 * reach ? 2 : d < 2600 * reach ? 1 : 0;
       t.mesh.visible = d < fog.far;
       if (t.mesh.visible && frustum.intersectsSphere(t.ball)) { seen.push(t); total += t.ends[t.detail] / 3; }
     }
     seen.sort((a, b) => b.far - a.far);
-    for (let pass = 0; pass < 3 && total > BUDGET.view; pass++) for (const t of seen) {
-      if (total <= BUDGET.view) break;
+    for (let pass = 0; pass < 4 && total > budget; pass++) for (const t of seen) {
+      if (total <= budget) break;
       if (t.detail) { total -= (t.ends[t.detail] - t.ends[t.detail - 1]) / 3; t.detail--; }
     }
     for (const t of tiles.values()) if (t.mesh) t.mesh.geometry.setDrawRange(0, t.ends[t.detail]);
@@ -249,6 +272,7 @@ async function create({ tapped, watch, params }) {
   // Tiles nearest the middle of the view cast shadows, until the shadow budget is spent.
   function setCasters() {
     let left = BUDGET.shadow;
+    if (stretch?.ready) left = Math.max(left * 0.25, left - stretch.casters(shadowMiddle, shadowHalf));
     const near = [...tiles.values()].filter((t) => t.mesh).sort((a, b) => a.middle.distanceTo(shadowMiddle) - b.middle.distanceTo(shadowMiddle));
     for (const t of near) {
       const inside = t.middle.distanceTo(shadowMiddle) < shadowHalf * 1.42 + ROUND, cost = t.mesh.visible ? t.ends[t.detail] / 3 : 0;
@@ -258,22 +282,24 @@ async function create({ tapped, watch, params }) {
   }
 
   /* ---------- Hawa Mahal ---------- */
+  let stretchCost = 0, drives = !reduced.matches, drove = 0; // traffic stands still for people who ask for less motion
   const monument = new Group();
   monument.position.set(PLACE.x, 0, PLACE.z);
-  monument.rotation.y = PLACE.turn;
+  monument.rotation.y = Math.atan2(0.969, 0.246);
   const addModel = (fine) => {
-    const m = new Mesh(hawaMahal(fine), materials.monument);
+    const m = new Mesh(builder.hawaMahal(fine), materials.monument);
     m.castShadow = m.receiveShadow = true;
     for (const a of [...Object.values(m.geometry.attributes), m.geometry.index]) totals.memory += a.array.byteLength;
     monument.add(m);
     return m;
   };
-  const rough = addModel(false);
+  const rough = real ? null : addModel(false);
   let fineModel = null, pointing = false;
   scene.add(monument);
   monument.updateMatrixWorld(true);
-  const monumentBox = new Box3().setFromObject(monument);
+  const monumentBox = real ? new Box3(new Vector3(PLACE.x - 14, 0, PLACE.z - 22), new Vector3(PLACE.x + 8, 27, PLACE.z + 22)) : new Box3().setFromObject(monument);
   function setMonument() {
+    if (real) return;
     const near = camera.position.distanceTo(monument.position) < (phone ? 420 : 700);
     if ((near || pointing) && !fineModel) { fineModel = addModel(true); shadowStale = true; }
     if (!fineModel) return;
@@ -376,7 +402,7 @@ async function create({ tapped, watch, params }) {
     else if (quick > 400 && level > (phone ? 1 : 0)) { level--; slow = quick = 0; }
   }
 
-  const t0Ready = () => totals.loaded * TILE * TILE >= 4e5; // about 0.4 square km in place counts as the first view
+  const t0Ready = () => (!stretch || stretch.ready) && totals.loaded * TILE * TILE >= 4e5; // about 0.4 square km in place counts as the first view
   function tick(now) {
     raf = 0;
     const gap = now - lastTick, wasMoving = moving;
@@ -393,14 +419,19 @@ async function create({ tapped, watch, params }) {
     for (let k = 0; k < (moving || !firstView ? 1 : 3) && arrived.length; k++) { addTile(arrived.shift()); dirty = true; }
     if (now - lastStream > 120 || !moving) { lastStream = now; camera.updateMatrixWorld(); stream(); }
 
-    if (dirty || changed) {
+    // Traffic runs while the view moves and for 8 s after, slows to a stop, and then nothing is drawn again.
+    const coasting = real && drives && stretch.ready && stretch.near(camera) && firstView && (script || controls.enabled) ? clamp((lastMove + 9500 - now) / 1500, 0, 1) : 0;
+    const roll = coasting > 0 && (changed || now - drove > 30);
+    if (roll) { stretch.drive(Math.min(now - drove, 60) / 1000 * coasting); drove = now; } else if (!coasting && drove) { drove = 0; dirty = true; }
+
+    if (dirty || changed || roll) {
       dirty = false;
-      setRes(moving ? LEVELS[level].res : Math.min(2, devicePixelRatio));
+      setRes(moving || coasting ? LEVELS[level].res : Math.min(2, devicePixelRatio));
       dirty = false;
       const distance = camera.position.distanceTo(controls.target);
-      camera.near = clamp(distance * 0.04, 2, 40);
+      camera.near = clamp(distance * 0.04, real ? 0.5 : 2, 40);
       camera.updateProjectionMatrix();
-      fog.near = distance * 0.9 + 120; fog.far = reachNow;
+      fog.near = distance * (real ? 1.25 : 0.9) + 120; fog.far = reachNow;
       sky.position.copy(camera.position);
       ground.position.set(camera.position.x, 0, camera.position.z);
       setMonument(); setDetail(); setShadow(now);
@@ -408,17 +439,24 @@ async function create({ tapped, watch, params }) {
       const before = performance.now();
       renderer.render(scene, camera);
       readout.frame(performance.now() - before, renderer.info.render, renderer.shadowMap.needsUpdate);
-      if (!firstView && t0Ready()) { firstView = performance.now() - tapped; readout.first(firstView); }
+      if (!firstView && t0Ready()) { firstView = performance.now() - tapped; lastMove = now; readout.first(firstView); }
     }
     readout.state({ level, res, shadows: sun.castShadow, moving, totals, inFlight });
-    if (moving || arrived.length || dirty || script || flight) raf ||= requestAnimationFrame(tick);
+    if (moving || coasting || arrived.length || dirty || script || flight) raf ||= requestAnimationFrame(tick);
     else { if (firstView && !inFlight && watch.end === Infinity) watch.end = performance.now(); readout.rest(); }
   }
 
   /* ---------- buttons ---------- */
   function trouble(text) { const t = $('#trouble'); t.textContent = text; t.hidden = false; }
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); visible = false; trouble('The 3D view stopped. Please reload the page to open it again.'); });
-  for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => fly(VIEWS[b.dataset.view]));
+  const goTo = { ...VIEWS, ...(real ? builder.VIEWS : {}) };
+  for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => fly(goTo[b.dataset.view]));
+  if (real) {
+    const b = $('#traffic'), show = () => b.setAttribute('aria-pressed', String(drives));
+    $('#life').hidden = false;
+    show();
+    b.addEventListener('click', () => { drives = !drives; lastMove = performance.now(); show(); invalidate(); });
+  }
   for (const b of document.querySelectorAll('[data-time]')) {
     b.addEventListener('click', () => { mode = b.dataset.time; markTime(); setTime(true); });
   }
@@ -436,10 +474,10 @@ async function create({ tapped, watch, params }) {
 
   const readout = createReadout({ renderer, totals, watch });
   const api = {
-    place, look, fly, VIEWS, invalidate, setTime: (m) => { mode = m; markTime(); setTime(true); },
+    place, look, fly, VIEWS: goTo, invalidate, setTime: (m) => { mode = m; markTime(); setTime(true); },
     script: (f) => { script = f; flight = null; invalidate(); }, settled: () => !raf && !inFlight && !arrived.length,
-    mode: () => mode, lock: (on) => { controls.enabled = !on; held.clear(); }, resetQuality: () => { level = phone ? 1 : 0; slow = quick = 0; },
-    info: () => ({ phone, level, res, pixels: [canvas.width, canvas.height], totals }), readout,
+    mode: () => mode, lock: (on) => { controls.enabled = !on; held.clear(); lastMove = performance.now(); invalidate(); }, resetQuality: () => { level = phone ? 1 : 0; slow = quick = 0; },
+    info: () => ({ look: real ? 'real' : 'old', phone, level, res, pixels: [canvas.width, canvas.height], totals }), readout,
   };
   let onClose = () => {}, timer = 0;
   $('#close').addEventListener('click', () => { visible = false; clearInterval(timer); cancelAnimationFrame(raf); raf = 0; held.clear(); onClose(); });
@@ -471,7 +509,7 @@ async function create({ tapped, watch, params }) {
   await breathe();
   await prepare(...looks.splice(first, 1)[0]);
   await breathe();
-  place(VIEWS[params.get('view')] ?? VIEWS.hawa);
+  place(goTo[params.get('view')] ?? goTo.hawa);
   setMonument();
   await breathe();
   (async () => {
