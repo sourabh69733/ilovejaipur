@@ -35,7 +35,7 @@ export async function openMap(options) {
   return app;
 }
 
-async function create({ tapped, params }) {
+async function create({ tapped, watch, params }) {
   const canvas = $('#view');
   const phone = matchMedia('(pointer: coarse)').matches || innerWidth < 820;
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -43,6 +43,7 @@ async function create({ tapped, params }) {
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.info.autoReset = false;
+  renderer.debug.checkShaderErrors = params.has('debug'); // asking for the error log makes the page wait for the compiler
 
   const scene = new Scene();
   const fog = scene.fog = new Fog('#ffffff', 300, 1200);
@@ -389,7 +390,7 @@ async function create({ tapped, params }) {
     if (wasMoving && moving) { adapt(gap); readout.gap(gap); }
     if (moving) travel.copy(controls.target).sub(lastTarget).divideScalar(Math.max(dt, 0.008)).clampLength(0, 900); else travel.set(0, 0, 0);
     lastTarget.copy(controls.target);
-    for (let k = 0; k < (moving ? 1 : 4) && arrived.length; k++) { addTile(arrived.shift()); dirty = true; }
+    for (let k = 0; k < (moving || !firstView ? 1 : 3) && arrived.length; k++) { addTile(arrived.shift()); dirty = true; }
     if (now - lastStream > 120 || !moving) { lastStream = now; camera.updateMatrixWorld(); stream(); }
 
     if (dirty || changed) {
@@ -411,7 +412,7 @@ async function create({ tapped, params }) {
     }
     readout.state({ level, res, shadows: sun.castShadow, moving, totals, inFlight });
     if (moving || arrived.length || dirty || script || flight) raf ||= requestAnimationFrame(tick);
-    else readout.rest();
+    else { if (firstView && !inFlight && watch.end === Infinity) watch.end = performance.now(); readout.rest(); }
   }
 
   /* ---------- buttons ---------- */
@@ -433,10 +434,11 @@ async function create({ tapped, params }) {
   new ResizeObserver(() => { if (visible) resize(); }).observe(canvas);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTime(); invalidate(); } });
 
-  const readout = createReadout({ renderer, totals, vertices: () => totals.memory });
+  const readout = createReadout({ renderer, totals, watch });
   const api = {
     place, look, fly, VIEWS, invalidate, setTime: (m) => { mode = m; markTime(); setTime(true); },
     script: (f) => { script = f; flight = null; invalidate(); }, settled: () => !raf && !inFlight && !arrived.length,
+    mode: () => mode, lock: (on) => { controls.enabled = !on; held.clear(); }, resetQuality: () => { level = phone ? 1 : 0; slow = quick = 0; },
     info: () => ({ phone, level, res, pixels: [canvas.width, canvas.height], totals }), readout,
   };
   let onClose = () => {}, timer = 0;
@@ -448,16 +450,36 @@ async function create({ tapped, params }) {
   });
   if (params.has('debug')) window.jaipur = api;
 
+  // Day with shadows, day without and night each need their own shaders. The one needed now is made first, the others
+  // once the map is up, so changing the time or dropping a quality step does not freeze the page either.
   const warm = warmUp();
-  scene.add(warm);
-  sun.castShadow = LEVELS[level].shadows;
+  const prepare = (lit, shadows) => {
+    const was = [sun.visible, sun.castShadow];
+    [sun.visible, sun.castShadow] = [lit, shadows];
+    scene.add(warm);
+    const ready = renderer.compileAsync(scene, camera);
+    scene.remove(warm);
+    [sun.visible, sun.castShadow] = was;
+    return ready;
+  };
+  const looks = [[true, true], [true, false], [false, false]];
   setTime(true);
-  sun.visible = true;
-  await renderer.compileAsync(scene, camera);
-  scene.remove(warm);
-  for (const m of warm.children) m.geometry.dispose();
-
+  sun.visible = sunUp;
+  sun.castShadow = sunUp && LEVELS[level].shadows;
+  const first = looks.findIndex(([lit, shadows]) => lit === sun.visible && shadows === sun.castShadow);
+  const breathe = () => new Promise((done) => setTimeout(done)); // lets the page react between the larger jobs
+  await breathe();
+  await prepare(...looks.splice(first, 1)[0]);
+  await breathe();
   place(VIEWS[params.get('view')] ?? VIEWS.hawa);
+  setMonument();
+  await breathe();
+  (async () => {
+    while (!firstView) await new Promise((done) => setTimeout(done, 200));
+    for (const look of looks) await prepare(...look);
+    for (const m of warm.children) m.geometry.dispose();
+  })();
+
   markTime();
   return Object.assign(api, {
     show(options) {
