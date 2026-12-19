@@ -3,6 +3,7 @@ export {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Vector2, Vector3, Matrix4, Box3, Sphere, Raycaster,
   Frustum, Fog, HemisphereLight, DirectionalLight, Mesh, Group, Points, BufferGeometry, BufferAttribute,
   PlaneGeometry, SphereGeometry, MeshLambertMaterial, ShaderMaterial, PCFShadowMap,
-  BackSide, AdditiveBlending,
+  BackSide, DoubleSide, AdditiveBlending, Texture, DataTexture, InstancedMesh, ACESFilmicToneMapping,
+  SRGBColorSpace, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter,
 } from 'three';
 export { MapControls } from 'three/addons/controls/MapControls.js';

@@ -5,6 +5,9 @@ import numpy as np
 import mapbox_earcut as earcut
 from PIL import Image, ImageDraw
 from pyproj import Transformer
+from shapely.geometry import Polygon, LineString
+from shapely.strtree import STRtree
+import stretch
 
 data, out = sys.argv[1:3]
 UNIT, TILE = 0.2, int(os.environ.get('TILE', 512))
@@ -74,6 +77,9 @@ def roof_height(rings):
     v = part[np.array(mask)]
     return float(np.percentile(v if v.size else part, 75))
 
+# Who draws a building: both looks, only the real look, or only the old illustrated look. Kept in the colour byte.
+REAL_ONLY, OLD_ONLY = 16, 32
+
 def pack_points(points, tx, ty):
     b, px, py = bytearray(), 0, 0
     for x, y in points:
@@ -82,8 +88,45 @@ def pack_points(points, tx, ty):
         px, py = qx, qy
     return b
 
-tiles = defaultdict(lambda: ([], []))
+tiles = defaultdict(lambda: ([], [], []))  # buildings, streets, filler blocks
 stats = defaultdict(int)
+covered = Image.new('1', (W, H))  # what the outlines and streets already fill, at 1 m
+mark = ImageDraw.Draw(covered)
+space, taken = stretch.street_space(), stretch.street_space().union(stretch.strips())
+main_roads = STRtree([LineString([local(p) for p in f['geometry']['coordinates']]).buffer(3.2)
+                      for f in json.load(open(f'{data}/segments.geojson'))['features']
+                      if WIDTH.get(f['properties'].get('class'), 0) >= 7 and f['properties'].get('subtype') == 'road'])
+
+def colour_of(x, y):
+    return (int(abs(x * 13 + y * 7)) % 6) + (0 if inside((x, y), WALL) else 6)
+
+def add(rings, z, flag):
+    """Cuts the roof into triangles and files the building under its tile. Returns False if the shape is unusable."""
+    size = area(rings[0]) + sum(area(h) for h in rings[1:])
+    cx, cy = sum(x for x, _ in rings[0]) / len(rings[0]), sum(y for _, y in rings[0]) / len(rings[0])
+    tris = []
+    if len(rings) > 1 or not is_convex(rings[0]):
+        pts = np.array([q for r in rings for q in r], 'f8')
+        tris = earcut.triangulate_float64(pts, np.cumsum([len(r) for r in rings]).astype('u4')).tolist()
+        got = sum(abs(area([tuple(pts[i]) for i in tris[k:k + 3]])) for k in range(0, len(tris), 3))
+        if abs(got - size) > 0.02 * size + 0.5:
+            stats['bad roof'] += 1
+            return False
+    n = sum(len(r) for r in rings)
+    if n > 255 or len(tris) // 3 > 255 or len(rings) > 127:
+        stats['dropped, too complex'] += 1
+        return False
+    tiles[int(cx // TILE), int(cy // TILE)][0].append((size, rings, z, colour_of(cx, cy) | flag, tris))
+    stats['triangles, real look' if flag != OLD_ONLY else 'triangles, old look only'] += 2 * n + (len(tris) // 3 if tris else n - 2)
+    return True
+
+def pieces(shape):
+    """The rings of a cut shape, cleaned up."""
+    for g in getattr(shape, 'geoms', [shape]):
+        if g.geom_type == 'Polygon' and g.area > 12:
+            outer = [p for p in g.exterior.coords][:-1]
+            holes = [[p for p in h.coords][:-1] for h in g.interiors if Polygon(h).area > 8]
+            yield [outer if area(outer) > 0 else outer[::-1]] + [h if area(h) < 0 else h[::-1] for h in holes]
 for f in json.load(open(f'{data}/buildings.geojson'))['features']:
     g, p = f['geometry'], f['properties']
     if p.get('is_underground'):
@@ -107,31 +150,28 @@ for f in json.load(open(f'{data}/buildings.geojson'))['features']:
         if z < 2:
             z = 3
             stats['default height'] += 1
-        size = area(outer) + sum(area(h) for h in holes)
-        colour = (int(abs(cx * 13 + cy * 7)) % 6) + (0 if inside((cx, cy), WALL) else 6)
-        tris = []
-        if holes or not is_convex(outer):
-            pts = np.array([q for r in rings for q in r], 'f8')
-            tris = earcut.triangulate_float64(pts, np.cumsum([len(r) for r in rings]).astype('u4')).tolist()
-            got = sum(abs(area([tuple(pts[i]) for i in tris[k:k + 3]])) for k in range(0, len(tris), 3))
-            if abs(got - size) > 0.02 * size + 0.5:
-                stats['bad roof'] += 1
-                continue
-        n = sum(len(r) for r in rings)
-        if n > 255 or len(tris) // 3 > 255 or len(rings) > 127:
-            stats['dropped, too complex'] += 1
-            print('too complex', n, 'points at', round(cx), round(cy))
-            continue
-        tiles[int(cx // TILE), int(cy // TILE)][0].append((size, rings, z, colour, tris))
-        stats['buildings'] += 1
-        stats['courtyards'] += len(holes)
-        stats['triangles'] += 2 * n + (len(tris) // 3 if tris else n - 2)
+        shape, flag = Polygon(outer, holes), 0
+        mark.polygon([(x, H - y) for x, y in outer], fill=1, outline=1)
+        if not shape.is_valid:
+            shape = shape.buffer(0)
+        if shape.intersects(taken):
+            # the hand-measured street fronts replace this part
+            flag = OLD_ONLY
+            for piece in pieces(shape.difference(taken)):
+                stats['cut for the stretch'] += add(piece, z, REAL_ONLY)
+        elif z <= 3 and shape.area < 45 or z < 4.5 and len(main_roads.query(shape, 'intersects')):
+            flag = OLD_ONLY  # sheds, stalls and shapes standing in a main road
+            stats['sheds hidden'] += 1
+        if add(rings, z, flag):
+            stats['buildings'] += 1
+            stats['courtyards'] += len(holes)
 
 for f in json.load(open(f'{data}/segments.geojson'))['features']:
     width = WIDTH.get(f['properties'].get('class'))
     if not width or f['properties'].get('subtype') != 'road':
         continue
     line = simplify([local(p) for p in f['geometry']['coordinates']], 0.4)
+    mark.line([(x, H - y) for x, y in line], fill=1, width=int(width + 1))
     run, at = [], None
     for a, b in zip(line, line[1:]):
         # cut long pieces so each one belongs to the tile it runs through
@@ -149,12 +189,53 @@ for f in json.load(open(f'{data}/segments.geojson'))['features']:
     if at and len(run) > 1:
         tiles[at][1].append((width, simplify(run, 0.1)))
 
+# More than half of the built area has no outline. Fill it with plain blocks from the height raster, lined up with the old city's
+# street grid. Only the real look draws these.
+mark.polygon([(x, H - y) for x, y in taken.exterior.coords], fill=1)
+CELL = 6
+free = ~np.array(covered) & (heights > 2.6)
+c, s = stretch.V[0], stretch.U[0]
+n = 6600 // CELL
+a, b = np.meshgrid(np.arange(n), np.arange(n))
+count, total = np.zeros((n, n)), np.zeros((n, n))
+for i in np.arange(0.5, CELL):
+    for j in np.arange(0.5, CELL):
+        e, g = a * CELL + i - 1000, b * CELL + j - 1000
+        col, row = (e * c + g * s).astype(int), (H - 1 - (g * c - e * s)).astype(int)
+        ok = (col >= 0) & (col < W) & (row >= 0) & (row < H)
+        hit = np.zeros((n, n), bool)
+        hit[ok] = free[row[ok], col[ok]]
+        count += hit
+        total[hit] += heights[row[hit], col[hit]]
+level, used = total / np.maximum(count, 1), count < 0.6 * CELL * CELL
+used[-3:], used[:, -3:] = True, True
+for j in range(n):
+    for i in range(n):
+        if used[j, i]:
+            continue
+        wide = deep = 1
+        while wide < 3 and not used[j, i + wide] and abs(level[j, i + wide] - level[j, i]) < 1.2:
+            wide += 1
+        while deep < 3 and not used[j + deep, i:i + wide].any() and (abs(level[j + deep, i:i + wide] - level[j, i]) < 1.2).all():
+            deep += 1
+        used[j:j + deep, i:i + wide] = True
+        z = float(level[j:j + deep, i:i + wide].mean())
+        e, g = (i + wide / 2) * CELL - 1000, (j + deep / 2) * CELL - 1000
+        mx, my = e * c + g * s, g * c - e * s
+        if 0 <= mx < x1 - x0 and 0 <= my < y1 - y0:
+            tiles[int(mx // TILE), int(my // TILE)][2].append((j, i, wide, deep, min(255, round(z / UNIT))))
+            stats['blocks from the raster'] += 1
+
 os.makedirs(out, exist_ok=True)
+found = stretch.units(heights)
+os.makedirs(f'{out}/../real', exist_ok=True)
+json.dump({'centre': stretch.CENTRE, 'hawa': stretch.HAWA, 'depth': stretch.DEPTH, 'units': found}, open(f'{out}/../real/street.json', 'w'), separators=(',', ':'))
+print(len(found), 'buildings along the stretch, floors', sorted(u[4] for u in found))
 for name in os.listdir(out):
     if name.endswith('.bin.gz'):
         os.remove(f'{out}/{name}')
 listing = []
-for (tx, ty), (buildings, streets) in sorted(tiles.items()):
+for (tx, ty), (buildings, streets, blocks) in sorted(tiles.items()):
     buildings.sort(key=lambda b: -b[0])
     b = bytearray(struct.pack('<HHHHH', len(buildings), len(streets), *(sum(s[0] >= a for s in buildings) for a in (200, 80, 35))))
     for size, rings, z, colour, tris in buildings:
@@ -165,11 +246,16 @@ for (tx, ty), (buildings, streets) in sorted(tiles.items()):
             b += struct.pack('<B', len(tris) // 3) + bytes(tris)
     for width, points in streets:
         b += struct.pack('<BB', round(width * 2), len(points)) + pack_points(points, tx, ty)
+    # blocks, one column after another, as that packs better
+    blocks.sort()
+    j0, i0 = min((k[0] for k in blocks), default=0), min((k[1] for k in blocks), default=0)
+    b += struct.pack('<HHH', len(blocks), i0, j0)
+    b += bytes(k[1] - i0 for k in blocks) + bytes(k[0] - j0 for k in blocks) + bytes(k[2] | k[3] << 4 for k in blocks) + bytes(k[4] for k in blocks)
     z = gzip.compress(bytes(b), 9, mtime=0)
     open(f'{out}/{tx}_{ty}.bin.gz', 'wb').write(z)
     listing.append([tx, ty, len(buildings), len(z)])
     stats['streets'] += len(streets)
-json.dump({'version': 1, 'tile': TILE, 'unit': UNIT, 'size': [round(x1 - x0), round(y1 - y0)], 'tiles': listing},
+json.dump({'version': 2, 'cell': CELL, 'tile': TILE, 'unit': UNIT, 'size': [round(x1 - x0), round(y1 - y0)], 'tiles': listing},
           open(f'{out}/index.json', 'w'), separators=(',', ':'))
 print(dict(stats))
 print(len(listing), 'tiles', sum(t[3] for t in listing) // 1024, 'KB gzipped, largest', max(t[3] for t in listing) // 1024, 'KB')

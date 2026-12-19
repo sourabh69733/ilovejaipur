@@ -19,20 +19,34 @@ export DATA=~/jaipur-3d-data
 - Heights: Google Open Buildings 2.5D Temporal, 2023. Estimates, not a survey.
 - The height rasters overlap and are zero outside their own area. Merge them with max, never overwrite.
 
-## Tile format (version 1)
+## The detailed stretch
+
+`stretch.py` holds the street walls around Hawa Mahal and Badi Chaupar, measured by hand against the open outlines.
+`bake.py` cuts the ordinary outlines away there and writes `real/street.json` beside the tiles folder: one row per shop building,
+`[u0, v0, u1, v1, floors, kind, seed]`, in 0.1 m up Hawa Mahal road (u) and to the right of it (v). The page builds the rest in
+`jaipur-3d-map/real/street-worker.js`. All pictures are painted in code by `real/paint.js`, so there are no image files.
+
+## Tile format (version 2)
 
 One gzipped little-endian file per 512 m square, named `x_y.bin.gz`. Units are 0.2 m, measured from the tile's
 south-west corner. The map origin is 75.805 E, 26.905 N in UTM zone 43N, x east and y north.
 
 ```
 u16 buildings, u16 streets, u16 buildings over 200 m2, u16 over 80 m2, u16 over 35 m2
-building (largest first): u8 rings (bit 7: triangles follow), u8 height, u8 colour,
+building (largest first): u8 rings (bit 7: triangles follow), u8 height,
+                          u8 colour (bits 0-3; bit 4: real look only, bit 5: old look only),
                           per ring: u8 points, then i16 dx, i16 dy per point
                           if bit 7: u8 triangles, then 3 x u8 point numbers each
 street:                   u8 width in 0.5 m, u8 points, then i16 dx, i16 dy per point
+blocks (real look only):  u16 count, u16 i0, u16 j0, then four columns of u8: i offset, j offset,
+                          size (wide | deep << 4), height in 0.2 m
 ```
 
 Outer rings run anticlockwise and courtyards clockwise. Without bit 7 the roof is a fan from the first point.
+
+Blocks fill built-up ground that has no outline, read from the height raster. They sit on a 6 m grid turned to match the old
+city's streets: cell (i, j) starts at e = 6i - 1000, g = 6j - 1000, with x = .969e + .246g and y = .969g - .246e.
+Their size and place are real, their exact shape is not.
 
 ## Open it
 
@@ -40,7 +54,8 @@ Outer rings run anticlockwise and courtyards clockwise. Without bit 7 the roof i
 python3 tools/3d-tiles/serve.py
 ```
 
-Then http://localhost:8377/jaipur-3d-map/. Add `?start` to skip the intro, `?time=night` or `?view=city` to pick a view,
+Then http://localhost:8377/jaipur-3d-map/. The realistic look is the default, and `?look=old` opens the
+first, illustrated one. Add `?start` to skip the intro, `?time=night` or `?view=city` to pick a view,
 and `?debug` for `window.jaipur` in the console.
 
 ## Test on a phone over Wi-Fi
@@ -54,7 +69,7 @@ the site would publish, to anyone on the same Wi-Fi, until you press Ctrl+C.
 
 1. On the phone, turn battery saver off and set the screen to stay on for at least 1 minute.
 2. Open the address the command prints, in Chrome, and tap Start.
-3. Tap "Run test (40 s)" and leave the phone alone until the result card shows. Take a screenshot.
+3. Tap "Run test (1 min)" and leave the phone alone until the result card shows. Take a screenshot.
 4. Move around by hand for about 5 minutes, run the test again and take a second screenshot. That shows if heat slows it down.
 
 Wi-Fi is faster than 4G, so the first view time on the card is not a 4G time. Freeze times need Chrome or another

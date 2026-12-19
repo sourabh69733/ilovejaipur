@@ -7,7 +7,7 @@ BBOX=75.805,26.905,75.842,26.936
 RELEASE=2026-12-16.0
 mkdir -p "$DATA"
 [ -d "$DATA/venv" ] || uv venv -q "$DATA/venv"
-uv pip install -q --python "$DATA/venv/bin/python" overturemaps==2.2.0 mapbox_earcut==2.1.0 numpy pillow rasterio pyproj
+uv pip install -q --python "$DATA/venv/bin/python" overturemaps==2.2.0 mapbox_earcut==2.1.0 numpy pillow rasterio pyproj shapely==2.2.0
 cd "$DATA"
 venv/bin/overturemaps download --bbox=$BBOX -r $RELEASE -f geojson --type=building -o buildings.geojson
 venv/bin/overturemaps download --bbox=$BBOX -r $RELEASE -f geojson --type=segment -o segments.geojson
