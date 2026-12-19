@@ -43,14 +43,19 @@ python3 tools/3d-tiles/serve.py
 Then http://localhost:8377/jaipur-3d-map/. Add `?start` to skip the intro, `?time=night` or `?view=city` to pick a view,
 and `?debug` for `window.jaipur` in the console.
 
-## Test on an Android phone over USB
+## Test on a phone over Wi-Fi
 
-1. On the phone: turn on Developer options and USB debugging, plug it in, accept the prompt.
-2. On the laptop, with the server running: `adb devices` should list the phone, then `adb reverse tcp:8377 tcp:8377`.
-3. In Chrome on the phone open `http://localhost:8377/jaipur-3d-map/?debug` and tap Start.
-4. Note "first" in the readout, then tap "Run 30 s test" and leave the phone alone until it says "Test done".
-5. Tap Copy, or read `window.testResult` through `chrome://inspect` on the laptop.
-6. Run it again after 5 minutes of use, to see if heat slows it down. Then drag, pinch and turn by hand.
+```bash
+/usr/bin/python3 tools/3d-tiles/serve.py --wifi
+```
 
-Targets: first view within 3 s, 95% of moving frames under 33 ms, no task over 50 ms, 0 idle frames.
-Over USB the files arrive faster than on 4G, so add the download time for about 290 KB.
+Use `/usr/bin/python3`: the macOS firewall may block another Python, or ask first. This serves a temporary copy of the files
+the site would publish, to anyone on the same Wi-Fi, until you press Ctrl+C.
+
+1. On the phone, turn battery saver off and set the screen to stay on for at least 1 minute.
+2. Open the address the command prints, in Chrome, and tap Start.
+3. Tap "Run test (40 s)" and leave the phone alone until the result card shows. Take a screenshot.
+4. Move around by hand for about 5 minutes, run the test again and take a second screenshot. That shows if heat slows it down.
+
+Wi-Fi is faster than 4G, so the first view time on the card is not a 4G time. Freeze times need Chrome or another
+Chromium browser. Plain http over Wi-Fi is not a secure context, so the page must not depend on anything that needs https.
