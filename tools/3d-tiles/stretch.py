@@ -12,7 +12,7 @@ from shapely.ops import unary_union
 CENTRE = (2158.0, 2004.0)
 U, V = (0.246, 0.969), (0.969, -0.246)
 DEPTH = 11.0
-HAWA = (74.6, 113.6)  # where Hawa Mahal's front stands on the left wall
+HAWA = (83.1, 113.9)  # where Hawa Mahal's front stands on the left wall: 30.8 m, from the height raster and a photo point cloud
 
 # Each front: start, end, side the road is on ('e', 'w', 'n', 's' in this turned frame), kind, gaps for lanes (metres from start).
 FRONTS = [

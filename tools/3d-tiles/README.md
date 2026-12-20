@@ -24,7 +24,20 @@ export DATA=~/jaipur-3d-data
 `stretch.py` holds the street walls around Hawa Mahal and Badi Chaupar, measured by hand against the open outlines.
 `bake.py` cuts the ordinary outlines away there and writes `real/street.json` beside the tiles folder: one row per shop building,
 `[u0, v0, u1, v1, floors, kind, seed]`, in 0.1 m up Hawa Mahal road (u) and to the right of it (v). The page builds the rest in
-`jaipur-3d-map/real/street-worker.js`. All pictures are painted in code by `real/paint.js`, so there are no image files.
+`jaipur-3d-map/real/street-worker.js`. Most pictures are painted in code by `real/paint.js`.
+
+## The photos
+
+`photos.py` makes `jaipur-3d-map/real/photos/*.webp` from three CC0 photos, linked in `LICENSE.txt` in that folder. Save them as
+`hawa.jpg`, `street1.jpg` and `street3.jpg` in a folder outside the repo, then:
+
+```bash
+"$DATA/venv/bin/python" photos.py <folder with the photos> ../../jaipur-3d-map/real/photos
+```
+
+It straightens the fronts and covers people, plants, signs and sky. Hawa Mahal's relief is the `DEPTHS` table in
+`street-worker.js`: metres the wall and the bays stand out at each height, read from the point cloud of scene 178109 in MegaScenes.
+That cloud has no scale of its own. The width of 30.8 m comes from the height raster, so treat it as good to about 2 m.
 
 ## Tile format (version 2)
 

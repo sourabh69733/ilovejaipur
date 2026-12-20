@@ -1,0 +1,22 @@
+Photos used in the 3D map
+
+hawa-2048.webp, hawa-1024.webp, hawa-256.webp
+  Made from "Hawa Mahal, The Palace of Winds, Jaipur, India" by Mustang Joe, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Hawa_Mahal,_The_Palace_of_Winds,_Jaipur,_India_(54390513832).jpg
+
+bazaar.webp
+  Made from "Street in Jaipur 1" and "Street in Jaipur 3" by Dudva, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Street_in_Jaipur_1.jpg
+  https://commons.wikimedia.org/wiki/File:Street_in_Jaipur_3.jpg
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes made: straightened, cut into parts, colours adjusted, and people, plants, signs and sky covered or removed.
+The foot of Hawa Mahal and parts behind plants are copied from other bays of the same front.
+In the map the bazaar walls repeat on many buildings, so they do not show what stands at each address.
+
+Shape of Hawa Mahal's front
+  Depths measured from the MegaScenes dataset, scene 178109 (Tung et al., 2024), CC BY 4.0
+  https://registry.opendata.aws/megascenes/
+  https://creativecommons.org/licenses/by/4.0/
+  Only measurements were taken, simplified to a small table. None of its photos are used.
