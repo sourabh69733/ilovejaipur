@@ -106,7 +106,11 @@ for r in (4, 16, 64, 256):
 full[~done] = (0.62, 0.36, 0.28)
 front = Image.merge('RGBA', (*Image.fromarray((np.clip(full, 0, 1) * 255).astype('u1')).split(), keep))
 for size, quality in ((2048, 56), (1024, 64), (256, 50)):  # the smallest is shown until a larger one arrives
-    front.resize((size, size), Image.LANCZOS).save(f'{out}/hawa-{size}.webp', quality=quality, alpha_quality=70, method=6)
+    small = front.resize((size, size), Image.LANCZOS)
+    if size < 2048:  # also shown by browsers that cannot read AVIF
+        small.save(f'{out}/hawa-{size}.webp', quality=quality, alpha_quality=70, method=6)
+    if size > 256:
+        small.save(f'{out}/hawa-{size}.avif', quality=50 if size == 2048 else 55, speed=3)
 
 # ---------- bazaar walls ----------
 # One storey per strip, without people, vehicles or shop names. Points are in the photos at 1500 px width, left to right,
@@ -129,4 +133,6 @@ for photo, corners, (x0, y0, x1, y1) in STRIPS:
     sheet.paste(straighten(photo, corners, (x1 - x0, y1 - y0), (0, 0, x1 - x0, y1 - y0)), (x0, y0))
 sheet.paste(sheet.crop((1440, 128, 1512, 196)), (1440, 443))  # a satellite dish with a logo
 b = (np.asarray(sheet) / 255.0) ** 0.92
-Image.fromarray((np.clip(b, 0, 1) * 255).astype('u1')).save(f'{out}/bazaar.webp', quality=72, method=6)
+walls = Image.fromarray((np.clip(b, 0, 1) * 255).astype('u1'))
+walls.save(f'{out}/bazaar.webp', quality=72, method=6)
+walls.save(f'{out}/bazaar.avif', quality=52, speed=3)

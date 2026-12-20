@@ -1,10 +1,10 @@
 Photos used in the 3D map
 
-hawa-2048.webp, hawa-1024.webp, hawa-256.webp
+hawa-2048.avif, hawa-1024.avif, hawa-1024.webp, hawa-256.webp
   Made from "Hawa Mahal, The Palace of Winds, Jaipur, India" by Mustang Joe, CC0 1.0
   https://commons.wikimedia.org/wiki/File:Hawa_Mahal,_The_Palace_of_Winds,_Jaipur,_India_(54390513832).jpg
 
-bazaar.webp
+bazaar.avif, bazaar.webp
   Made from "Street in Jaipur 1" and "Street in Jaipur 3" by Dudva, CC0 1.0
   https://commons.wikimedia.org/wiki/File:Street_in_Jaipur_1.jpg
   https://commons.wikimedia.org/wiki/File:Street_in_Jaipur_3.jpg
