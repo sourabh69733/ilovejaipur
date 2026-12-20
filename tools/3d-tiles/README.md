@@ -28,7 +28,7 @@ export DATA=~/jaipur-3d-data
 
 ## The photos
 
-`photos.py` makes `jaipur-3d-map/real/photos/*.webp` from three CC0 photos, linked in `LICENSE.txt` in that folder. Save them as
+`photos.py` makes the pictures in `jaipur-3d-map/real/photos/` from three CC0 photos, linked in `LICENSE.txt` in that folder. Save them as
 `hawa.jpg`, `street1.jpg` and `street3.jpg` in a folder outside the repo, then:
 
 ```bash
@@ -60,6 +60,14 @@ Outer rings run anticlockwise and courtyards clockwise. Without bit 7 the roof i
 Blocks fill built-up ground that has no outline, read from the height raster. They sit on a 6 m grid turned to match the old
 city's streets: cell (i, j) starts at e = 6i - 1000, g = 6j - 1000, with x = .969e + .246g and y = .969g - .246e.
 Their size and place are real, their exact shape is not.
+
+## The overview map
+
+The streets on the small map in the corner come from the finished tiles. Run this again after `bake.py`:
+
+```bash
+python3 overview.py ../../jaipur-3d-map/tiles ../../jaipur-3d-map/overview.json
+```
 
 ## The auto-rickshaw
 
@@ -98,7 +106,7 @@ the site would publish, to anyone on the same Wi-Fi, until you press Ctrl+C.
 
 1. On the phone, turn battery saver off and set the screen to stay on for at least 1 minute.
 2. Open the address the command prints, in Chrome, and tap Start.
-3. Tap "Run test (1 min)" and leave the phone alone until the result card shows. Take a screenshot.
+3. Tap "More", then "Run test (1 min)", and leave the phone alone until the result card shows. Take a screenshot.
 4. Move around by hand for about 5 minutes, run the test again and take a second screenshot. That shows if heat slows it down.
 
 Wi-Fi is faster than 4G, so the first view time on the card is not a 4G time. Freeze times need Chrome or another

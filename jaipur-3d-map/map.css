@@ -20,7 +20,8 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
 .mapping, .mapping body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 #map { position: fixed; inset: 0; background: #F6E7D2; }
 #view { display: block; width: 100%; height: 100%; touch-action: none; }
-#view:focus-visible { outline-offset: -3px; }
+#view { outline: none; }
+.keys #view:focus { outline: 3px solid var(--rose); outline-offset: -3px; } /* only for people using the keyboard */
 
 .panel { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 16px; background: rgb(255 246 233 / .94); box-shadow: 0 2px 14px rgb(42 17 24 / .18); }
 .panel button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 14px; }
@@ -30,19 +31,30 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
 .seg { display: flex; flex-wrap: wrap; gap: 2px; }
 #when { margin: 0; padding: 4px 8px 0; font-size: 14px; }
 .bottom { bottom: 34px; left: 12px; }
-#life { bottom: 102px; left: 12px; margin: 0; align-items: center; max-width: 330px; padding: 4px 12px 4px 4px; font-size: 12px; line-height: 1.3; flex-wrap: nowrap; }
-#life button { flex: none; min-height: 44px; font-size: 13px; }
 .round { width: 44px; height: 44px; border: 0; border-radius: 22px; background: rgb(255 246 233 / .94); box-shadow: 0 2px 10px rgb(42 17 24 / .18); font-size: 20px; line-height: 1; }
 #close { position: absolute; top: 12px; right: 12px; }
 .tools { position: absolute; right: 12px; bottom: 34px; display: grid; gap: 8px; }
 #map .credit { position: absolute; right: 0; bottom: 0; margin: 0; padding: 2px 8px; background: rgb(255 246 233 / .88); font-size: 11px; }
 
-#stats { position: absolute; top: 68px; right: 12px; padding: 8px 12px; border-radius: 12px; background: rgb(42 17 24 / .84); color: var(--cream); font-size: 12px; }
-#stats summary { cursor: pointer; min-height: 24px; }
-#stats pre { margin: 4px 0 8px; font: 11px/1.45 ui-monospace, Menlo, monospace; }
-#stats button { min-height: 32px; border: 1px solid currentColor; border-radius: 8px; background: none; }
-#stats pre { white-space: pre-wrap; max-width: 270px; }
-.testing .panel, .testing .tools, .testing #stats, .testing #close { visibility: hidden; }
+#hint { position: absolute; left: 50%; bottom: 108px; transform: translateX(-50%); margin: 0; padding: 8px 16px; border-radius: 20px; background: rgb(42 17 24 / .86); color: var(--cream); font-size: 15px; font-weight: 600; text-align: center; width: max-content; max-width: calc(100% - 150px); pointer-events: none; }
+.panel .go, .panel .go:hover { background: var(--rose); color: #fff; }
+.foot .panel .go { background: var(--maroon); }
+#mini { position: absolute; top: 68px; right: 12px; width: 132px; height: 132px; border: 3px solid var(--cream); border-radius: 14px; background: #F6E7D2; box-shadow: 0 2px 14px rgb(42 17 24 / .25); cursor: pointer; }
+#pin { position: absolute; top: 0; left: 0; min-height: 44px; padding: 4px 14px; border: 2px solid var(--cream); border-radius: 22px; background: var(--rose); color: #fff; font-size: 13px; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 12px rgb(42 17 24 / .4); }
+#pin b { display: block; font-size: 14px; }
+
+#stats { position: absolute; top: 12px; right: 64px; max-width: 320px; color: var(--cream); font-size: 13px; }
+#stats summary { display: block; width: max-content; min-height: 44px; margin-left: auto; padding: 11px 18px; border-radius: 22px; background: rgb(255 246 233 / .94); color: var(--ink); box-shadow: 0 2px 10px rgb(42 17 24 / .18); font-weight: 600; font-size: 14px; line-height: 22px; cursor: pointer; }
+#stats summary::-webkit-details-marker { display: none; }
+#stats > div { position: relative; z-index: 1; margin-top: 6px; padding: 12px 14px; max-height: calc(100vh - 130px); overflow: auto; border-radius: 12px; background: rgb(42 17 24 / .93); }
+#stats dl { margin: 0 0 10px; }
+#stats dt { font-weight: 600; }
+#stats dd { margin: 0 0 6px; }
+#stats p { margin: 0 0 8px; }
+#stats pre { margin: 0 0 8px; font: 11px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+#stats button { min-height: 44px; padding: 0 12px; border: 1px solid currentColor; border-radius: 10px; background: none; }
+#stats button[aria-pressed=true] { background: var(--cream); color: var(--maroon); font-weight: 600; }
+.testing :is(.panel, .tools, #stats, #close, #mini, #hint, #pin) { visibility: hidden; }
 #result.running { position: absolute; top: 12px; left: 12px; right: 12px; padding: 12px 16px; border-radius: 12px; background: var(--maroon); color: var(--cream); text-align: center; }
 #result.done { position: absolute; inset: 0; z-index: 2; overflow: auto; padding: 12px 14px; background: var(--cream); font-size: 13px; line-height: 1.35; }
 #result.done > * { max-width: 560px; margin: 0 auto 8px; }
@@ -64,9 +76,13 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
   .panel button { padding: 0 7px; font-size: 13px; }
   .seg { gap: 0; flex-wrap: nowrap; }
   .top { max-width: calc(100% - 72px); }
-  #stats { top: 108px; right: 12px; }
+  #stats { top: 108px; left: 12px; right: auto; z-index: 1; max-width: calc(100% - 24px); }
+  #stats summary { margin-left: 0; }
+  #stats > div { max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); }
+  #mini { top: 108px; width: 100px; height: 100px; }
+  #hint { left: 12px; bottom: 154px; transform: none; max-width: calc(100% - 84px); font-size: 14px; text-align: left; }
   #map .credit { left: 0; text-align: center; font-size: 10px; }
   .tools { bottom: 42px; }
   .bottom { bottom: 42px; max-width: calc(100% - 80px); }
-  #life { bottom: 102px; max-width: calc(100% - 84px); font-size: 11px; }
+  .panel .go { flex-basis: 100%; font-size: 15px; }
 }

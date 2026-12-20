@@ -16,13 +16,14 @@
     <h1>Jaipur's old city in 3D</h1>
     <p>Real streets and more than 43,000 real building outlines, in the light of Jaipur right now. Building heights are estimates. Around Hawa Mahal the street is drawn in detail, with made-up shops, traffic and people.</p>
     <p id="startline"><button id="start" type="button">Start exploring</button></p>
-    <p class="small" id="startnote">Downloads up to 1.1 MB. Drag to move, pinch or scroll to zoom.</p>
+    <p class="small" id="startnote">Downloads about 1 MB, up to 1.8 MB if you look at the whole old city.</p>
     <p class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>. Outlines and heights: <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a>, Microsoft. Photos: Mustang Joe and Dudva, Wikimedia Commons. Shape of Hawa Mahal: MegaScenes. Auto-rickshaw: <a href="https://sketchfab.com/3d-models/autorikshaw-indian-tuk-tuk-5775d012693741008acff9dad410e92d">bhagathartworks</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed. <a href="real/photos/LICENSE.txt">Photo credits</a>, <a href="real/models/LICENSE.txt">model credits</a>.</p>
   </main>
 
   <div id="map" hidden>
     <canvas id="view" tabindex="0" role="application" aria-label="3D map of Jaipur's old city" aria-describedby="keys"></canvas>
-    <p id="keys" class="sr">Arrow keys move. Plus and minus zoom. Shift with arrow keys turns and tilts. Escape leaves the map view.</p>
+    <p id="keys" class="sr">From above, arrow keys move, plus and minus zoom, Shift with arrow keys turns and tilts, and Enter goes down to the street. In the street, up and down arrows walk, left and right turn, and minus goes back up. Escape leaves the map view.</p>
+    <button type="button" id="pin" hidden><b>Hawa Mahal</b> Walk here</button>
 
     <div class="panel top">
       <p id="when" aria-live="polite"></p>
@@ -34,7 +35,6 @@
         <button type="button" data-time="night" aria-pressed="false">Night</button>
       </div>
     </div>
-    <p id="life" class="panel" hidden><button type="button" id="traffic" aria-pressed="true">Moving traffic</button> <span>Shops, traffic and people are an illustration, not live.</span></p>
     <button type="button" id="close" class="round" aria-label="Close the 3D map">✕</button>
 
     <div class="tools">
@@ -42,20 +42,31 @@
       <button type="button" class="round" data-do="out" aria-label="Zoom out">−</button>
       <button type="button" class="round" data-do="left" aria-label="Turn left">↺</button>
       <button type="button" class="round" data-do="right" aria-label="Turn right">↻</button>
+      <button type="button" class="round" id="home" aria-label="Back to the first view" title="Back to the first view">⌂</button>
     </div>
+    <canvas id="mini" role="img" aria-label="Overview map with your position. North is up." hidden></canvas>
+    <p id="hint" class="hint" role="status"></p>
     <div class="panel bottom" role="group" aria-label="Go to">
+      <button type="button" id="walk" class="go" hidden>Walk the street</button>
       <button type="button" data-view="hawa">Hawa Mahal</button>
       <button type="button" data-view="bazaar">Bazaar</button>
       <button type="button" data-view="city">Old city</button>
     </div>
 
-    <details id="stats" open>
-      <summary>Readout</summary>
-      <pre id="readout"></pre>
-      <button type="button" id="bench">Run test (1 min)</button>
-      <button type="button" id="copy">Copy</button>
+    <details id="stats">
+      <summary>More</summary>
+      <div>
+        <p id="life" hidden><button type="button" id="traffic" aria-pressed="true">Moving traffic</button></p>
+        <p><button type="button" id="bench">Run test (1 min)</button> <button type="button" id="copy">Copy</button></p>
+        <dl>
+          <dt>From above</dt><dd>Drag to move. Scroll or pinch to zoom. Right-drag, or twist two fingers, to turn. Click a street near Hawa Mahal to walk in it.</dd>
+          <dt>In the street</dt><dd>Click or tap the road to walk there. Drag to look around. Scroll in to walk on, scroll or pinch out to go back up.</dd>
+          <dt>Keys</dt><dd>Arrows or WASD move, + and − zoom, Shift and arrows turn, Enter goes down to the street.</dd>
+        </dl>
+        <pre id="readout"></pre>
+      </div>
     </details>
-    <p class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a>. <a href="real/photos/LICENSE.txt">Photo</a> and <a href="real/models/LICENSE.txt">model credits</a></p>
+    <p class="credit">Shops, traffic and people are illustrated. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a>. <a href="real/photos/LICENSE.txt">Photo</a> and <a href="real/models/LICENSE.txt">model credits</a></p>
     <section id="result" aria-label="Test result" aria-live="polite" hidden></section>
     <div id="trouble" role="alert" hidden></div>
   </div>

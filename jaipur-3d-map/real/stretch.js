@@ -6,13 +6,62 @@ const MIDDLE = [2158, 2004], TURN = -Math.atan2(0.246, 0.969);
 const local = (x, z) => { const e = x - MIDDLE[0], n = -z - MIDDLE[1]; return [e * 0.246 + n * 0.969, e * 0.969 - n * 0.246]; };
 
 const at = (u, v, y, distance, tilt, turn) => ({ target: [MIDDLE[0] + 0.246 * u + 0.969 * v, y, -(MIDDLE[1] + 0.969 * u - 0.246 * v)], distance, tilt, turn });
-export const VIEWS = { hawa: at(97, -19, 11, 62, 82, 24), bazaar: innerWidth < innerHeight ? at(150, 9, 5, 42, 87, -38) : at(112, -6.5, 4, 46, 87.5, -14) };
+export const VIEWS = { hawa: at(97, -19, 11, 62, 82, 24), bazaar: innerWidth < innerHeight ? at(150, 9, 5, 42, 87, -38) : at(112, -6.5, 4, 46, 87.5, -14), city: { target: [2110, 0, -1960], distance: 1600, tilt: 46, turn: 20 } };
 
 // Metres from a point to the open road space, 0 inside it. Lets the camera come down to street level there and nowhere else.
 export function offStreet(x, z) {
   const [u, v] = local(x, z), out = (u0, u1, v0, v1) => Math.hypot(Math.max(u0 - u, 0, u - u1), Math.max(v0 - v, 0, v - v1));
   return Math.min(out(-135, 240, -11, 8.5), out(-16, 15, -145, 145), out(-46, 46, -50, 42));
 }
+
+// Where a visitor can walk: both roads and the ring round the pool of Badi Chaupar. All in [u, v].
+const RING = 22.2, EAST = [-133, 238, -9.6, 6], DIVIDERS = [[38, 244, -1.65], [-139, -38, -1.4]];
+const facing = (du, dv) => Math.atan2(-(0.246 * du + 0.969 * dv), 0.969 * du - 0.246 * dv) * 180 / Math.PI; // the turn of a view that looks along [du, dv]
+const within = (v, a, b) => Math.min(b, Math.max(a, v));
+const PARTS = { // nearest point of each
+  main: (u, v) => [within(u, EAST[0], EAST[1]), within(v, EAST[2], EAST[3])],
+  cross: (u, v) => { const q = within(v, -143, 143), t = Math.max(0, -33 - q); return [within(u, (q < 0 ? -9.9 : -8.5) - t * 0.036, (q < 0 ? 5.7 : 8.4) - t * 0.0385), q]; },
+  square: (u, v) => { const r = Math.hypot(u, v), k = r > 30 ? 30 / r : 1; return [u * k, v * k]; },
+};
+const aside = (u, v, across) => { // not into the pool, the railing of the dividers or a lamp post
+  const r = Math.hypot(u, v);
+  if (r < RING) { const a = r < 0.5 ? 0.6 : Math.atan2(v, u); return [Math.cos(a) * RING, Math.sin(a) * RING]; }
+  if (across) return [u, v];
+  const beside = (q, line) => (Math.abs(q - line) < 2.4 ? line + (q < line ? -2.4 : 2.4) : q);
+  for (const [u0, u1, line] of DIVIDERS) if (u > u0 && u < u1) return [u, beside(v, line)];
+  if (Math.abs(v) > 39) return [beside(u, v < 0 ? -2.2 + (v + 39) * 0.038 : 0.3), v];
+  return [u, v];
+};
+export const STREET = {
+  AREAS: [[[-135, -11], [240, -11.4], [240, 7.2], [-135, 8.2]], [[-10.8, 8], [9.2, 8], [10.2, 145], [-9, 145]], [[-15, -145], [2.3, -145], [6.6, -11], [-10.8, -11]]], // the same roads, for colouring
+  eye: 1.7, off: offStreet,
+  local: (x, z) => local(x, z).map((c) => c / (0.246 ** 2 + 0.969 ** 2)), // the axis is rounded, so this makes it the exact inverse of world()
+  world: (u, v) => [MIDDLE[0] + 0.246 * u + 0.969 * v, -(MIDDLE[1] + 0.969 * u - 0.246 * v)],
+  STANDS: { hawa: { u: 95, v: 6, turn: facing(0.1, -1), tilt: 104 }, bazaar: { u: 126, v: 5.4, turn: facing(1, innerWidth < innerHeight ? 0.42 : 0.3), tilt: 93 } },
+  nearest(u, v, across = false) { // across: may be on a divider, on the way over it
+    let best = null;
+    for (const [part, f] of Object.entries(PARTS)) { const [a, b] = f(u, v), off = Math.hypot(a - u, b - v); if (!best || off < best.off - 0.01) best = { u: a, v: b, off, part }; }
+    const [a, b] = aside(best.u, best.v, across);
+    return { ...best, u: a, v: b };
+  },
+  // The turn that looks along the road, whichever way is nearer to the given one
+  along(u, v, turn) {
+    const [a, b] = this.nearest(u, v).part === 'cross' ? [facing(0, 1), facing(0, -1)] : [facing(1, 0), facing(-1, 0)], away = (t) => Math.abs(((t - turn) % 360 + 540) % 360 - 180);
+    return away(a) < away(b) ? a : b;
+  },
+  // The way on foot from a to b, as [u, v, metres so far]. Corners go over the square, and round the pool.
+  path([u0, v0], [u1, v1]) {
+    const part = (u, v) => (Math.hypot(u, v) < 31 ? 'square' : this.nearest(u, v).part), a = part(u0, v0), b = part(u1, v1), corners = [[u0, v0]];
+    if (a !== b) for (const [p, u, v] of [[a, u0, v0], [b, u1, v1]]) if (p !== 'square') corners.push(p === 'main' ? [Math.sign(u) * 27, v] : [u, Math.sign(v) * 27]);
+    corners.push([u1, v1]);
+    const points = [];
+    for (let i = 1; i < corners.length; i++) {
+      const [p, q] = [corners[i - 1], corners[i]], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.5));
+      for (let k = i === 1 ? 0 : 1; k <= n; k++) { let u = p[0] + (q[0] - p[0]) * k / n, v = p[1] + (q[1] - p[1]) * k / n; const r = Math.hypot(u, v); if (r < RING && r > 0.01) { u *= RING / r; v *= RING / r; } const l = points.at(-1); points.push([u, v, l ? l[2] + Math.hypot(u - l[0], v - l[1]) : 0]); }
+    }
+    return points;
+  },
+};
 
 // Closed loops of [u, v], traffic keeping left and going round Badi Chaupar clockwise.
 const LOOPS = [
@@ -72,7 +121,6 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         if (name === 'auto') riding = mesh;
         if (!still) { moving.push(mesh); continue; }
         parked = mesh;
-        PARKED.forEach(([u, v, turn], i) => mesh.setMatrixAt(i, new Matrix4().makeRotationY(-turn).setPosition(v, 0, -u)));
       }
       placeTraffic(0);
       group.updateMatrixWorld(true);
@@ -88,11 +136,11 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   worker.postMessage({ url: new URL('./street.json', import.meta.url).href });
 
   // The map calls this after the first view, so the photos never hold it up. Without them the walls stay plain.
-  const preview = showPhoto('hawa-256', materials.front);
+  const preview = showPhoto('hawa-256.webp', materials.front);
   async function loadPhotos() {
     await preview;
-    await showPhoto(`hawa-${phone ? 1024 : 2048}`, materials.front);
-    await showPhoto('bazaar', materials.photo);
+    await showPhoto(phone ? 'hawa-1024.avif' : 'hawa-2048.avif', materials.front, 'hawa-1024.webp');
+    await showPhoto('bazaar.avif', materials.photo, 'bazaar.webp');
     await showAuto();
   }
   // Swaps the plain auto-rickshaws for the real model. If it does not arrive, the plain ones stay.
@@ -108,7 +156,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         for (let k = 0; k < 3; k++) { position[i * 3 + k] = places[i * 3 + k] / 1000; normal[i * 4 + k] = normals[i * 3 + k]; }
         pic.set([spots[i * 2], spots[i * 2 + 1], 65535, 0], i * 4);
       }
-      if (!await showPhoto('../models/auto', materials.auto)) return;
+      if (!await showPhoto('../models/auto.webp', materials.auto)) return;
       for (const [mesh, use] of [[riding, index], [parked, index.slice(0, body)]]) { // nobody sits in the parked ones
         mesh.geometry.dispose();
         mesh.geometry = shape({ position, normal, pic, tint, index: use });
@@ -118,16 +166,16 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       onPhoto();
     } catch (error) { console.warn(error); }
   }
-  async function showPhoto(file, material) {
+  async function showPhoto(file, material, other) { // other: for browsers that cannot read AVIF
     try {
-      const r = await fetch(new URL(`./photos/${file}.webp`, import.meta.url));
-      if (!r.ok) throw new Error(`${r.status} for ${file}.webp`);
+      const r = await fetch(new URL(`./photos/${file}`, import.meta.url));
+      if (!r.ok) throw new Error(`${r.status} for ${file}`);
       const image = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
       renderer.initTexture(material.userData.show(image, phone ? 4 : 8));
       if (material === materials.front) front = true;
       if (ready) onPhoto();
       return true;
-    } catch (error) { console.warn(error); return false; }
+    } catch (error) { if (other) return showPhoto(other, material); console.warn(error); return false; }
   }
 
   /* ---------- traffic ---------- */
@@ -142,7 +190,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     return { smooth, at, length: at[at.length - 1] };
   });
   const matrix = new Matrix4();
-  let clock = 0;
+  let clock = 0, walker = null;
   function placeTraffic(seconds) {
     clock += seconds;
     let n = 0;
@@ -154,7 +202,12 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         let k = Math.min(smooth.length - 1, Math.floor(s / length * smooth.length));
         while (k > 0 && at[k] > s) k--;
         while (k < smooth.length - 1 && at[k + 1] < s) k++;
-        const a = smooth[k], b = smooth[(k + 1) % smooth.length], t = (s - at[k]) / (at[k + 1] - at[k] || 1), u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t;
+        const a = smooth[k], b = smooth[(k + 1) % smooth.length], t = (s - at[k]) / (at[k + 1] - at[k] || 1), fu = (b[0] - a[0]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1), fv = (b[1] - a[1]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+        let u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t;
+        if (walker) { // vehicles steer round the visitor
+          const du = u - walker[0], dv = v - walker[1], along = du * fu + dv * fv, side = dv * fu - du * fv, near = Math.max(0, 1 - Math.abs(along) / 13), room = 2.3 * near * near * (3 - 2 * near);
+          if (Math.abs(side) < room) { const push = (side < 0 ? -room : room) - side; u -= fv * push; v += fu * push; }
+        }
         matrix.makeRotationY(Math.atan2(b[0] - a[0], b[1] - a[1])).setPosition(v, 0, -u);
         mesh.setMatrixAt(i, matrix);
       }
@@ -163,11 +216,13 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   }
 
   const spot = new Vector3(), ball = new Sphere();
+  let drawn = null;
+  const waiting = PARKED.map(([u, v, turn], k) => ({ k, matrix: new Matrix4().makeRotationY(-turn).setPosition(v, 0, -u), at: new Vector3(MIDDLE[0] + 0.246 * u + 0.969 * v, 0, -(MIDDLE[1] + 0.969 * u - 0.246 * v)) }));
   return {
     group, memory, materials, loadPhotos,
     get ready() { return ready; },
     get timing() { return timing; },
-    drive(seconds) { if (ready) placeTraffic(seconds); },
+    drive(seconds, at) { walker = at && local(at.x, at.z); if (ready) placeTraffic(seconds); },
     near: (camera) => group.position.distanceTo(camera.position) < (phone ? 420 : 700),
     // Detail by distance. Returns the triangles in view, so the rest of the city can take less.
     detail(camera, frustum, trim) {
@@ -178,8 +233,15 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         m.visible = /hoto/.test(layer) ? (name !== 'hawa' || front) && (layer === 'photo' ? !rough || name !== 'hawa' : rough) : layer === 'small' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
         if (m.visible) { ball.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); if (frustum.intersectsSphere(ball)) seen += triangles; }
       }
-      const near = this.near(camera);
-      for (const m of [...moving, parked]) { m.visible = near; if (m.visible) seen += m.userData.triangles; }
+      const near = this.near(camera), close = waiting.filter((w) => w.at.distanceTo(camera.position) < (phone ? 130 : 400));
+      if (close.map((w) => w.k).join() !== drawn) { // only the parked ones that are near enough to matter
+        drawn = close.map((w) => w.k).join();
+        close.forEach((w, i) => parked.setMatrixAt(i, w.matrix));
+        parked.count = close.length;
+        parked.instanceMatrix.needsUpdate = true;
+        parked.userData.triangles = parked.geometry.index.count / 3 * close.length;
+      }
+      for (const m of [...moving, parked]) { m.visible = near && m.count > 0; if (m.visible) seen += m.userData.triangles; }
       return seen;
     },
     // Which pieces cast shadows. Returns their triangles. On phones people and vehicles only have the dark patch below them.
