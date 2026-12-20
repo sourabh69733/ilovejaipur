@@ -1,7 +1,7 @@
 // The 3D old city. Units are metres: x east, y up, z south, from the map's south-west corner.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, Matrix4, Box3, Sphere, Raycaster, Vector2, Frustum, Fog,
-  HemisphereLight, DirectionalLight, Mesh, Group, Points, BufferGeometry, BufferAttribute, PCFShadowMap, MapControls,
+  HemisphereLight, DirectionalLight, Mesh, InstancedMesh, Group, Points, BufferGeometry, BufferAttribute, PCFShadowMap, MapControls,
 } from './vendor/three-0.187.0.min.js';
 import { sunAt, sunTimes, clock } from './sun.js';
 import { createReadout } from './readout.js';
@@ -71,6 +71,7 @@ async function create({ tapped, watch, params }) {
     warm.add(new Mesh(shape(['position', 'normal', 'tint', 'wall']), materials.building), new Mesh(shape(['position', 'tint']), materials.street),
       new Mesh(shape(['position', 'normal', real ? 'pic' : 'color', 'tint']), materials.monument), new Points(shape(['position']), materials.lamp));
     if (stretch) for (const k of ['solid', 'holes', 'flat', 'photo', 'front']) warm.add(new Mesh(shape(['position', 'normal', 'pic', 'tint']), stretch.materials[k]));
+    if (stretch) warm.add(new InstancedMesh(shape(['position', 'normal', 'pic', 'tint']), stretch.materials.auto, 1));
     for (const m of warm.children) { m.frustumCulled = false; m.castShadow = m.receiveShadow = !m.isPoints; }
     return warm;
   };

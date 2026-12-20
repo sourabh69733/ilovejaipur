@@ -434,7 +434,6 @@ function life() {
   const at = (u, v, turn) => frame(v, -u, Math.cos(turn), Math.sin(turn)), small = (u, v) => area(areaOf(v, -u)).small;
   // Rows of parked two-wheelers, nose to the kerb
   for (const [u0, u1, v0, v1, face] of [[116, 240, -13, -12.9, 0], [58, 238, 10.2, 8.8, Math.PI], [-134, -60, -12.8, -12.8, 0], [-134, -58, 9.9, 9.8, Math.PI]]) for (let u = u0; u < u1; u += 0.95) { if ((u > 126 && u < 136 && v0 < 0) || rnd() < 0.5 + 0.35 * Math.sin(u * 0.13)) continue; scooter(small(u, v0), at(u, v0 + (v1 - v0) * (u - u0) / (u1 - u0), face + between(-0.2, 0.2)), pick(PAINT), false); }
-  for (const [u, v, t] of [[66, -13.2, 1.57], [71, -13.3, 1.5], [44, -19, 0.4], [47, -16, 0.5], [-42, 22, 2.4], [-40, 26, 2.2], [26, 40, 3.2], [30, 41, 3], [-30, -42, 0], [-33, -39, 0.2], [121, 10, 1.6], [180, -13.4, 1.6]]) auto(small(u, v), at(u, v, t));
   for (const [u, v, t] of [[150, 9.8, 1.55], [158, 9.8, 1.6], [205, -13.6, 1.57], [-95, 10.2, 1.57], [-118, -13.1, 1.6], [8.5, 12 + 60, 0], [-13.4, 92, 0.02], [9, -98, -0.05], [40, 34, 0.8], [-44, 34, 2.3]]) car(small(u, v), at(u, v, t), pick(PAINT));
   for (const [u, v, t] of [[38, -40, 0.4], [40, -44, 0.6], [36, -47, 0.2], [-37, -44, 1], [42, 44, 2], [-24, 40, 2]]) rickshaw(small(u, v), at(u, v, t), false);
   for (let k = 0; k < 22; k++) { const [a, b] = pick([[1, 1], [1, -1], [-1, 1], [-1, -1]]), u = a * between(36, 48), v = b * between(34, 44) - (b < 0 ? 6 : 0); cart(small(u, v), at(u, v, rnd() * 6.3)); person(small(u, v), at(u, v, 0), 1.2, 0.9); }
@@ -446,7 +445,7 @@ function life() {
 }
 
 function vehicles() {
-  return [['scooter', (K, f) => scooter(K, f, solid('#B9BCBF'), true)], ['scooter2', (K, f) => scooter(K, f, solid('#6E2024'), true)], ['auto', (K, f) => { auto(K, f); post(K, f, 0.45, 0, 0.9, 1.5, 0.2, 0.2, 5, CLOTH[9]); }], ['car', (K, f) => car(K, f, PAINT[0])], ['car2', (K, f) => car(K, f, PAINT[2])], ['rickshaw', (K, f) => rickshaw(K, f, true)]].map(([name, draw], k) => { seed = 977 * (k + 3) * (k + 5); const K = new Kit(); draw(K, frame(0, 0, 1, 0)); return [name, K.out()]; });
+  return [['scooter', (K, f) => scooter(K, f, solid('#B9BCBF'), true)], ['scooter2', (K, f) => scooter(K, f, solid('#6E2024'), true)], ['auto', (K, f) => { auto(K, f); post(K, f, 0.45, 0, 0.9, 1.5, 0.2, 0.2, 5, CLOTH[9]); }], ['parked', auto], ['car', (K, f) => car(K, f, PAINT[0])], ['car2', (K, f) => car(K, f, PAINT[2])], ['rickshaw', (K, f) => rickshaw(K, f, true)]].map(([name, draw], k) => { seed = 977 * (k + 3) * (k + 5); const K = new Kit(); draw(K, frame(0, 0, 1, 0)); return [name, K.out()]; });
 }
 
 onmessage = async ({ data: { url } }) => {

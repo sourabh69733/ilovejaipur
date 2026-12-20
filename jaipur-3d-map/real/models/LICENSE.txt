@@ -1,0 +1,9 @@
+Models used in the 3D map
+
+auto-high.bin.gz, auto-low.bin.gz, auto.webp
+  Made from "Autorikshaw - Indian Tuk Tuk" by bhagathartworks, CC BY 4.0
+  https://sketchfab.com/3d-models/autorikshaw-indian-tuk-tuk-5775d012693741008acff9dad410e92d
+  https://creativecommons.org/licenses/by/4.0/
+
+Changes made: scaled to 2.6 m, inner linings removed, shape simplified from 8,128 triangles to about 2,600 and 1,000,
+colours baked again as flat pictures, and a plain driver and a shade on the ground added.

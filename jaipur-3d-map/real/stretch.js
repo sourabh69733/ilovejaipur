@@ -21,14 +21,16 @@ const LOOPS = [
   [[-0.5, -148], [3.6, -42], [13, -27], [25, -14], [28, 0], [23, 16], [12, 27], [6.2, 42], [7, 148], [1, 151], [-5, 148], [-5.8, 42], [-13, 26], [-25, 13], [-28, 0], [-24, -15], [-14, -26], [-7.6, -42], [-11.6, -148], [-6, -151]],
 ];
 const SPEED = [6.2, 5, 5.4];
+// Auto-rickshaws waiting at the kerb: [u, v, turn]
+const PARKED = [[66, -13.2, 1.57], [71, -13.3, 1.5], [44, -19, 0.4], [47, -16, 0.5], [-42, 22, 2.4], [-40, 26, 2.2], [26, 40, 3.2], [30, 41, 3], [-30, -42, 0], [-33, -39, 0.2], [121, 10, 1.6], [180, -13.4, 1.6]];
 
 export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   const group = new Group();
   group.position.set(MIDDLE[0], 0, -MIDDLE[1]);
   group.rotation.y = TURN;
-  const materials = { solid: stretchMaterial(), holes: stretchMaterial(true), hawa: monumentMaterial(), flat: pavedMaterial(), photo: photoMaterial(), front: photoMaterial(true) };
+  const materials = { solid: stretchMaterial(), holes: stretchMaterial(true), hawa: monumentMaterial(), flat: pavedMaterial(), photo: photoMaterial(), front: photoMaterial(true), auto: photoMaterial() };
   const meshes = [], moving = [], memory = { bytes: 0 };
-  let ready = false, timing = null, front = false;
+  let ready = false, timing = null, front = false, parked = null, riding = null;
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -62,12 +64,15 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     })];
     queue.push(() => {
       for (const [name, part] of data.moving) {
-        const count = { scooter: 10, scooter2: 9, auto: 8, car: 5, car2: 3, rickshaw: 4 }[name], mesh = new InstancedMesh(shape(part), materials.solid, phone ? Math.ceil(count * 0.7) : count);
+        const still = name === 'parked', count = { scooter: 10, scooter2: 9, auto: 8, car: 5, car2: 3, rickshaw: 4 }[name], mesh = new InstancedMesh(shape(part), materials.solid, still ? PARKED.length : phone ? Math.ceil(count * 0.7) : count);
         mesh.frustumCulled = false;
         mesh.receiveShadow = true;
         mesh.userData = { triangles: part.index.length / 3 * mesh.count };
         group.add(mesh);
-        moving.push(mesh);
+        if (name === 'auto') riding = mesh;
+        if (!still) { moving.push(mesh); continue; }
+        parked = mesh;
+        PARKED.forEach(([u, v, turn], i) => mesh.setMatrixAt(i, new Matrix4().makeRotationY(-turn).setPosition(v, 0, -u)));
       }
       placeTraffic(0);
       group.updateMatrixWorld(true);
@@ -88,6 +93,30 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     await preview;
     await showPhoto(`hawa-${phone ? 1024 : 2048}`, materials.front);
     await showPhoto('bazaar', materials.photo);
+    await showAuto();
+  }
+  // Swaps the plain auto-rickshaws for the real model. If it does not arrive, the plain ones stay.
+  async function showAuto() {
+    try {
+      const r = await fetch(new URL(`./models/auto-${phone ? 'low' : 'high'}.bin.gz`, import.meta.url));
+      if (!r.ok) throw new Error(`${r.status} for the auto-rickshaw`);
+      const data = await new Response((await r.blob()).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      const [corners, all, body] = new Uint32Array(data, 0, 3), places = new Int16Array(data, 12, corners * 3), spots = new Uint16Array(data, 12 + corners * 6, corners * 2);
+      const index = new Uint16Array(data, 12 + corners * 10, all), normals = new Int8Array(data, 12 + corners * 10 + all * 2, corners * 3);
+      const position = new Float32Array(corners * 3), normal = new Int8Array(corners * 4), pic = new Uint16Array(corners * 4), tint = new Uint8Array(corners * 4).fill(255);
+      for (let i = 0; i < corners; i++) {
+        for (let k = 0; k < 3; k++) { position[i * 3 + k] = places[i * 3 + k] / 1000; normal[i * 4 + k] = normals[i * 3 + k]; }
+        pic.set([spots[i * 2], spots[i * 2 + 1], 65535, 0], i * 4);
+      }
+      if (!await showPhoto('../models/auto', materials.auto)) return;
+      for (const [mesh, use] of [[riding, index], [parked, index.slice(0, body)]]) { // nobody sits in the parked ones
+        mesh.geometry.dispose();
+        mesh.geometry = shape({ position, normal, pic, tint, index: use });
+        mesh.material = materials.auto;
+        mesh.userData.triangles = use.length / 3 * mesh.count;
+      }
+      onPhoto();
+    } catch (error) { console.warn(error); }
   }
   async function showPhoto(file, material) {
     try {
@@ -97,7 +126,8 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       renderer.initTexture(material.userData.show(image, phone ? 4 : 8));
       if (material === materials.front) front = true;
       if (ready) onPhoto();
-    } catch (error) { console.warn(error); }
+      return true;
+    } catch (error) { console.warn(error); return false; }
   }
 
   /* ---------- traffic ---------- */
@@ -149,7 +179,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         if (m.visible) { ball.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); if (frustum.intersectsSphere(ball)) seen += triangles; }
       }
       const near = this.near(camera);
-      for (const m of moving) { m.visible = near; if (m.visible) seen += m.userData.triangles; }
+      for (const m of [...moving, parked]) { m.visible = near; if (m.visible) seen += m.userData.triangles; }
       return seen;
     },
     // Which pieces cast shadows. Returns their triangles. On phones people and vehicles only have the dark patch below them.
@@ -160,6 +190,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         m.castShadow = half < 420 && m.visible && spot.copy(m.userData.middle).distanceTo(middle) < half * 1.42 + m.geometry.boundingSphere.radius && (m.userData.layer !== 'small' || (!phone && half < 200));
         if (m.castShadow) cost += m.userData.triangles;
       }
+      if (parked) { parked.castShadow = !phone && half < 200 && parked.visible; if (parked.castShadow) cost += parked.userData.triangles; }
       return cost;
     },
   };

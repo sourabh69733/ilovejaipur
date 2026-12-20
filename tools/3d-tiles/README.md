@@ -61,6 +61,22 @@ Blocks fill built-up ground that has no outline, read from the height raster. Th
 city's streets: cell (i, j) starts at e = 6i - 1000, g = 6j - 1000, with x = .969e + .246g and y = .969g - .246e.
 Their size and place are real, their exact shape is not.
 
+## The auto-rickshaw
+
+The model is "Autorikshaw - Indian Tuk Tuk" from Sketchfab (CC BY 4.0, credit in `jaipur-3d-map/real/models/LICENSE.txt`). Downloading
+it needs a Sketchfab sign-in. The original is not in the repo. To make the light versions again:
+
+```bash
+npm install --prefix <work folder> --ignore-scripts meshoptimizer@0.25.0
+```
+
+```bash
+python3 tools/3d-tiles/auto/auto.py <unzipped model> <work folder> jaipur-3d-map/real/models
+```
+
+It needs Pillow and numpy. Phones get about 1,000 triangles each, laptops about 2,600. They load last, after the photos. Until then, or if
+they fail, the map shows plain ones.
+
 ## Open it
 
 ```bash
