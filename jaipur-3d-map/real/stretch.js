@@ -1,12 +1,12 @@
 // The detailed stretch on the main thread: puts the worker's shapes on screen, picks their detail, and runs the traffic.
 import { Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, Vector3, Sphere } from '../vendor/three-0.187.0.min.js';
-import { setPictures, stretchMaterial, monumentMaterial, pavedMaterial } from './look.js';
+import { setPictures, stretchMaterial, monumentMaterial, pavedMaterial, photoMaterial } from './look.js';
 
 const MIDDLE = [2158, 2004], TURN = -Math.atan2(0.246, 0.969);
 const local = (x, z) => { const e = x - MIDDLE[0], n = -z - MIDDLE[1]; return [e * 0.246 + n * 0.969, e * 0.969 - n * 0.246]; };
 
 const at = (u, v, y, distance, tilt, turn) => ({ target: [MIDDLE[0] + 0.246 * u + 0.969 * v, y, -(MIDDLE[1] + 0.969 * u - 0.246 * v)], distance, tilt, turn });
-export const VIEWS = { hawa: at(92, -19, 10, 64, 82, 26), bazaar: innerWidth < innerHeight ? at(150, 9, 5, 42, 87, -38) : at(112, -6.5, 4, 46, 87.5, -14) };
+export const VIEWS = { hawa: at(97, -19, 11, 62, 82, 24), bazaar: innerWidth < innerHeight ? at(150, 9, 5, 42, 87, -38) : at(112, -6.5, 4, 46, 87.5, -14) };
 
 // Metres from a point to the open road space, 0 inside it. Lets the camera come down to street level there and nowhere else.
 export function offStreet(x, z) {
@@ -22,13 +22,13 @@ const LOOPS = [
 ];
 const SPEED = [6.2, 5, 5.4];
 
-export function createStretch({ renderer, phone, onReady, onError }) {
+export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   const group = new Group();
   group.position.set(MIDDLE[0], 0, -MIDDLE[1]);
   group.rotation.y = TURN;
-  const materials = { solid: stretchMaterial(), holes: stretchMaterial(true), hawa: monumentMaterial(), flat: pavedMaterial() };
+  const materials = { solid: stretchMaterial(), holes: stretchMaterial(true), hawa: monumentMaterial(), flat: pavedMaterial(), photo: photoMaterial(), front: photoMaterial(true) };
   const meshes = [], moving = [], memory = { bytes: 0 };
-  let ready = false, timing = null;
+  let ready = false, timing = null, front = false;
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -53,10 +53,10 @@ export function createStretch({ renderer, phone, onReady, onError }) {
     flat.renderOrder = -2;
     group.add(flat);
     const queue = [...pictures.map((p) => () => renderer.initTexture(p)), ...data.parts.map((part) => () => {
-      const { name, layer } = part, holes = /oles/.test(layer), mesh = new Mesh(shape(part), name === 'hawa' && !holes ? materials.hawa : holes ? materials.holes : materials.solid);
+      const { name, layer } = part, holes = /oles/.test(layer), photo = /hoto/.test(layer), mesh = new Mesh(shape(part), photo ? materials[name === 'hawa' ? 'front' : 'photo'] : name === 'hawa' && !holes ? materials.hawa : holes ? materials.holes : materials.solid);
       mesh.receiveShadow = true;
       mesh.castShadow = !/^rough/.test(layer);
-      mesh.userData = { layer, triangles: part.index.length / 3, middle: null };
+      mesh.userData = { name, layer, triangles: part.index.length / 3, middle: null };
       group.add(mesh);
       meshes.push(mesh);
     })];
@@ -81,6 +81,24 @@ export function createStretch({ renderer, phone, onReady, onError }) {
     setTimeout(next);
   };
   worker.postMessage({ url: new URL('./street.json', import.meta.url).href });
+
+  // The map calls this after the first view, so the photos never hold it up. Without them the walls stay plain.
+  const preview = showPhoto('hawa-256', materials.front);
+  async function loadPhotos() {
+    await preview;
+    await showPhoto(`hawa-${phone ? 1024 : 2048}`, materials.front);
+    await showPhoto('bazaar', materials.photo);
+  }
+  async function showPhoto(file, material) {
+    try {
+      const r = await fetch(new URL(`./photos/${file}.webp`, import.meta.url));
+      if (!r.ok) throw new Error(`${r.status} for ${file}.webp`);
+      const image = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      renderer.initTexture(material.userData.show(image, phone ? 4 : 8));
+      if (material === materials.front) front = true;
+      if (ready) onPhoto();
+    } catch (error) { console.warn(error); }
+  }
 
   /* ---------- traffic ---------- */
   const paths = LOOPS.map((points) => {
@@ -116,7 +134,7 @@ export function createStretch({ renderer, phone, onReady, onError }) {
 
   const spot = new Vector3(), ball = new Sphere();
   return {
-    group, memory, materials,
+    group, memory, materials, loadPhotos,
     get ready() { return ready; },
     get timing() { return timing; },
     drive(seconds) { if (ready) placeTraffic(seconds); },
@@ -126,8 +144,8 @@ export function createStretch({ renderer, phone, onReady, onError }) {
       if (!ready) return 0;
       let seen = 0;
       for (const m of meshes) {
-        const { layer, middle, triangles } = m.userData, far = middle.distanceTo(camera.position), rough = far > (phone ? 420 : 700) * trim;
-        m.visible = layer === 'small' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
+        const { name, layer, middle, triangles } = m.userData, far = middle.distanceTo(camera.position), rough = far > (phone ? 420 : 700) * trim;
+        m.visible = /hoto/.test(layer) ? (name !== 'hawa' || front) && (layer === 'photo' ? !rough || name !== 'hawa' : rough) : layer === 'small' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
         if (m.visible) { ball.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); if (frustum.intersectsSphere(ball)) seen += triangles; }
       }
       const near = this.near(camera);

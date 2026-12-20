@@ -55,7 +55,7 @@ async function create({ tapped, watch, params }) {
   const camera = new PerspectiveCamera(45, 1, 2, 9000);
   const sky = makeSky(), ground = makeGround();
   const hemi = new HemisphereLight(), sun = new DirectionalLight();
-  const stretch = real ? builder.createStretch({ renderer, phone, onReady: stretchReady, onError: (e) => { console.error(e); trouble('Part of the map could not be built. Please reload the page.'); } }) : null;
+  const stretch = real ? builder.createStretch({ renderer, phone, onReady: stretchReady, onPhoto: () => { shadowStale = true; invalidate(); }, onError: (e) => { console.error(e); trouble('Part of the map could not be built. Please reload the page.'); } }) : null;
   if (stretch) scene.add(stretch.group);
   const sunDir = new Vector3(0, 1, 0);
   sky.material.uniforms.sun.value = sunDir;
@@ -70,7 +70,7 @@ async function create({ tapped, watch, params }) {
     const warm = new Group();
     warm.add(new Mesh(shape(['position', 'normal', 'tint', 'wall']), materials.building), new Mesh(shape(['position', 'tint']), materials.street),
       new Mesh(shape(['position', 'normal', real ? 'pic' : 'color', 'tint']), materials.monument), new Points(shape(['position']), materials.lamp));
-    if (stretch) for (const k of ['solid', 'holes', 'flat']) warm.add(new Mesh(shape(['position', 'normal', 'pic', 'tint']), stretch.materials[k]));
+    if (stretch) for (const k of ['solid', 'holes', 'flat', 'photo', 'front']) warm.add(new Mesh(shape(['position', 'normal', 'pic', 'tint']), stretch.materials[k]));
     for (const m of warm.children) { m.frustumCulled = false; m.castShadow = m.receiveShadow = !m.isPoints; }
     return warm;
   };
@@ -297,7 +297,7 @@ async function create({ tapped, watch, params }) {
   let fineModel = null, pointing = false;
   scene.add(monument);
   monument.updateMatrixWorld(true);
-  const monumentBox = real ? new Box3(new Vector3(PLACE.x - 14, 0, PLACE.z - 22), new Vector3(PLACE.x + 8, 27, PLACE.z + 22)) : new Box3().setFromObject(monument);
+  const monumentBox = real ? new Box3(new Vector3(PLACE.x - 10, 0, PLACE.z - 22), new Vector3(PLACE.x + 8, 27, PLACE.z + 14)) : new Box3().setFromObject(monument);
   function setMonument() {
     if (real) return;
     const near = camera.position.distanceTo(monument.position) < (phone ? 420 : 700);
@@ -439,7 +439,7 @@ async function create({ tapped, watch, params }) {
       const before = performance.now();
       renderer.render(scene, camera);
       readout.frame(performance.now() - before, renderer.info.render, renderer.shadowMap.needsUpdate);
-      if (!firstView && t0Ready()) { firstView = performance.now() - tapped; lastMove = now; readout.first(firstView); }
+      if (!firstView && t0Ready()) { firstView = performance.now() - tapped; lastMove = now; readout.first(firstView); stretch?.loadPhotos(); }
     }
     readout.state({ level, res, shadows: sun.castShadow, moving, totals, inFlight });
     if (moving || coasting || arrived.length || dirty || script || flight) raf ||= requestAnimationFrame(tick);

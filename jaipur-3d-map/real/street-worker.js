@@ -1,5 +1,5 @@
 // Builds the detailed stretch: Hawa Mahal, its road, Badi Chaupar and the start of the bazaars. Runs in a worker.
-// Wall lines and floors are measured (street.json). Shops, colours, trees, vehicles and people are invented to look typical.
+// Wall lines and floors are measured (street.json). Hawa Mahal's front and many bazaar walls carry real photos (photos/LICENSE.txt). Shops, colours, trees, vehicles and people are invented to look typical.
 // Axes: x to the right of Hawa Mahal road, y up, z down the road. One unit is a metre, from the middle of Badi Chaupar.
 /* global CELLS, paintAtlas, paintNoise */
 importScripts('paint.js');
@@ -20,7 +20,7 @@ const PAINT = ['#E8E8E6', '#B8BBBE', '#8E1F24', '#24364F', '#DADAD4', '#4E5256',
 class Kit {
   p = []; n = []; t = []; c = []; i = [];
   // Corners run bottom left, bottom right, top right, top left, seen from the front. area: part of an atlas cell, y down.
-  quad(a, b, c, d, cell, tint, { area = [0, 0, 1, 1], low = 1, high = 1, lit = 1, normal } = {}) {
+  quad(a, b, c, d, cell, tint, { area = [0, 0, 1, 1], low = 1, high = 1, lit = 1, normal, uvs } = {}) { // uvs: own picture points instead of an atlas cell
     let n = normal;
     if (!n) {
       const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
@@ -31,7 +31,8 @@ class Kit {
     const uv = [[x0, y1], [x1, y1], [x1, y0], [x0, y0]];
     [a, b, c, d].forEach((q, k) => {
       this.p.push(q[0], q[1], q[2]); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0);
-      this.t.push((cx + uv[k][0]) / 8 * 65535, (cy + uv[k][1]) / 4 * 65535, (k < 2 ? low : high) * 65535, lit * 65535);
+      const [tx, ty] = uvs ? uvs[k] : [(cx + uv[k][0]) / 8, (cy + uv[k][1]) / 4];
+      this.t.push(tx * 65535, ty * 65535, (k < 2 ? low : high) * 65535, lit * 65535);
       this.c.push(tint[0] * 255, tint[1] * 255, tint[2] * 255, 255);
     });
     this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
@@ -82,10 +83,19 @@ function bangla(kit, f, s, d0, d1, y, w, rise, tint, steps = 6) {
 }
 
 const areas = {};
-const area = (name) => (areas[name] ??= { solid: new Kit(), holes: new Kit(), small: new Kit(), rough: new Kit(), roughHoles: new Kit() });
+const area = (name) => (areas[name] ??= { solid: new Kit(), holes: new Kit(), small: new Kit(), rough: new Kit(), roughHoles: new Kit(), photo: new Kit() });
 const areaOf = (x, z) => (Math.abs(x) < 64 && Math.abs(z) < 62 ? 'middle' : z < -60 ? 'north' : z > 60 ? 'south' : x < 0 ? 'west' : 'east');
 
 /* ---------- bazaar buildings ---------- */
+// Real walls in photos/bazaar.webp, 2048 x 1024: metres wide, one strip per storey from the bottom up, and the colour around them.
+const PHOTO = {
+  faded: { wide: 7.6, rows: [[0, 256, 800, 512], [0, 0, 800, 256]], tint: linear('#B4775A') },
+  green: { wide: 6.8, rows: [[800, 256, 1440, 512], [800, 0, 1440, 256]], tint: linear('#A9705A') },
+  frames: { wide: 5.6, rows: [[1440, 256, 2048, 512], [1440, 0, 2048, 256]], tint: linear('#C28569') },
+  stone: { wide: 7.4, rows: [[0, 768, 800, 1024], [0, 512, 800, 768]], tint: linear('#CF9076') },
+};
+const TIMBER = [800, 512, 1440, 1024], FRIEZE = [1440, 512, 2048, 576];
+const cut = ([x0, y0, x1, y1], flip) => { const a = (x0 + 3) / 2048, b = (x1 - 3) / 2048, t = (y0 + 2) / 1024, l = (y1 - 2) / 1024, [p, q] = flip ? [b, a] : [a, b]; return [[p, l], [q, l], [q, t], [p, t]]; };
 const SHOPS = ['cloth', 'cloth', 'shelves', 'bags', 'sweets', 'half', 'closed'];
 const signArea = () => [pick([CELLS.signsA, CELLS.signsB]), Math.floor(rnd() * 4)];
 function awning(kit, f, s0, s1, y, out, tint, drop = 1) {
@@ -107,9 +117,12 @@ function building([u0, v0, u1, v1, floors, kind, luck]) {
   const x0 = v0 / 10, z0 = -u0 / 10, x1 = v1 / 10, z1 = -u1 / 10, L = Math.hypot(x1 - x0, z1 - z0), f = frame(x0, z0, (x1 - x0) / L, (z1 - z0) / L);
   const [mx, , mz] = f(L / 2, 0, 0), A = area(areaOf(mx, mz)), K = A.solid, R = A.rough, D = 11;
   seed = luck * 7919 + 13;
-  const tint = WALLS[luck % WALLS.length], bays = Math.max(1, Math.round(L / 3.5)), w = L / bays, shops = kind === 2 ? 4.9 : 4.3, storey = kind === 2 ? 3.9 : between(3, 3.3);
+  const tint = [...WALLS[luck % WALLS.length]], bays = Math.max(1, Math.round(L / 3.5)), w = L / bays, shops = kind === 2 ? 4.9 : 4.3, storey = kind === 2 ? 3.9 : between(3, 3.3);
   const body = shops + floors * storey, top = body + 0.9, old = rnd() < 0.72, style = old ? [CELLS.jali, CELLS.shutters, CELLS.niches, CELLS.worn, CELLS.arches] : [CELLS.flatA, CELLS.shutters, CELLS.flatB, CELLS.worn];
   const main = pick(style), second = pick(style);
+  // Three in four ordinary buildings get photo walls
+  const real = kind !== 2 && L > 4 && luck % 4 ? PHOTO[['faded', 'stone', 'green', 'frames', 'stone'][(luck >> 2) % 5]] : null;
+  if (real) tint.splice(0, 3, ...real.tint);
 
   // Ground floor
   const shop = (k, d, y0, y1, open) => {
@@ -147,7 +160,7 @@ function building([u0, v0, u1, v1, floors, kind, luck]) {
   const out = kind === 2 ? 0.85 : 0, special = bays > 2 ? 1 + Math.floor(rnd() * (bays - 2)) : -1;
   for (let n = 0; n < floors; n++) {
     const y0 = shops + 0.13 + n * storey, y1 = shops + (n + 1) * storey;
-    for (let k = 0; k < bays; k++) {
+    for (let k = 0; k < (real ? 0 : bays); k++) {
       const cell = kind === 2 ? CELLS.gallery : k === special ? CELLS.arches : rnd() < 0.7 ? main : second, lit = rnd() < 0.35 ? 1 : 0.08;
       const o = { low: 0.82, high: n === floors - 1 ? 1 : 0.95, lit };
       K.quad(f(k * w, y0, out), f((k + 1) * w, y0, out), f((k + 1) * w, y1, out), f(k * w, y1, out), cell, tint, o);
@@ -156,6 +169,31 @@ function building([u0, v0, u1, v1, floors, kind, luck]) {
       if (!old && rnd() < 0.3) { box(K, f, k * w + 0.2, (k + 1) * w - 0.2, y0, y0 + 0.12, 0, 1.1, CONCRETE, { faces: 'fltru' }); A.holes.quad(f(k * w + 0.2, y0 + 0.1, 1.05), f((k + 1) * w - 0.2, y0 + 0.1, 1.05), f((k + 1) * w - 0.2, y0 + 1.1, 1.05), f(k * w + 0.2, y0 + 1.1, 1.05), CELLS.rails, tint, { area: [0, 0.02, 1, 0.48] }); }
     }
     if (kind !== 2) box(K, f, 0, L, y1 - 0.06, y1 + 0.07, 0, n === floors - 1 ? 0.5 : 0.28, tint, { cell: CELLS.plaster, faces: 'ftu' });
+  }
+  if (real) {
+    const count = Math.max(1, Math.round(L / real.wide)), m = L / count, shade = between(0.88, 1.06), tone = [shade, shade * between(0.96, 1.02), shade * between(0.92, 1.02)].map((v) => Math.min(1, v * 0.94));
+    const timber = floors > 1 && L > 9 && luck % 3 === 0 ? Math.floor(rnd() * count) : -1;
+    for (let k = 0; k < count; k++) {
+      const flip = (k + luck) % 2 === 1, s0 = k * m, s1 = s0 + m;
+      for (let n = 0; n < floors; n++) {
+        if (k === timber && n < 2) continue;
+        const y0 = shops + 0.13 + n * storey, y1 = shops + (n + 1) * storey;
+        A.photo.quad(f(s0, y0, 0), f(s1, y0, 0), f(s1, y1, 0), f(s0, y1, 0), PLAIN, tone, { uvs: cut(real.rows[n % 2], flip), low: 0.92, high: 1, lit: rnd() < 0.4 ? 1 : 0.06 });
+      }
+      if (k === timber) {
+        const y0 = shops + 0.45, y1 = shops + 2 * storey - 0.35, uvs = cut(TIMBER), wood = [0.95, 0.95, 0.95];
+        A.photo.quad(f(s0 + 0.2, y0, 0.8), f(s1 - 0.2, y0, 0.8), f(s1 - 0.2, y1, 0.8), f(s0 + 0.2, y1, 0.8), PLAIN, wood, { uvs, lit: 0.6 });
+        for (const [s, a, b, u] of [[s0 + 0.2, 0, 0.8, [0.405, 0.43]], [s1 - 0.2, 0.8, 0, [0.67, 0.695]]]) A.photo.quad(f(s, y0, a), f(s, y0, b), f(s, y1, b), f(s, y1, a), PLAIN, wood, { uvs: [[u[0], 0.99], [u[1], 0.99], [u[1], 0.51], [u[0], 0.51]], low: 0.7, high: 0.8, lit: 0 });
+        K.quad(f(s0, y0 - 0.45, 0), f(s1, y0 - 0.45, 0), f(s1 - 0.2, y0, 0.8), f(s0 + 0.2, y0, 0.8), CELLS.plaster, tint, { low: 0.5, high: 0.6 });
+        K.quad(f(s0, y1 + 0.35, 0), f(s1, y1 + 0.35, 0), f(s1, shops, 0), f(s0, shops, 0), CELLS.plaster, tint, { low: 0.7, high: 0.6 });
+        box(K, f, s0, s1, y1, y1 + 0.12, 0, 1.1, CONCRETE, { faces: 'fltru' });
+      }
+    }
+    if (kind === 0) { // the painted band over the arcade
+      const n = Math.max(1, Math.round(L / 3)), w3 = L / n;
+      for (let k = 0; k < n; k++) A.photo.quad(f(k * w3, shops + 0.13, 0.72), f((k + 1) * w3, shops + 0.13, 0.72), f((k + 1) * w3, shops + 0.78, 0.72), f(k * w3, shops + 0.78, 0.72), PLAIN, [0.95, 0.95, 0.95], { uvs: cut(FRIEZE, k % 2), lit: 0 });
+      K.quad(f(0, shops + 0.78, 0.72), f(L, shops + 0.78, 0.72), f(L, shops + 0.78, 0.55), f(0, shops + 0.78, 0.55), CELLS.plaster, tint);
+    }
   }
   if (kind === 2) {
     box(K, f, 0, L, shops, shops + 0.35, 0, out, tint, { cell: CELLS.bands, faces: 'flru', area: [0, 0, 1, 0.2] });
@@ -182,44 +220,65 @@ function building([u0, v0, u1, v1, floors, kind, luck]) {
 }
 
 /* ---------- Hawa Mahal ---------- */
+// The front is one photo laid over a relief. Where each bay sits was read off the straightened photo (64 px to a metre, across
+// from -0.5 m), and how far it stands out was measured in a point cloud made from 550 public photos (MegaScenes).
+const WIDE = [240, 684, 1017, 1347, 1795], SLIM = [93, 397, 517, 850, 1182, 1515, 1637, 1947], AXIS = 1017;
+const DEPTHS = [ // metres up, then metres out: the wall, the wide bays, the narrow bays
+  [0.4, -0.75, -0.2, -0.2], [1.5, -0.78, -0.26, -0.26], [3.5, -0.65, -0.28, -0.2], [4, -0.5, -0.05, 0.06], [4.6, -0.45, -0.05, -0.1], [5.5, -0.4, -0.15, -0.15],
+  [5.75, 0.05, 0.3, 0.3], [5.95, 0, 0.3, 0.3], [6.15, -0.3, 0.1, 0.08], [6.9, -0.38, 0.28, 0.28], [7.1, -0.38, 0.22, 0.22], [8.8, -0.38, 0.22, 0.22], [9, -0.3, 0.25, 0.45], [9.2, -0.28, 0.3, 0.25],
+  [9.7, -0.25, 0.47, 0.2], [10.3, -0.22, 0.3, 0], [11, -0.35, 0, -0.06], [11.5, -0.45, -0.1, -0.15], [12, -0.5, 0.16, 0.14], [12.2, -0.5, 0.1, 0.1], [14.1, -0.5, 0.1, 0.1], [14.3, -0.4, 0.14, 0.33],
+  [14.5, -0.35, 0.2, 0.14], [14.9, -0.3, 0.36, 0.1], [15.6, -0.3, 0.15, -0.06], [16.2, -0.4, -0.1, -0.16], [16.9, -0.52, 0.02, -0.02], [17.15, -0.52, -0.02, -0.04], [19.2, -0.5, 0, -0.02], [19.45, -0.4, 0.05, 0.2],
+  [19.65, -0.34, 0.12, 0.02], [20, -0.3, 0.25, -0.05], [20.8, -0.25, 0.1, -0.15], [21.6, -0.2, -0.1, -0.16], [22, 0.02, 0.06, 0.06], [22.25, -0.1, -0.08, -0.08], [30, -0.12, -0.1, -0.1],
+];
+const TOPS = [ // the top storey, left half: middle, half width, foot, shoulder, peak, metres out
+  [1017, 86, 22.2, 25.4, 27.4, 0.34], [838, 42, 22.8, 25.2, 26.6, 0.18], [893, 22, 22, 26.1, 26.9, 0.3], [775, 22, 22, 25.6, 26.5, 0.3], [665, 92, 22.1, 25.2, 26.2, 0.34],
+  [555, 24, 21, 24.7, 25.5, 0.3], [495, 45, 21.1, 23.5, 24.6, 0.2], [435, 24, 20, 22.9, 23.7, 0.3], [372, 44, 20, 22, 23.2, 0.2], [312, 24, 19.6, 21.7, 22.3, 0.3],
+];
+const OUTLINE = [[112, 28.4], [205, 27.7], [465, 27.3], [520, 26], [605, 25.5], [665, 24], [735, 23.8], [885, 21.5], [1000, 20.4]]; // px from the middle, height of the highest spike
+const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function relief(px, y) {
+  const off = Math.abs(px - AXIS), z = y + (y > 16 ? 0.75 * step(540, 800, off) * step(16, 16.8, y) : 0); // the outer bays of the third row sit lower
+  let k = 1;
+  while (k < DEPTHS.length - 1 && DEPTHS[k][0] < z) k++;
+  const a = DEPTHS[k - 1], b = DEPTHS[k], t = Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0]))), [, wall, wide, slim] = a.map((v, i) => v + (b[i] - v) * t);
+  const across = (c, half, flat) => { const e = Math.abs(px - c) / half; return e <= flat ? 1 : e <= 1 ? 1 - 0.62 * (e - flat) / (1 - flat) : 0; };
+  let d = wall;
+  if (y < 22) {
+    for (const c of WIDE) d = Math.max(d, wall + (wide - wall) * across(c, 88, 0.55));
+    for (const c of SLIM) d = Math.max(d, wall + (slim - wall) * across(c, 47, 0.35));
+  }
+  if (y > 19.5) for (const [c, half, foot, shoulder, peak, out] of TOPS) if (y >= foot) d = Math.max(d, -0.12 + out * across(px < AXIS ? c : 2 * AXIS - c, half, 0.45) * (1 - step(shoulder, peak + 0.4, y) * 0.7));
+  return d;
+}
 function hawaMahal(u0, u1) {
   seed = 4242;
-  const f = frame(-22.5, -u0, 0, -1), K = new Kit(), H = new Kit(), R = new Kit(), W = u1 - u0, mid = W / 2, pink = linear('#D4906F'), deep = linear('#C47D62'), wide = 3.2, slim = (W - 7 * wide) / 8, BACK = -2.6;
-  const rows = [[0.6, 5.5, 7, 'hawaBase'], [6.1, 5.3, 7, 'hawaWide'], [11.4, 5, 7, 'hawaWide'], [16.4, 4.2, 5, 'hawaWide'], [20.6, 3.3, 3, 'hawaWide'], [23.9, 1.9, 1, 'hawaWide']];
-  const face = (kit, s0, d0, s1, d1, y0, y1, cell, a, low = 1) => kit.quad(f(s0, y0, d0), f(s1, y0, d1), f(s1, y1, d1), f(s0, y1, d0), cell, pink, { area: a, low, high: 0.9, lit: 1 });
-  rows.forEach(([y, h, n, name], row) => {
-    const half = (n * wide + (n + 1) * slim) / 2, last = row === rows.length - 1, next = rows[row + 1], over = next ? (next[2] * wide + (next[2] + 1) * slim) / 2 : 0;
-    for (const kit of [K, R]) {
-      kit.quad(f(mid - half, y, 0), f(mid + half, y, 0), f(mid + half, y + h, 0), f(mid - half, y + h, 0), kit === R ? CELLS[name] : CELLS.bands, pink, { low: 0.7, high: 0.6 });
-      kit.quad(f(mid + half, y, BACK), f(mid - half, y, BACK), f(mid - half, y + h, BACK), f(mid + half, y + h, BACK), CELLS.tower, pink);
-      kit.quad(f(mid - half, y, BACK), f(mid - half, y, 0), f(mid - half, y + h, 0), f(mid - half, y + h, BACK), CELLS.plaster, pink);
-      kit.quad(f(mid + half, y, 0), f(mid + half, y, BACK), f(mid + half, y + h, BACK), f(mid + half, y + h, 0), CELLS.plaster, pink);
-      kit.quad(f(mid - half, y + h, 0), f(mid + half, y + h, 0), f(mid + half, y + h, BACK), f(mid - half, y + h, BACK), CELLS.roof, pink);
+  const f = frame(-22.5, -u0, 0, -1), K = new Kit(), H = new Kit(), R = new Kit(), P = new Kit(), Q = new Kit(), W = u1 - u0, mid = W / 2, pink = linear('#B97357'), deep = linear('#BC7C62'), BACK = -2.9, WHITE = [1, 1, 1];
+  const metres = (px) => px / 64 - 0.5, uv = (px, y) => [px / 2048, 1 - y * 64 / 1812], tall = (px) => (OUTLINE.find(([o]) => Math.abs(px - AXIS) <= o) ?? [0, 0])[1];
+  const sheet = (xs, ys) => {
+    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
+      const a = xs[i], b = xs[i + 1], y0 = ys[j], y1 = ys[j + 1];
+      if (y0 > Math.max(tall(a), tall(b))) break;
+      const q = (px, y) => f(metres(px), y, relief(px, y));
+      P.quad(q(a, y0), q(b, y0), q(b, y1), q(a, y1), PLAIN, WHITE, { uvs: [uv(a, y0), uv(b, y0), uv(b, y1), uv(a, y1)] });
     }
-    let s = mid - half;
-    const roomy = h - (row ? 1.35 : 0.9);
-    for (let k = 0; k < 2 * n + 1; k++) {
-      const isWide = k % 2 === 1, w = isWide ? wide : slim, c = s + w / 2, y0 = y + 0.5, y1 = y0 + roomy - 0.35, d = isWide ? 0.95 : 0.85, open = Math.abs(c - mid) > over - 0.2;
-      // foot of the bay, its faces, the shade ledge, the roof
-      if (isWide) {
-        const e = 0.62, a = s + 0.05, b = s + w - 0.05;
-        face(K, a, 0, a + e, d, y0, y1, CELLS[name], [0.02, 0, 0.2, 1], 0.9); face(K, a + e, d, b - e, d, y0, y1, CELLS[name], [0.2, 0, 0.8, 1]); face(K, b - e, d, b, 0, y0, y1, CELLS[name], [0.8, 0, 0.98, 1], 0.9);
-        K.quad(f(a + 0.3, y, 0.2), f(b - 0.3, y, 0.2), f(b - e, y0, d), f(a + e, y0, d), CELLS.bands, pink, { area: [0, 0, 1, 0.2], low: 0.55, high: 0.9 });
-        K.quad(f(a, y1, 0), f(a + e - 0.1, y1 - 0.06, d + 0.3), f(a + e - 0.1, y1 + 0.06, d + 0.3), f(a, y1 + 0.12, 0), PLAIN, PALE); K.quad(f(b - e + 0.1, y1 - 0.06, d + 0.3), f(b, y1, 0), f(b, y1 + 0.12, 0), f(b - e + 0.1, y1 + 0.06, d + 0.3), PLAIN, PALE);
-        box(K, f, a + e - 0.1, b - e + 0.1, y1 - 0.06, y1 + 0.06, 0, d + 0.3, PALE, { faces: 'ftu' });
-        bangla(K, f, c, 0, d * 0.9, y1 + 0.06, w - 0.5, row ? 1.05 : 0.5, pink, 8);
-        if (open && row > 1 || last) post(K, f, c, 0.4, y1 + 1.3, y1 + 2.2, 0.1, 0.01, 4, GOLD, { cap: false });
-      } else {
-        const r = w * 0.42, q = (j) => [c - Math.cos(j * Math.PI / 4) * r, Math.sin(j * Math.PI / 4) * d];
-        for (let j = 0; j < 4; j++) { const [sa, da] = q(j), [sb, db] = q(j + 1); face(K, sa, da, sb, db, y0, y1, CELLS.hawaSlim, [j / 8 + (k % 4 ? 0.5 : 0), 0, (j + 1) / 8 + (k % 4 ? 0.5 : 0), 1], 0.9); K.quad(f(c - (c - sa) * 0.5, y, da * 0.4), f(c - (c - sb) * 0.5, y, db * 0.4), f(sb, y0, db), f(sa, y0, da), CELLS.bands, pink, { area: [0, 0.02, 0.4, 0.2], low: 0.55, high: 0.9 }); }
-        for (let j = 0; j < 4; j++) { const [sa, da] = q(j), [sb, db] = q(j + 1), g = 1.28; K.quad(f(c + (sa - c) * g, y1 - 0.05, da * g), f(c + (sb - c) * g, y1 - 0.05, db * g), f(sb, y1 + 0.12, db), f(sa, y1 + 0.12, da), PLAIN, PALE); }
-        dome(K, f, c, 0, y1 + 0.1, r * 1.02, pink, { part: 0.5, n: 4, tall: 1.05, spike: open && row > 1 || last });
-      }
-      s += w;
+  };
+  const edges = (c, half, flat) => [c - half - 4, c - half, c - half * flat, c + half * flat, c + half, c + half + 4], tidy = (list) => [...new Set([30, ...list, 2008])].filter((v) => v >= 30 && v <= 2008).sort((a, b) => a - b).filter((v, i, all) => !i || v - all[i - 1] > 2.5);
+  const low = [...WIDE.flatMap((c) => edges(c, 88, 0.55)), ...SLIM.flatMap((c) => edges(c, 47, 0.35))];
+  sheet(tidy(low), DEPTHS.map((v) => v[0]).filter((y) => y <= 19.45));
+  sheet(tidy([...low, ...TOPS.flatMap(([c, half]) => [...edges(c, half, 0.45), ...edges(2 * AXIS - c, half, 0.45)])].filter((px) => px > 100 && px < 1934)), [19.45, 19.7, 20, 20.4, 20.8, 21.2, 21.6, 22, 22.25, 22.8, 23.4, 24, 24.6, 25.2, 25.7, 26.2, 26.7, 27.4, 28.2]);
+  for (const [a, b] of [[30, 106], [1928, 2008]]) sheet([a, (a + b) / 2, b], [19.45, 20.4]);
+  Q.quad(f(metres(30), 0.4, 0), f(metres(2008), 0.4, 0), f(metres(2008), 28.2, 0), f(metres(30), 28.2, 0), PLAIN, WHITE, { uvs: [uv(30, 0.4), uv(2008, 0.4), uv(2008, 28.2), uv(30, 28.2)] });
+  // The thin building behind the front: follows the outline a little lower
+  const steps = [[0.2, 17.6], [2.1, 19.2], [4.5, 21.2], [6.4, 22.4], [8.5, 24.2], [11.6, 24.8], [14.2, 25.6]];
+  for (const kit of [K, R]) steps.forEach(([s0, y], k) => {
+    const s1 = steps[k + 1]?.[0] ?? mid, below = steps[k - 1]?.[1] ?? 0, front = y > 20 ? -0.3 : -0.85, back = y > 20 ? -1.7 : BACK;
+    for (const e of [0, 1]) {
+      const a = e ? W - s1 : s0, b = e ? W - s0 : s1, g = e ? b : a;
+      kit.quad(f(a, 0, front), f(b, 0, front), f(b, y, front), f(a, y, front), CELLS.plaster, pink, { low: 0.6, high: 0.8 });
+      kit.quad(f(b, 0, back), f(a, 0, back), f(a, y, back), f(b, y, back), CELLS.tower, pink);
+      kit.quad(f(a, y, front), f(b, y, front), f(b, y, back), f(a, y, back), CELLS.roof, pink);
+      kit.quad(...(e ? [f(g, below, front), f(g, below, back), f(g, y, back), f(g, y, front)] : [f(g, below, back), f(g, below, front), f(g, y, front), f(g, y, back)]), CELLS.plaster, pink);
     }
-    box(K, f, mid - half - 0.1, mid + half + 0.1, y + h - 0.12, y + h + 0.06, 0, 0.55, PALE, { faces: 'ftu' });
-    // small domes along the steps of the outline, so the top reads as a curve
-    if (next) for (const e of [-1, 1]) for (let j = 0; j < Math.round((half - over) / 1.5); j++) { const c = mid + e * (over + 0.9 + j * 1.5); if (c > mid - half && c < mid + half) { const up = Math.max(0.2, 1.7 - j * 0.45); post(K, f, c, -0.9, y + h, y + h + up, 0.5, 0.5, 6, pink, { cell: CELLS.hawaSlim, cap: false }); dome(K, f, c, -0.9, y + h + up, 0.6, pink, { n: 6 }); } }
   });
   // Platform with its steps and railing
   box(K, f, -1, W + 1, 0, 0.6, 0, 5.4, STONE, { cell: CELLS.plaster, faces: 'flrt', low: 0.75 });
@@ -229,17 +288,17 @@ function hawaMahal(u0, u1) {
   // The wings' roof behind the front, and the tall plain blocks on both sides
   for (const kit of [K, R]) {
     box(kit, f, 0, W, 0, 8.6, -11, BACK, pink, { cell: CELLS.tower, faces: 'lrbt' });
-    for (const [s0, s1, d0, h] of [[-21, -0.4, -5.2, 17.6], [W + 0.4, W + 9.5, -3.2, 20.5]]) {
+    for (const [s0, s1, d0, h] of [[-21, 0.1, -2.6, 18.6], [W - 0.1, W + 12.5, -2.4, 20.2]]) {
       const n = Math.round((s1 - s0) / 5), m = Math.round(h / 5.2);
-      for (let a = 0; a < n; a++) for (let b = 0; b < m; b++) { const x = (k) => s0 + (s1 - s0) * k / n, y = (k) => h * k / m; kit.quad(f(x(a), y(b), d0), f(x(a + 1), y(b), d0), f(x(a + 1), y(b + 1), d0), f(x(a), y(b + 1), d0), CELLS.tower, deep); }
+      for (let a = 0; a < n; a++) for (let b = 0; b < m; b++) { const x = (k) => s0 + (s1 - s0) * k / n, y = (k) => h * k / m; kit.quad(f(x(a), y(b), d0), f(x(a + 1), y(b), d0), f(x(a + 1), y(b + 1), d0), f(x(a), y(b + 1), d0), (a * 2 + b * 3) % 5 < 2 ? CELLS.tower : CELLS.plaster, deep); }
       box(kit, f, s0, s1, 0, h, -11, d0, deep, { cell: CELLS.tower, faces: 'lrbt' });
       box(kit, f, s0 - 0.2, s1 + 0.2, h - 0.1, h + 0.1, d0 - 0.1, d0 + 0.45, PALE, { faces: 'ftu' });
       for (let s = s0; s < s1 - 0.5; s += 2.5) H.quad(f(s, h + 0.05, d0 + 0.3), f(Math.min(s1, s + 2.5), h + 0.05, d0 + 0.3), f(Math.min(s1, s + 2.5), h + 1.25, d0 + 0.3), f(s, h + 1.25, d0 + 0.3), CELLS.teeth, PALE, { area: [0, 0.52, 1, 0.99] });
     }
   }
   const chhatri = (s, d, y, r) => { box(K, f, s - r, s + r, y, y + 0.4, d - r, d + r, pink, { faces: 'flrbt' }); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(K, f, s + a * r * 0.85 - 0.14, s + a * r * 0.85 + 0.14, y + 0.4, y + 2.3, d + b * r * 0.85 - 0.14, d + b * r * 0.85 + 0.14, pink, { faces: 'flrb' }); box(K, f, s - r * 1.3, s + r * 1.3, y + 2.3, y + 2.44, d - r * 1.3, d + r * 1.3, PALE, { faces: 'flrbtu' }); dome(K, f, s, d, y + 2.44, r * 1.02, pink); };
-  chhatri(-18.8, -7, 17.6, 1.5); chhatri(W + 5, -6, 20.5, 1.9);
-  return { solid: K, holes: H, rough: R };
+  chhatri(-18.8, -5, 18.6, 1.5); chhatri(W + 2.6, -5, 20.2, 1.7);
+  return { solid: K, holes: H, rough: R, photo: P, roughPhoto: Q };
 }
 
 /* ---------- things on the street ---------- */

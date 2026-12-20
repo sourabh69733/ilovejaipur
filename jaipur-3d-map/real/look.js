@@ -176,6 +176,46 @@ export function monumentMaterial() {
   return material;
 }
 
+// Real photos on walls. cutout: the front of Hawa Mahal, whose sky is see-through. Plain terracotta until the picture arrives.
+export function photoMaterial(cutout = false) {
+  const blank = new DataTexture(new Uint8Array([168, 106, 84, 255]), 1, 1);
+  blank.colorSpace = SRGBColorSpace;
+  blank.needsUpdate = true;
+  const own = { uPhoto: { value: blank } }, material = new MeshLambertMaterial({ side: DoubleSide, alphaTest: cutout ? 0.5 : 0 });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, shared, own);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 tint;\nattribute vec4 pic;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint = tint;\nvPic = pic;\nvAt = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform sampler2D uPhoto;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\n${PICTURES}`)
+      .replace('#include <color_fragment>', /* glsl */`
+        vec4 art = texture2D(uPhoto, vPic.xy);
+        ${cutout ? 'diffuseColor.a = art.a;' : ''}
+        vec3 base = art.rgb * vTint.rgb * vPic.z;
+        ${cutout ? 'base = max(vec3(0.), mix(vec3(dot(base, vec3(.3, .59, .11))), base, 1.1)) * .97;' : 'base *= 1.08;'}
+        float up = max(0., vAt.y - 1.);
+        ${cutout
+    ? 'vec3 glow = base * vec3(1., .60, .24) * uNight * (.45 + 1.9 * exp(-up * .085));'
+    : 'float dark = 1. - smoothstep(.015, .07, dot(art.rgb, vec3(.333)));\nvec3 glow = base * spill(up) * uNight * .55 + vec3(1., .66, .34) * dark * vPic.w * uNight * .9;'}`)
+      .replace('#include <emissivemap_fragment>', 'diffuseColor.rgb = base;\ntotalEmissiveRadiance += glow;');
+  };
+  material.customProgramCacheKey = () => `photo${cutout}`;
+  material.userData.show = (image, sharp) => {
+    const picture = new Texture(), old = own.uPhoto.value;
+    picture.image = image;
+    picture.flipY = false;
+    picture.colorSpace = SRGBColorSpace;
+    picture.minFilter = LinearMipmapLinearFilter;
+    picture.anisotropy = sharp;
+    picture.needsUpdate = true;
+    own.uPhoto.value = picture;
+    old.dispose();
+    return picture;
+  };
+  return material;
+}
+
 // The stretch's ground. pic holds metres across and along; tint alpha holds what it is.
 export function pavedMaterial() {
   const material = new MeshLambertMaterial({ depthWrite: false });
