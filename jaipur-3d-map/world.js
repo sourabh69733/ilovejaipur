@@ -23,8 +23,18 @@ const heightIn = (g, x, z) => { // bilinear, or null outside
 
 // A mesh for a ground. edge: 'apron' runs on to the horizon, 'skirt' hangs down so no gap shows where it meets the coarse one.
 function groundMesh(g, material, edge) {
-  const W = g.nx + 2, H = g.ny + 2, position = new Float32Array(W * H * 3), normal = new Int8Array(W * H * 4), kind = new Uint8Array(W * H);
+  const W = g.nx + 2, H = g.ny + 2, position = new Float32Array(W * H * 3), normal = new Int8Array(W * H * 4), kind = new Uint8Array(W * H * 2);
   const h = (i, j) => g.heights[Math.min(g.ny - 1, Math.max(0, j)) * g.nx + Math.min(g.nx - 1, Math.max(0, i))] / 10;
+  // Height over the lake a point belongs to, for the shore. Far from water it reads as high and dry.
+  const over = (x, y, up) => {
+    let least = 9;
+    for (const { box: [x0, y0, x1, y1], level } of g.lakes) {
+      const out = Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, y0 - y, y - y1));
+      if (!out) return up - level;
+      least = Math.min(least, Math.max(0.6, up - level) + out * 0.04);
+    }
+    return least;
+  };
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const ci = Math.min(g.nx - 1, Math.max(0, i - 1)), cj = Math.min(g.ny - 1, Math.max(0, j - 1)), outer = i === 0 || j === 0 || i === W - 1 || j === H - 1, k = j * W + i;
     let x = g.x0 + ci * g.step, y = g.y0 + cj * g.step, up = h(ci, cj);
@@ -35,7 +45,7 @@ function groundMesh(g, material, edge) {
     position.set([x, up, -y], k * 3);
     const dx = (h(ci + 1, cj) - h(ci - 1, cj)) / (2 * g.step), dy = (h(ci, cj + 1) - h(ci, cj - 1)) / (2 * g.step), l = Math.hypot(dx, dy, 1);
     normal.set([-dx / l * 127, 1 / l * 127, dy / l * 127, 0], k * 4);
-    kind[k] = g.kinds[cj * g.nx + ci];
+    kind.set([g.kinds[cj * g.nx + ci] === 2 ? 1 : 0, Math.min(255, Math.max(0, (over(x, y, up) + 3) * 20))], k * 2); // town, and height over the water in twentieths from 3 m below
   }
   const index = new (W * H > 65535 ? Uint32Array : Uint16Array)((W - 1) * (H - 1) * 6);
   let n = 0;
@@ -43,7 +53,7 @@ function groundMesh(g, material, edge) {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(position, 3));
   geometry.setAttribute('normal', new BufferAttribute(normal, 4, true));
-  geometry.setAttribute('kind', new BufferAttribute(kind, 1));
+  geometry.setAttribute('kind', new BufferAttribute(kind, 2));
   geometry.setIndex(new BufferAttribute(index, 1));
   geometry.computeBoundingSphere();
   const mesh = new Mesh(geometry, material);
@@ -55,16 +65,16 @@ function groundMesh(g, material, edge) {
 
 // Dry ground: sandy on the plain, scrub and rock on the hills. hole: where a finer ground is drawn instead.
 function groundMaterial(shared, hole) {
-  const material = new MeshLambertMaterial({ color: '#8B8072', polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+  const material = new MeshLambertMaterial({ color: '#8B8072' }); // no polygon offset: it would let the lakes' water cover the shore in high views
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, shared, { uHole: hole });
+    Object.assign(shader.uniforms, shared, { uHole: hole ?? { value: [1e9, 1e9, 1e9, 1e9] } });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float kind;\nvarying float vWet;\nvarying float vTown;\nvarying vec3 vAt;\nvarying float vSteep;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = abs(kind - 1.) < .5 ? 1. : 0.;\nvTown = kind > 1.5 ? 1. : 0.;\nvAt = (modelMatrix * vec4(position, 1.)).xyz;\nvSteep = 1. - normal.y;');
+      .replace('#include <common>', '#include <common>\nattribute vec2 kind;\nvarying float vOver;\nvarying float vTown;\nvarying vec3 vAt;\nvarying float vSteep;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOver = kind.y / 20. - 3.;\nvTown = kind.x;\nvAt = (modelMatrix * vec4(position, 1.)).xyz;\nvSteep = 1. - normal.y;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D uNoise; uniform vec4 uHole; varying float vWet; varying float vTown; varying vec3 vAt; varying float vSteep;`)
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vWet > .5 || (vAt.x > uHole.x && vAt.x < uHole.z && vAt.z > uHole.y && vAt.z < uHole.w)) discard;') // round a palace in a lake only the water is drawn, so its reflection shows
+        uniform sampler2D uNoise; uniform vec4 uHole; varying float vOver; varying float vTown; varying vec3 vAt; varying float vSteep;`)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat over = vOver + (texture2D(uNoise, vAt.xz * .031).g - .5) * .9 + (texture2D(uNoise, vAt.xz * .17).r - .5) * .35;   // an uneven shore\nif (vOver < -.02 || over < -.12 || (vAt.x > uHole.x && vAt.x < uHole.z && vAt.z > uHole.y && vAt.z < uHole.w)) discard;') // under a lake no ground is drawn, so a palace's reflection shows
       .replace('#include <color_fragment>', /* glsl */`
         vec4 a = texture2D(uNoise, vAt.xz * .023), b = texture2D(uNoise, vAt.xz * .0021);
         vec3 sand = diffuse * (.70 + .30 * a.r + .55 * (b.g - .3));
@@ -72,6 +82,9 @@ function groundMaterial(shared, hole) {
         vec3 rock = vec3(.50, .44, .36) * (.8 + .4 * a.b);
         float hill = smoothstep(.035, .12, vSteep + .04 * b.b) * (1. - vTown);
         vec3 c = mix(sand, mix(scrub, rock, smoothstep(.25, .55, vSteep + .2 * a.a)), hill);
+        float green = smoothstep(.25, .7, over) * (1. - smoothstep(2.2, 6., over));   // grass and reeds along the water, then a strip of wet mud
+        c = mix(c, vec3(.27, .31, .15) * (.6 + .8 * a.g), green * .8);
+        c = mix(vec3(.20, .17, .12) * (.8 + .4 * a.r), c, smoothstep(.02, .4, over));
         diffuseColor.rgb = c;`);
   };
   material.customProgramCacheKey = () => 'ground';
@@ -119,7 +132,7 @@ function waterMaterial(sky) {
 
 // sky: the sky's uniforms, so the water shows the same colours
 export function createWorld({ scene, shared, sky }) {
-  const hole = { value: [1e9, 1e9, 1e9, 1e9] }, dry = groundMaterial(shared, hole), finer = groundMaterial(shared, { value: [1e9, 1e9, 1e9, 1e9] }), wet = waterMaterial(sky);
+  const hole = { value: [1e9, 1e9, 1e9, 1e9] }, dry = groundMaterial(shared, hole), finer = groundMaterial(shared, null), wet = waterMaterial(sky);
   let coarse = null, fine = null, fineMesh = null, coarseMesh = null;
   const waters = [], memory = { bytes: 0 };
   const lake = (l) => {

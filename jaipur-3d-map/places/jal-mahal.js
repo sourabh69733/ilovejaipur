@@ -64,13 +64,14 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
 
   const ready = (async () => {
     const t0 = performance.now();
+    const grounded = readGround(new URL('./jal-mahal/ground.bin.gz', import.meta.url));
     const [ground, made] = await Promise.all([
-      readGround(new URL('./jal-mahal/ground.bin.gz', import.meta.url)),
+      grounded,
       new Promise((done, fail) => {
         const worker = new Worker(new URL('./jal-mahal-worker.js', import.meta.url));
         worker.onmessage = ({ data }) => { worker.terminate(); if (data.error) fail(new Error(data.error)); else done(data); };
         worker.onerror = (e) => { worker.terminate(); fail(new Error(e.message)); };
-        worker.postMessage({});
+        grounded.then((g) => { if (!disposed) worker.postMessage({ trees: shoreTrees(g) }); }, fail);
       }),
     ]);
     if (disposed) return;
@@ -90,6 +91,8 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
     g.setAttribute('position', new BufferAttribute(bulbs, 3));
     const lamps = new Points(g, lampMaterial);
     group.add(lamps);
+    add(shape(parts.trunks), materials.solid, { shadow: false });
+    add(shape(parts.leaves), materials.holes, { shadow: false });
     walk = promenade(shore, length, wide, level + deck);
     group.updateMatrixWorld(true);
     mirror.updateMatrixWorld(true);
@@ -98,6 +101,20 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
     photo();
     onChange();
   })();
+
+  // Trees stand on the low ground round the lake, thinly and never in rows. [x, y, z] from the middle of the palace.
+  function shoreTrees(g) {
+    const list = [];
+    for (let j = 1; j < g.ny - 1; j++) for (let i = 1; i < g.nx - 1; i++) {
+      const up = g.heights[j * g.nx + i] / 10 - level, h = Math.sin(i * 127.1 + j * 311.7) * 43758.5453, r = h - Math.floor(h), q = (r * 977) % 1;
+      const x = g.x0 + (i + r - 0.5) * g.step - MIDDLE[0], z = MIDDLE[1] - (g.y0 + (j + q - 0.5) * g.step);
+      if (up < 0.7 || up > 3.6 || r > (phone ? 0.3 : 0.45)) continue;
+      if (x < -120 && z > -620 && z < 90) continue; // the promenade and its road
+      if (!g.lakes.some(({ box: b }) => x + MIDDLE[0] > b[0] - 60 && x + MIDDLE[0] < b[2] + 60 && MIDDLE[1] - z > b[1] - 60 && MIDDLE[1] - z < b[3] + 60)) continue;
+      list.push([x, up - 0.4, z, 6 + q * 5]);
+    }
+    return list;
+  }
 
   // The ground under the promenade and the road behind it is levelled just below the deck, so it never shows through.
   function flatten(g, shore, wide, deck) {
@@ -108,9 +125,10 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
       for (let n = 0; n < shore.length - 1; n++) {
         const a = shore[n], b = shore[n + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
         const s = (x - a[0]) * t[0] + (z - a[1]) * t[1], d = (x - a[0]) * t[1] - (z - a[1]) * t[0]; // d: inland
-        if (s < -20 || s > len + 20 || d < -15 || d > wide + 40) continue;
-        if (d < 0) { if (g.kinds[k] !== 1) g.heights[k] = Math.min(g.heights[k], Math.round((level - 1.5) * 10)); } // the lake side goes under the water
-        else { g.heights[k] = d < wide + 20 ? to : Math.min(g.heights[k], to); g.kinds[k] = 0; }
+        if (s < -20 || s > len + 20 || d < -40 || d > wide + 70) continue;
+        // The lake's side goes under the water as far as the middle of the deck. Behind it the land meets the road's far side.
+        if (d < 8) g.heights[k] = Math.min(g.heights[k], Math.round((level - 1.5) * 10));
+        else g.heights[k] = d < wide + 50 ? to : Math.round((to + g.heights[k]) / 2);
         break;
       }
     }
@@ -141,7 +159,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
     const nearest = (u, v) => { const a = Math.min(length - 1, Math.max(1, u)), b = Math.min(EDGE[1], Math.max(EDGE[0], v)); return { u: a, v: b, off: Math.hypot(a - u, b - v), part: 'main' }; };
     const facing = (u, v) => { const [x, z] = world(u, v); return turnTo(MIDDLE[0] - x, -MIDDLE[1] - z); };
     const view = [3730, 5506], [vu, vv] = local(view[0], -view[1]);
-    const HOME = { u: vu + 1.5, v: EDGE[1] - 2, turn: facing(vu + 1.5, EDGE[1] - 2), tilt: 92 }; // a few steps back from the railing, so it shows
+    const HOME = { u: vu + 1.5, v: EDGE[1] - 4, turn: facing(vu + 1.5, EDGE[1] - 4), tilt: 91 }; // a few steps back from the railing, so it shows
     const ring = [...segs.map((s) => [s.from, -half]), [length, -half], [length, half], ...segs.map((s) => [s.from, half]).reverse()];
     return {
       eye: ground + 1.7, ground, local, world, nearest, HOME,
@@ -167,11 +185,6 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
     get walk() { return walk; },
     get timing() { return timing; },
     get built() { return built; },
-    // Views: from above, the promenade in front and the hills behind; and the palace from the water, for the button
-    VIEWS: {
-      arrive: { target: [MIDDLE[0] - 60, level + 8, -MIDDLE[1] - 10], distance: 330, tilt: 72, turn: 262 },
-      palace: { target: [MIDDLE[0], level + 9, -MIDDLE[1]], distance: 150, tilt: 80, turn: 255 },
-    },
     distanceTo: (p) => spot.distanceTo(p),
     setLife(next) { life = next; crowded(); },
     triangles() {

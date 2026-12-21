@@ -24,8 +24,8 @@ const VIEWS = {
   bazaar: { target: [2196, 4, -2205], distance: 64, tilt: 77, turn: 168 },
   city: { target: [1850, 0, -1900], distance: 1750, tilt: 47, turn: 20 },
   all: { target: [2650, 0, -4500], distance: 9800, tilt: 36, turn: 0 }, // the ten places, from the south
-  jal: { target: [3840, -23, -5408], distance: 220, tilt: 75, turn: 263 }, // from over the road, the promenade below and the palace beyond
-  palace: { target: [4049, -19, -5393], distance: 150, tilt: 80, turn: 255 },
+  jal: { target: [4049, -21, -5393], distance: 165, tilt: 80, turn: 263 }, // from over the water, so the palace fills the view
+  palace: { target: [4049, -20, -5393], distance: 118, tilt: 84, turn: 250 },
 };
 // Places built in 3D, besides Hawa Mahal's street, which comes with the map. They load when chosen or come near.
 const BUILDS = { 'jal-mahal': () => import('./places/jal-mahal.js') };
@@ -201,7 +201,7 @@ async function create({ tapped, watch, params }) {
       },
       warm: [ring.material, colour],
       place() { // just before a frame is drawn
-        const { foot, span, spot, target } = nav, street = nav.street, high = street && !foot ? clamp((span - 150) / 250, 0, 1) * (1 - clamp((span - 1600) / 800, 0, 1)) : 0, you = foot ? camera.position : target;
+        const { foot, span, spot, target } = nav, street = nav.street, high = street && current?.street === street && !foot ? clamp((span - 150) / 250, 0, 1) * (1 - clamp((span - 1600) / 800, 0, 1)) : 0, you = foot ? camera.position : target;
         red.visible = high > 0;
         guide.high(high > 0.1);
         colour.uniforms.uFade.value = high * 0.62;
@@ -230,7 +230,7 @@ async function create({ tapped, watch, params }) {
   let chosen = null, life = { crowd: 1, open: 1, traffic: 1 }, lastManage = 0, hawaPhotos = false;
   const heightAt = (x, z) => (world?.ready ? world.heightAt(x, z) : 0);
   const distanceTo = (x, z) => Math.hypot(x - nav.target.x, z - nav.target.z);
-  const arriveOf = (p) => (p.id === 'hawa-mahal' ? VIEWS.hawa : p.id === 'jal-mahal' ? VIEWS.jal
+  const arriveOf = (p) => (p.id === 'hawa-mahal' ? VIEWS.hawa : p.id === 'jal-mahal' ? { ...VIEWS.jal, distance: camera.aspect < 0.7 ? 190 : VIEWS.jal.distance }
     : { target: [p.at[0], heightAt(p.at[0], -p.at[1]), -p.at[1]], distance: 700, tilt: 58, turn: nav.look().turn });
   const count = (p) => { // what a place holds and has downloaded, into the totals
     const m = p.made.memory;

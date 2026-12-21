@@ -91,12 +91,19 @@ function promenade(K, H, S) {
     const o = paved.p.length / 3, q = (s, d) => [a[0] + t[0] * s + inland[0] * d, a[1] + t[1] * s + inland[1] * d];
     for (const [s, d] of [[0, 0], [len, 0], [len, WIDE], [0, WIDE]]) { const [x, z] = q(s, d); paved.p.push(x, DECK, z); paved.t.push(d, L[k] + s); paved.c.push(...SLAB.map((c) => Math.round(c * 255)), 3); }
     paved.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    // The road behind it: a verge, two lanes and the far verge, a little lower than the walk
+    const ROAD = [[WIDE + 0.3, WIDE + 3, '#7C7258', 4], [WIDE + 3, WIDE + 14, '#4A4744', 1], [WIDE + 14, WIDE + 34, '#80745A', 4]];
+    for (const [d0, d1, colour, kind] of ROAD) {
+      const o2 = paved.p.length / 3, c = linear(colour);
+      for (const [s, d] of [[0, d0], [len, d0], [len, d1], [0, d1]]) { const [x, z] = q(s, d); paved.p.push(x, DECK - 0.15, z); paved.t.push(kind === 1 ? d - WIDE - 8.5 : d, L[k] + s); paved.c.push(...c.map((v) => Math.round(v * 255)), kind); }
+      paved.i.push(o2, o2 + 1, o2 + 2, o2, o2 + 2, o2 + 3);
+    }
     // The wall down to the water, the railing of red sandstone along it, and the kerb on the road side
     K.quad(f(0, -2, 0), f(len, -2, 0), f(len, DECK, 0), f(0, DECK, 0), CELLS.plaster, STONE, { area: [0, 0.3, 1, 0.7], low: 0.55, high: 0.8 });
     for (let s = 0; s < len - 0.5; s += 3) {
-      box(K, f, s, s + 0.36, DECK, DECK + 1.1, -0.36, 0, solid('#A5533C'), { faces: 'flrbt' });
+      box(K, f, s, s + 0.36, DECK, DECK + 1.1, -0.36, 0, solid('#A8755A'), { faces: 'flrbt' });
       const e = Math.min(s + 3, len);
-      H.quad(f(s + 0.36, DECK + 0.08, -0.18), f(e, DECK + 0.08, -0.18), f(e, DECK + 0.98, -0.18), f(s + 0.36, DECK + 0.98, -0.18), CELLS.rails, solid('#B0613F'), { area: [0, 0.52, 1, 0.99] });
+      H.quad(f(s + 0.36, DECK + 0.08, -0.18), f(e, DECK + 0.08, -0.18), f(e, DECK + 0.98, -0.18), f(s + 0.36, DECK + 0.98, -0.18), CELLS.rails, solid('#B0805F'), { area: [0, 0.52, 1, 0.99] });
     }
     box(K, f, 0, len, DECK - 1.6, DECK + 0.15, -WIDE - 0.3, -WIDE, STONE, { faces: 'fbt', low: 0.7 });
     for (let s = (13 - L[k] % 26 + 26) % 26; s < len; s += 26) { post(K, f, s, -WIDE + 0.6, DECK, DECK + 6.5, 0.1, 0.06, 6, IRON, { cap: false }); box(K, f, s - 0.2, s + 0.2, DECK + 6.4, DECK + 6.65, -WIDE + 0.4, -WIDE + 1.6, PALE, { faces: 'flrbtu' }); lamps.push(...f(s, DECK + 6.5, -WIDE + 1.2)); }
@@ -122,14 +129,22 @@ function cart(S, f) {
   for (let k = 0; k < 4; k++) { const c = solid(pick(['#E08A1E', '#F0C23A', '#5F8F3A', '#C23B2E', '#E9DFC8'])); box(S, f, -0.9 + k * 0.48, -0.5 + k * 0.48, DECK + 0.9, DECK + 1.1, -0.45, 0.45, c, { faces: 'flrbt' }); }
 }
 
-onmessage = () => {
+onmessage = ({ data }) => {
   try {
     const t0 = performance.now(), { front, body, holes } = palace(), S = new Kit(), K = new Kit(), H = new Kit();
     // The promenade's own pieces join the palace's
     const length = promenade(K, H, S);
     const join = (into, kit) => { const o = into.p.length / 3; into.p.push(...kit.p); into.n.push(...kit.n); into.t.push(...kit.t); into.c.push(...kit.c); into.i.push(...kit.i.map((v) => v + o)); };
     join(body, K); join(holes, H);
-    const parts = { front: front.out(), solid: body.out(), holes: holes.out(), small: S.out() };
+    // Trees round the lake, not mirrored in it
+    seed = 99;
+    const trunks = new Kit(), leaves = new Kit();
+    for (const [x, y, z, size] of data.trees ?? []) {
+      const from = [trunks.p.length, leaves.p.length];
+      tree({ solid: trunks, holes: leaves }, x, z, size);
+      [trunks, leaves].forEach((kit, n) => { for (let i = from[n] + 1; i < kit.p.length; i += 3) kit.p[i] += y; });
+    }
+    const parts = { trunks: trunks.out(), leaves: leaves.out(), front: front.out(), solid: body.out(), holes: holes.out(), small: S.out() };
     const flat = { position: new Float32Array(paved.p), pic: new Float32Array(paved.t), tint: new Uint8Array(paved.c), index: new Uint16Array(paved.i) }, bulbs = new Float32Array(lamps);
     const buffers = [...Object.values(parts), flat].flatMap((p) => Object.values(p).filter(ArrayBuffer.isView).map((a) => a.buffer));
     postMessage({ parts, flat, bulbs, shore: SHORE, length, wide: WIDE, deck: DECK, ms: performance.now() - t0 }, [...buffers, bulbs.buffer]);

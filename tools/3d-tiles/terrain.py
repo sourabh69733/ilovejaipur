@@ -3,7 +3,7 @@
     "$DATA/venv/bin/python" terrain.py <folder with cop30-N26E075.tif and cop30-N26E075-WBM.tif> ../../jaipur-3d-map/places
 
 Download the two files from https://registry.opendata.aws/copernicus-dem/ (folder Copernicus_DSM_COG_10_N26_00_E075_00_DEM,
-the WBM file is in AUXFILES). Writes terrain.bin.gz, all ten places at 100 m steps, and jal-mahal/ground.bin.gz at 30 m.
+the WBM file is in AUXFILES). Writes terrain.bin.gz, all ten places at 100 m steps, and jal-mahal/ground.bin.gz at 20 m.
 
 File: u32 length of a JSON header, the header, padding to 4 bytes, then i16 heights in 0.1 m (rows from the south, west to east),
 then u8 kinds: 0 land, 1 water, 2 old city, kept flat so the city's buildings and streets stand on it.
@@ -41,6 +41,27 @@ def height(x, y):
 def water(x, y):
     r, c = pixel(x, y)
     return W[np.round(r).astype(int), np.round(c).astype(int)]
+
+
+def ashore(xs, ys, box):
+    """Metres from each point to the lakes' edge, negative on the water. The mask's 30 m squares are smoothed first, so the
+    shore curves instead of running in steps."""
+    fx, fy = np.arange(box[0] - 60, box[2] + 60, 10.0), np.arange(box[1] - 60, box[3] + 60, 10.0)
+    gx, gy = np.meshgrid(fx, fy)
+    m = water(gx, gy).astype(float)
+    for _ in range(3):  # three box blurs, 50 m wide, are close to a Gaussian one
+        for axis in (0, 1):
+            m = np.mean([np.roll(m, k, axis) for k in range(-2, 3)], axis=0)
+    wet = m > 0.5
+    edge = np.zeros_like(wet)
+    edge[1:-1, 1:-1] = wet[1:-1, 1:-1] & ~(wet[:-2, 1:-1] & wet[2:, 1:-1] & wet[1:-1, :-2] & wet[1:-1, 2:])
+    ex, ey = gx[edge], gy[edge]
+    d = np.full(xs.size, 1e9)
+    for k, (x, y) in enumerate(zip(xs.ravel(), ys.ravel())):
+        if len(ex):
+            d[k] = np.sqrt(np.min((ex - x) ** 2 + (ey - y) ** 2))
+    i, j = np.clip(np.round((ys - fy[0]) / 10).astype(int), 0, len(fy) - 1), np.clip(np.round((xs - fx[0]) / 10).astype(int), 0, len(fx) - 1)
+    return np.where(wet[i, j], -d.reshape(xs.shape), d.reshape(xs.shape))
 
 
 def lakes(box):
@@ -87,16 +108,17 @@ def bake(box, step, smooth, base, name):
     flat = np.where(rel < 12, -0.15, -0.15 + (rel + 0.15) * smoothstep(12, 30, rel))
     rel = flat + (rel - flat) * smoothstep(0, 400, out)
     kind = np.where((out == 0) & (rel < 0), 2, 0).astype(np.uint8)
-    wet = water(xs, ys)
-    found = lakes(box)
+    found, d = lakes(box), ashore(xs, ys, box)
     for lake in found:
         x0, y0, x1, y1 = lake['box']
         inside = (xs >= x0) & (xs <= x1) & (ys >= y0) & (ys <= y1)
         level = lake['level'] - base
         lake['level'] = round(level, 2)
-        rel = np.where(inside & wet, level - 2.5, rel)
-        rel = np.where(inside & ~wet, np.maximum(rel, level + 0.4), rel)  # no dry ground below the water inside its box
-        kind = np.where(inside & wet, 1, kind)
+        # The bed slopes down from the shore and the land slopes up from it, so the water ends in a curve and not on a step
+        rel = np.where(inside & (d <= 0), level + np.maximum(-2.5, 0.09 * d - 0.05), rel)
+        dry = np.maximum(rel, level + 0.4)  # no dry ground below the water inside its box
+        rel = np.where(inside & (d > 0), np.minimum(dry, level + 0.05 + 0.05 * d + (dry - level) * smoothstep(40, 160, d)), rel)
+        kind = np.where(inside & (d <= 0), 1, kind)
     head = json.dumps({'x0': box[0], 'y0': box[1], 'nx': nx, 'ny': ny, 'step': step, 'base': round(base, 2), 'lakes': found}).encode()
     head += b' ' * (-(len(head) + 4) % 4)
     body = struct.pack('<I', len(head)) + head + np.round(rel * 10).astype('<i2').tobytes() + kind.tobytes()
@@ -112,4 +134,4 @@ cx, cy = np.meshgrid(np.arange(CITY[0], CITY[2], 50.0), np.arange(CITY[1], CITY[
 BASE = float(np.round(np.percentile(height(cx, cy), 35), 1))
 print('base', BASE)
 bake((-1500, -1000, 7500, 10500), 100, True, BASE, 'terrain.bin.gz')
-bake((2900, 4300, 5300, 6500), 30, False, BASE, 'jal-mahal/ground.bin.gz')
+bake((2900, 4300, 5300, 6500), 20, False, BASE, 'jal-mahal/ground.bin.gz')
