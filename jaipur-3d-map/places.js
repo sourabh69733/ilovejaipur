@@ -42,27 +42,32 @@ export function createPlaces({ data, camera, canvas, phone, onGo, onOverview }) 
       const off = z > 1 || x < 8 || x > w - 8 || y < 70 || y > h - 60 || (pin.p.id === near && span < 1400);
       pin.b.hidden = off;
       if (off) continue;
-      const wide = pin.p.name.length * 7.4 + 20, box = [x - 6, y - 24, x + wide, y + 4];
+      const wide = pin.p.name.length * 7.4 + 20, flip = x + wide > w, box = flip ? [x - wide, y - 24, x + 6, y + 4] : [x - 6, y - 24, x + wide, y + 4]; // by the right edge the name goes on the left
       const crowded = taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
       pin.b.classList.toggle('dot', crowded);
       if (!crowded) taken.push(box);
-      pin.b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      pin.b.classList.toggle('flip', flip);
+      pin.b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${flip ? ' translate(calc(16px - 100%))' : ''}`;
     }
   }
 
   /* ---------- the list ---------- */
   for (const p of places) {
     const b = make('button', { type: 'button' }, make('b', { textContent: p.name }), make('span', { textContent: `${p.kind}${p.model === '3d' ? ' · 3D' : ''}` }));
-    b.addEventListener('click', () => { list.hidden = true; onGo(p, 'list'); });
+    b.addEventListener('click', () => { openList(false); onGo(p, 'list'); });
     list.querySelector('ol').append(make('li', {}, b));
   }
+  const openList = (open) => { list.hidden = !open; $('#places').setAttribute('aria-expanded', String(open)); };
+  const back = () => { openList(false); $('#places').focus({ preventScroll: true }); };
   $('#places').addEventListener('click', () => {
-    const open = list.hidden;
-    list.hidden = !open;
-    $('#places').setAttribute('aria-expanded', String(open));
-    if (open) { card.hidden = true; onOverview(); list.querySelector('button').focus({ preventScroll: true }); }
+    if (!list.hidden) { openList(false); return; }
+    openList(true);
+    card.hidden = true;
+    onOverview();
+    list.querySelector('ol button').focus({ preventScroll: true });
   });
-  list.addEventListener('keydown', (e) => { if (e.key === 'Escape') { list.hidden = true; $('#places').focus(); } });
+  list.querySelector('.shut').addEventListener('click', back);
+  list.addEventListener('keydown', (e) => { if (e.key === 'Escape') back(); });
 
   /* ---------- the card ---------- */
   function fill(p) {
@@ -76,7 +81,7 @@ export function createPlaces({ data, camera, canvas, phone, onGo, onOverview }) 
       make('header', {},
         make('h2', { textContent: p.name, tabIndex: -1 }),
         make('p', { className: 'kind', textContent: `${p.kind} · ${p.model === '3d' ? 'In 3D' : 'On the map, not built in 3D yet'}` }),
-        make('button', { type: 'button', className: 'shut', ariaLabel: 'Close the card', textContent: '✕', onclick: () => { card.hidden = true; } })),
+        make('button', { type: 'button', className: 'shut', ariaLabel: 'Close the card', textContent: '✕', onclick: () => { card.hidden = true; $('#places').focus({ preventScroll: true }); } })),
       ...[
         p.hours && line('Hours', p.hours),
         now !== null && make('p', { className: now ? 'open' : 'closed', textContent: `${now ? 'Open now' : 'Closed now'}, by listed hours` }),
@@ -95,8 +100,8 @@ export function createPlaces({ data, camera, canvas, phone, onGo, onOverview }) 
 
   return {
     places, byId, draw,
-    show(p, focus) { list.hidden = true; fill(p); if (focus) card.querySelector('h2').focus({ preventScroll: true }); },
-    hide() { card.hidden = true; list.hidden = true; },
+    show(p, focus) { openList(false); fill(p); if (focus) card.querySelector('h2').focus({ preventScroll: true }); },
+    hide() { card.hidden = true; openList(false); },
     get open() { return !card.hidden; },
   };
 }

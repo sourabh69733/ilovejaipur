@@ -76,12 +76,16 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
 .mark { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 6px; min-height: 32px; margin: -16px 0 0 -8px; padding: 0 10px 0 4px; border: 0; border-radius: 16px; background: none; pointer-events: auto; font-size: 13px; font-weight: 600; color: var(--ink); }
 .mark::before { content: ''; width: 12px; height: 12px; border: 2px solid var(--cream); border-radius: 50%; background: var(--rose); box-shadow: 0 1px 5px rgb(42 17 24 / .5); flex: none; }
 .mark span { padding: 2px 8px; border-radius: 10px; background: rgb(255 246 233 / .92); box-shadow: 0 1px 6px rgb(42 17 24 / .2); white-space: nowrap; }
+.mark.flip { flex-direction: row-reverse; padding: 0 4px 0 10px; }
 .mark.dot span { display: none; }
 .mark:hover span { background: var(--sand); }
 .sheet { position: absolute; left: 12px; bottom: 98px; width: 340px; max-height: calc(100% - 200px); overflow: auto; padding: 12px 14px; border-radius: 16px; background: rgb(255 246 233 / .97); box-shadow: 0 2px 14px rgb(42 17 24 / .22); font-size: 14px; line-height: 1.4; }
 #list ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 #list button { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 10px; background: none; text-align: left; }
 #list button:hover { background: var(--sand); }
+#list header { display: flex; align-items: center; justify-content: space-between; padding: 0 0 4px 10px; }
+#list h2 { margin: 0; font: 600 18px/1.2 'Fraunces', Georgia, serif; color: var(--maroon); }
+#list .shut { width: 44px; min-height: 44px; justify-content: center; padding: 0; font-size: 18px; }
 #list button span { color: var(--muted); font-size: 13px; }
 #card header { position: relative; padding-right: 44px; }
 #card h2 { margin: 0; font: 600 20px/1.2 'Fraunces', Georgia, serif; color: var(--maroon); outline: none; }
@@ -95,6 +99,8 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
 #card .steps { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
 #card .steps button { min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--sand); font-size: 13px; font-weight: 600; }
 #spots { display: contents; }
+/* While a sheet is open the hint would only repeat itself behind it */
+#map:has(.sheet:not([hidden])) #hint { display: none; }
 .testing :is(#pins, .sheet) { visibility: hidden; }
 
 @media (max-width: 620px) {
@@ -111,5 +117,9 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
   .tools { bottom: 42px; }
   .bottom { bottom: 42px; max-width: calc(100% - 80px); }
   .panel .go { flex-basis: 100%; font-size: 15px; }
-  .sheet { left: 8px; right: 8px; bottom: 144px; width: auto; max-height: 42vh; max-height: 42dvh; }
+  .sheet { left: 8px; right: 8px; bottom: 42px; width: auto; max-height: 60vh; max-height: 60dvh; padding: 10px; background: var(--cream); }
+  /* A sheet takes the bottom of a phone's screen: the buttons it would cover step aside until it is closed */
+  #map:has(.sheet:not([hidden])) :is(.tools, .panel.bottom) { display: none; }
+  #list ol { gap: 0; }
+  #list button { min-height: 44px; padding: 2px 8px; }
 }
