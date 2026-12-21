@@ -71,6 +71,32 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
 #result button { display: block; min-height: 44px; padding: 0 28px; border: 0; border-radius: 22px; background: var(--maroon); color: var(--cream); font-weight: 600; }
 #trouble { position: absolute; inset: auto 12px 50% 12px; padding: 16px; border-radius: 12px; background: var(--cream); text-align: center; }
 
+/* The ten places: pins, the list and the card */
+#pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.mark { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 6px; min-height: 32px; margin: -16px 0 0 -8px; padding: 0 10px 0 4px; border: 0; border-radius: 16px; background: none; pointer-events: auto; font-size: 13px; font-weight: 600; color: var(--ink); }
+.mark::before { content: ''; width: 12px; height: 12px; border: 2px solid var(--cream); border-radius: 50%; background: var(--rose); box-shadow: 0 1px 5px rgb(42 17 24 / .5); flex: none; }
+.mark span { padding: 2px 8px; border-radius: 10px; background: rgb(255 246 233 / .92); box-shadow: 0 1px 6px rgb(42 17 24 / .2); white-space: nowrap; }
+.mark.dot span { display: none; }
+.mark:hover span { background: var(--sand); }
+.sheet { position: absolute; left: 12px; bottom: 98px; width: 340px; max-height: calc(100% - 200px); overflow: auto; padding: 12px 14px; border-radius: 16px; background: rgb(255 246 233 / .97); box-shadow: 0 2px 14px rgb(42 17 24 / .22); font-size: 14px; line-height: 1.4; }
+#list ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+#list button { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 10px; background: none; text-align: left; }
+#list button:hover { background: var(--sand); }
+#list button span { color: var(--muted); font-size: 13px; }
+#card header { position: relative; padding-right: 44px; }
+#card h2 { margin: 0; font: 600 20px/1.2 'Fraunces', Georgia, serif; color: var(--maroon); outline: none; }
+#card p { margin: 0 0 6px; }
+#card .kind { color: var(--muted); font-size: 13px; }
+#card .shut { position: absolute; top: -4px; right: -6px; width: 44px; height: 44px; border: 0; border-radius: 22px; background: none; font-size: 18px; }
+#card .open { color: #1F6B3A; font-weight: 600; }
+#card .closed { color: #A3182B; font-weight: 600; }
+#card .links { display: flex; gap: 16px; margin: 8px 0; }
+#card .links a { font-weight: 600; color: var(--rose); }
+#card .steps { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+#card .steps button { min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--sand); font-size: 13px; font-weight: 600; }
+#spots { display: contents; }
+.testing :is(#pins, .sheet) { visibility: hidden; }
+
 @media (max-width: 620px) {
   .panel { padding: 5px; }
   .panel button { padding: 0 7px; font-size: 13px; }
@@ -85,4 +111,5 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
   .tools { bottom: 42px; }
   .bottom { bottom: 42px; max-width: calc(100% - 80px); }
   .panel .go { flex-basis: 100%; font-size: 15px; }
+  .sheet { left: 8px; right: 8px; bottom: 144px; width: auto; max-height: 42vh; max-height: 42dvh; }
 }

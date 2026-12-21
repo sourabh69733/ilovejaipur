@@ -8,7 +8,7 @@ const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const shortest = (from, to) => ((to - from) % 360 + 540) % 360 - 180;
 
 // The farther out, the more the view must look down. Otherwise zooming out ends in a flat sea of roofs.
-const LEANS = [[60, 88], [110, 84], [250, 76], [500, 69], [1000, 60], [1750, 53], [2400, 50]];
+const LEANS = [[60, 88], [110, 84], [250, 76], [500, 69], [1000, 60], [1750, 53], [2400, 50], [4500, 46], [9000, 40]];
 const steepest = (distance) => {
   if (distance <= LEANS[0][0]) return LEANS[0][1];
   for (let i = 1; i < LEANS.length; i++) {
@@ -18,8 +18,11 @@ const steepest = (distance) => {
   return LEANS.at(-1)[1];
 };
 
-// street: the walkable part, from real/stretch.js, or null. landmark: the box around Hawa Mahal.
-export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street, landmark, reduced, invalidate, onMode, onWalk, onLook, onMiss, onLeave }) {
+// street: the walkable part of the place in view, or null. landmark: the box around its monument. Both change with the place.
+// floor: the height of the ground at a point. bounds: where the point looked at may go, [west, north, east, south] in x and z.
+export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street: firstStreet, landmark: firstLandmark, floor = () => 0, reduced, invalidate, onMode, onWalk, onLook, onMiss, onLeave }) {
+  let street = firstStreet, landmark = firstLandmark, bounds = [60, 60 - HEIGHT, WIDTH - 60, -60], farthest = 2300;
+  const home = () => street.HOME ?? street.STANDS.hawa, base = () => street?.ground ?? 0;
   const target = new Vector3();
   let view = { target: [0, 0, 0], distance: 100, tilt: 45, turn: 0 }, wide = 0; // wide: 0 above, 1 on foot, for the field of view
   let foot = false, locked = false, flight = null, walk = null, spot = null, shown = '';
@@ -57,7 +60,7 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street,
     const far = byEye ? Math.hypot(e1[0] - e0[0], e1[2] - e0[2]) : Math.hypot(to.target[0] - from.target[0], to.target[2] - from.target[2]);
     flight = {
       from, to: copy(to), w0, w1, byEye, e0, e1, turn: shortest(from.turn, to.turn), start: 0, addTurn: 0, addTilt: 0, down: onFoot,
-      time: byEye ? (far < 1 && foot && onFoot ? 500 : clamp(1100 + far * 1.6, 1100, 2400)) : clamp(900 + far * 0.8, 900, 2600), hump: clamp(far * 0.35 - Math.abs(to.distance - from.distance) * 0.3, 0, 500),
+      time: byEye ? (far < 1 && foot && onFoot ? 500 : clamp(1100 + far * 1.6, 1100, 2400)) : clamp(900 + far * 0.8, 900, 2200), hump: clamp(far * 0.35 - Math.abs(to.distance - from.distance) * 0.3, 0, 500),
     };
     invalidate();
   }
@@ -69,7 +72,8 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street,
       // Going down, sideways first and then down; going up, the other way round. Always above the roofs on the way.
       const side = ease(flight.down ? clamp(t / 0.8, 0, 1) : clamp((t - 0.2) / 0.8, 0, 1)), up = ease(flight.down ? clamp((t - 0.15) / 0.85, 0, 1) : clamp(t / 0.85, 0, 1));
       const eye = [mix(e0[0], e1[0], side), mix(e0[1], e1[1], up), mix(e0[2], e1[2], side)];
-      if (street) eye[1] = Math.max(eye[1], Math.min(street.eye + street.off(eye[0], eye[2]) * 1.3, 17));
+      if (street) eye[1] = Math.max(eye[1], Math.min(street.eye + street.off(eye[0], eye[2]) * 1.3, street.eye + 15.3));
+      eye[1] = Math.max(eye[1], floor(eye[0], eye[2]) + 2);
       view = fromEye(eye, pose);
     } else view = { ...pose, target: from.target.map((v, i) => mix(v, to.target[i])), distance: pose.distance + flight.hump * Math.sin(Math.PI * e) };
     wide = mix(flight.w0, flight.w1);
@@ -92,17 +96,17 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street,
     }
     go(standing({ ...place, tilt: place.tilt ?? 91, turn: place.turn ?? street.along(place.u, place.v, view.turn) }), true);
   };
-  // To the street below the view, or to Hawa Mahal if none is near
+  // To the street below the view, or to the place's first stand if none is near
   const down = () => {
     if (!street) return;
     const near = street.nearest(...street.local(view.target[0], view.target[2]));
-    const hawa = street.STANDS.hawa, close = Math.hypot(near.u - hawa.u, near.v - hawa.v) < 45;
-    stand(near.off > 60 || close ? hawa : { u: near.u, v: near.v });
+    const first = home(), close = Math.hypot(near.u - first.u, near.v - first.v) < 45;
+    stand(near.off > 60 || close ? first : { u: near.u, v: near.v });
   };
   const rise = () => {
     if (!foot) return;
     const [x, , z] = eyeOf(view);
-    go({ target: [x, 3, z], distance: 75, tilt: 62, turn: view.turn }, false);
+    go({ target: [x, base() + 3, z], distance: 75, tilt: 62, turn: view.turn }, false);
   };
   const walkBy = (metres, side = 0) => { // along the view, sliding along the edge of the road
     const a = view.turn * RAD, [x, , z] = eyeOf(view);
@@ -139,7 +143,7 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street,
   /* ---------- above ---------- */
   const caster = new Raycaster(), at = new Vector2();
   const aim = (x, y) => { const r = canvas.getBoundingClientRect(); camera.updateMatrixWorld(); caster.setFromCamera(at.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return caster.ray; };
-  const ground = (x, y) => { const { origin: o, direction: d } = aim(x, y); const far = d.y < -0.002 ? -o.y / d.y : Infinity; return { far, x: o.x + d.x * far, z: o.z + d.z * far, slope: -d.y }; };
+  const ground = (x, y) => { const { origin: o, direction: d } = aim(x, y); const far = d.y < -0.002 ? (view.target[1] - o.y) / d.y : Infinity; return { far, x: o.x + d.x * far, z: o.z + d.z * far, slope: -d.y }; };
   const move = (side, ahead) => {
     const a = view.turn * RAD;
     view.target[0] += Math.cos(a) * side - Math.sin(a) * ahead;
@@ -148,12 +152,12 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street,
   const offRoad = () => (street ? street.nearest(...street.local(view.target[0], view.target[2])).off : Infinity);
   const closest = () => (!street ? 45 : offRoad() < 45 ? 20 : 60);
   function zoom(factor, x, y) {
-    const low = Math.min(view.distance, closest()), distance = clamp(view.distance * factor, low, 2300), f = distance / view.distance;
+    const low = Math.min(view.distance, closest()), distance = clamp(view.distance * factor, low, Math.max(farthest, view.distance)), f = distance / view.distance;
     if (x !== undefined) {
-      const { origin: o, direction: d } = aim(x, y), far = Math.min(d.y < -0.002 ? -o.y / d.y : Infinity, view.distance * 1.15); // towards the pointer, but never to the horizon
+      const { origin: o, direction: d } = aim(x, y), far = Math.min(d.y < -0.002 ? (view.target[1] - o.y) / d.y : Infinity, view.distance * 1.15); // towards the pointer, but never to the horizon
       for (const [i, k] of [[0, 'x'], [2, 'z']]) { const p = o[k] + d[k] * far; view.target[i] = p + (view.target[i] - p) * f; }
     }
-    if (f < 1) view.target[1] = Math.max(Math.min(3, view.target[1]), view.target[1] * f);
+    if (f < 1) { const g = street && offRoad() < 300 ? base() : floor(view.target[0], view.target[2]); view.target[1] = Math.max(Math.min(g + 3, view.target[1]), g + (view.target[1] - g) * f); }
     view.distance = distance;
     if (factor < 1 && street && distance <= 20.5 && offRoad() < 25) down(); // zooming in all the way ends in the street
   }
@@ -173,35 +177,36 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street,
   function constrain(free) {
     if (foot || (flight && flight.byEye)) return;
     const t = view.target;
-    t[0] = clamp(t[0], 60, WIDTH - 60); t[2] = clamp(t[2], 60 - HEIGHT, -60);
+    t[0] = clamp(t[0], bounds[0], bounds[2]); t[2] = clamp(t[2], bounds[1], bounds[3]);
     if (!free) view.tilt = Math.min(view.tilt, steepest(view.distance));
-    // Stay above the rooftops: at least 14 m up, but lower over the open road of the detailed stretch.
-    const eye = eyeOf(view), lowest = street ? clamp(street.eye + street.off(eye[0], eye[2]) * 1.3, street.eye, 17) : 14;
+    // Stay above the rooftops and hills: at least 14 m up, but lower over the open road of the detailed stretch.
+    const eye = eyeOf(view), off = street ? street.off(eye[0], eye[2]) : Infinity, ground = floor(eye[0], eye[2]);
+    const lowest = Math.max(off < 120 ? clamp(street.eye + off * 1.3, street.eye, street.eye + 15.3) : ground + 14, ground + 2);
     view.tilt = Math.min(view.tilt, Math.acos(clamp((lowest - t[1]) / view.distance, -0.05, 1)) / RAD);
   }
 
   /* ---------- where a tap leads ---------- */
   function spotAt(x, y) {
     if (!street || locked) return null;
-    const { origin: o, direction: d } = aim(x, y), hawa = street.STANDS.hawa;
+    const { origin: o, direction: d } = aim(x, y), hawa = home(), g0 = base();
     const near = landmark && caster.ray.intersectsBox(landmark), to = (px, pz) => street.nearest(...street.local(px, pz));
     if (foot) {
       const [u, v] = here();
       if (near && Math.hypot(u - hawa.u, v - hawa.v) > 45) return hawa;
-      const far = Math.min(d.y < -0.02 ? -o.y / d.y : 25 / Math.hypot(d.x, d.z), 70);
+      const far = Math.min(d.y < -0.02 ? (g0 - o.y) / d.y : 25 / Math.hypot(d.x, d.z), 70);
       return { ...to(o.x + d.x * far, o.z + d.z * far), off: 0 };
     }
     if (near) return hawa;
     if (d.y > -0.02) return null;
     let best = null; // a shop front counts as the road before it
-    for (let h = 12; h >= 0; h -= 3) { const far = (h - o.y) / d.y; if (far < 0 || far > 4000) continue; const s = to(o.x + d.x * far, o.z + d.z * far); if (!best || s.off < best.off) best = s; }
+    for (let h = 12; h >= 0; h -= 3) { const far = (g0 + h - o.y) / d.y; if (far < 0 || far > 4000) continue; const s = to(o.x + d.x * far, o.z + d.z * far); if (!best || s.off < best.off) best = s; }
     return best && best.off < 9 ? best : null;
   }
   const tap = (x, y) => {
     const s = spotAt(x, y);
     if (!s) { if (street && !foot) onMiss(); return; }
     spot = foot ? s : null;
-    stand(s === street.STANDS.hawa ? s : { u: s.u, v: s.v });
+    stand(s === home() ? s : { u: s.u, v: s.v });
     onWalk();
   };
 
@@ -358,6 +363,10 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street,
     place(v) { flight = walk = glide = null; zoomLeft = stepLeft = 0; setFoot(false); wide = 0; view = copy(v); apply(); },
     fly(v) { go(v, false); },
     stand, down, rise,
+    get street() { return street; },
+    // The place in view changed: its walkable part and monument, and how far out and where the view may go
+    setGround(next) { if (foot && next.street !== street) setFoot(false); street = next.street; landmark = next.landmark; spot = null; shown = ''; },
+    setBounds(box, most) { bounds = box; farthest = most; },
     step(way) { // the buttons: in, out, left, right
       if (way === 'left' || way === 'right') {
         const turn = way === 'left' ? 45 : -45;

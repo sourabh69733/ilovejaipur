@@ -1,0 +1,173 @@
+// The land between the ten places: hills and lakes from Copernicus GLO-30 (places/LICENSE.txt). One coarse ground for all of
+// Jaipur, and a finer one around a place that has its own. Units as in map.js: metres, x east, y up, z south.
+import { Mesh, BufferGeometry, BufferAttribute, MeshLambertMaterial, ShaderMaterial, Color } from './vendor/three-0.187.0.min.js';
+
+const APRON = 25000; // the coarse ground's edge runs on flat to the horizon
+
+// Reads a ground file made by tools/3d-tiles/terrain.py.
+export async function readGround(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} for ${url}`);
+  const blob = await r.blob(), data = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const n = new DataView(data).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n)));
+  const cells = head.nx * head.ny;
+  return { ...head, heights: new Int16Array(data, 4 + n, cells), kinds: new Uint8Array(data, 4 + n + cells * 2, cells), bytes: blob.size };
+}
+
+const heightIn = (g, x, z) => { // bilinear, or null outside
+  const fx = (x - g.x0) / g.step, fy = (-z - g.y0) / g.step;
+  if (fx < 0 || fy < 0 || fx > g.nx - 1 || fy > g.ny - 1) return null;
+  const i = Math.min(g.nx - 2, Math.floor(fx)), j = Math.min(g.ny - 2, Math.floor(fy)), a = fx - i, b = fy - j, h = (p, q) => g.heights[(j + q) * g.nx + i + p] / 10;
+  return (h(0, 0) * (1 - a) + h(1, 0) * a) * (1 - b) + (h(0, 1) * (1 - a) + h(1, 1) * a) * b;
+};
+
+// A mesh for a ground. edge: 'apron' runs on to the horizon, 'skirt' hangs down so no gap shows where it meets the coarse one.
+function groundMesh(g, material, edge) {
+  const W = g.nx + 2, H = g.ny + 2, position = new Float32Array(W * H * 3), normal = new Int8Array(W * H * 4), kind = new Uint8Array(W * H);
+  const h = (i, j) => g.heights[Math.min(g.ny - 1, Math.max(0, j)) * g.nx + Math.min(g.nx - 1, Math.max(0, i))] / 10;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const ci = Math.min(g.nx - 1, Math.max(0, i - 1)), cj = Math.min(g.ny - 1, Math.max(0, j - 1)), outer = i === 0 || j === 0 || i === W - 1 || j === H - 1, k = j * W + i;
+    let x = g.x0 + ci * g.step, y = g.y0 + cj * g.step, up = h(ci, cj);
+    // Hills at the edge of the coarse ground sink into the plain, so nothing past the haze stands against the sky
+    if (edge === 'apron') { const k = Math.min(1, Math.min(ci, cj, g.nx - 1 - ci, g.ny - 1 - cj) / 8); up = Math.min(up, 10 + (up - 10) * k); }
+    if (outer && edge === 'apron') { x += (i === 0 ? -APRON : i === W - 1 ? APRON : 0); y += (j === 0 ? -APRON : j === H - 1 ? APRON : 0); up = Math.min(up, 10); } // the plain beyond, not a shelf at the hills' height
+    if (outer && edge === 'skirt') up -= 12;
+    position.set([x, up, -y], k * 3);
+    const dx = (h(ci + 1, cj) - h(ci - 1, cj)) / (2 * g.step), dy = (h(ci, cj + 1) - h(ci, cj - 1)) / (2 * g.step), l = Math.hypot(dx, dy, 1);
+    normal.set([-dx / l * 127, 1 / l * 127, dy / l * 127, 0], k * 4);
+    kind[k] = g.kinds[cj * g.nx + ci];
+  }
+  const index = new (W * H > 65535 ? Uint32Array : Uint16Array)((W - 1) * (H - 1) * 6);
+  let n = 0;
+  for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; index.set([a, b, c, b, d, c], n); n += 6; }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new BufferAttribute(normal, 4, true));
+  geometry.setAttribute('kind', new BufferAttribute(kind, 1));
+  geometry.setIndex(new BufferAttribute(index, 1));
+  geometry.computeBoundingSphere();
+  const mesh = new Mesh(geometry, material);
+  mesh.receiveShadow = true;
+  mesh.renderOrder = -4;
+  mesh.userData.bytes = position.byteLength + normal.byteLength + kind.byteLength + index.byteLength;
+  return mesh;
+}
+
+// Dry ground: sandy on the plain, scrub and rock on the hills. hole: where a finer ground is drawn instead.
+function groundMaterial(shared, hole) {
+  const material = new MeshLambertMaterial({ color: '#8B8072', polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, shared, { uHole: hole });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float kind;\nvarying float vWet;\nvarying float vTown;\nvarying vec3 vAt;\nvarying float vSteep;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = abs(kind - 1.) < .5 ? 1. : 0.;\nvTown = kind > 1.5 ? 1. : 0.;\nvAt = (modelMatrix * vec4(position, 1.)).xyz;\nvSteep = 1. - normal.y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform sampler2D uNoise; uniform vec4 uHole; varying float vWet; varying float vTown; varying vec3 vAt; varying float vSteep;`)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vWet > .5 || (vAt.x > uHole.x && vAt.x < uHole.z && vAt.z > uHole.y && vAt.z < uHole.w)) discard;') // round a palace in a lake only the water is drawn, so its reflection shows
+      .replace('#include <color_fragment>', /* glsl */`
+        vec4 a = texture2D(uNoise, vAt.xz * .023), b = texture2D(uNoise, vAt.xz * .0021);
+        vec3 sand = diffuse * (.70 + .30 * a.r + .55 * (b.g - .3));
+        vec3 scrub = mix(vec3(.30, .29, .19), vec3(.42, .37, .26), b.r) * (.75 + .5 * a.g);   // dry Aravalli bush
+        vec3 rock = vec3(.50, .44, .36) * (.8 + .4 * a.b);
+        float hill = smoothstep(.035, .12, vSteep + .04 * b.b) * (1. - vTown);
+        vec3 c = mix(sand, mix(scrub, rock, smoothstep(.25, .55, vSteep + .2 * a.a)), hill);
+        diffuseColor.rgb = c;`);
+  };
+  material.customProgramCacheKey = () => 'ground';
+  return material;
+}
+
+// Water: the sky's colour at a glancing look, the lake's own darker colour straight down, ripples that move only while the
+// map is drawing, and a glint of the sun.
+function waterMaterial(sky) {
+  const uniforms = {
+    top: sky.top, low: sky.low, glow: sky.glow, sun: sky.sun, uTime: { value: 0 }, uDay: { value: 1 }, uNoise: sky.uNoise,
+    fogColor: { value: new Color() }, fogNear: { value: 1 }, fogFar: { value: 2000 },
+  };
+  return new ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, fog: true,
+    vertexShader: /* glsl */`
+      #include <fog_pars_vertex>
+      varying vec3 vAt;
+      void main() {
+        vAt = (modelMatrix * vec4(position, 1.)).xyz;
+        vec4 mvPosition = viewMatrix * vec4(vAt, 1.);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      #include <fog_pars_fragment>
+      uniform vec3 top, low, glow, sun; uniform float uTime, uDay; uniform sampler2D uNoise; varying vec3 vAt;
+      void main() {
+        vec2 p = vAt.xz;
+        vec4 a = texture2D(uNoise, p * .045 + vec2(uTime * .010, uTime * .006)), b = texture2D(uNoise, p * .11 - vec2(uTime * .013, -uTime * .009));
+        vec3 n = normalize(vec3((a.r + b.g - 1.) * .10, 1., (a.g + b.r - 1.) * .10));
+        vec3 v = normalize(cameraPosition - vAt), r = reflect(-v, n);
+        float fresnel = .04 + .96 * pow(1. - max(dot(n, v), 0.), 5.);
+        vec3 seen = mix(low, top, smoothstep(0., .5, r.y)) + glow * pow(max(dot(r, sun), 0.), 260.) * 4. * step(0., sun.y);
+        vec3 deep = vec3(.10, .17, .16) * (.35 + .65 * uDay);
+        vec3 c = mix(deep, seen, .25 + .7 * fresnel);
+        // Nothing is drawn under the water but a palace upside down, which shows through as its reflection, most at a low angle.
+        gl_FragColor = vec4(c, .74 - .36 * fresnel);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+  });
+}
+
+// sky: the sky's uniforms, so the water shows the same colours
+export function createWorld({ scene, shared, sky }) {
+  const hole = { value: [1e9, 1e9, 1e9, 1e9] }, dry = groundMaterial(shared, hole), finer = groundMaterial(shared, { value: [1e9, 1e9, 1e9, 1e9] }), wet = waterMaterial(sky);
+  let coarse = null, fine = null, fineMesh = null, coarseMesh = null;
+  const waters = [], memory = { bytes: 0 };
+  const lake = (l) => {
+    const [x0, y0, x1, y1] = l.box, g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array([x0, l.level, -y0, x1, l.level, -y0, x1, l.level, -y1, x0, l.level, -y1]), 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.computeBoundingSphere();
+    const m = new Mesh(g, wet);
+    m.renderOrder = 2;
+    m.userData.level = l.level;
+    m.userData.box = l.box;
+    return m;
+  };
+  return {
+    get ready() { return !!coarse; },
+    get grid() { return coarse; },
+    memory, materials: [dry, wet, finer],
+    async load(url) {
+      coarse = await readGround(url);
+      coarseMesh = groundMesh(coarse, dry, 'apron');
+      memory.bytes += coarseMesh.userData.bytes;
+      scene.add(coarseMesh);
+      for (const l of coarse.lakes) { const m = lake(l); waters.push(m); scene.add(m); }
+      return coarse.bytes;
+    },
+    // A finer ground for one place. The coarse one is cut away under it.
+    // Returns the bytes it holds.
+    setFine(g) {
+      if (fineMesh) { scene.remove(fineMesh); fineMesh.geometry.dispose(); fineMesh = null; }
+      fine = g;
+      hole.value = [1e9, 1e9, 1e9, 1e9];
+      if (!g) return 0;
+      fineMesh = groundMesh(g, finer, 'skirt'); // its own material: the hole in the coarse ground is where this one is
+      scene.add(fineMesh);
+      const e = g.step * 0.5; // the coarse ground stops just inside the fine one's edge
+      hole.value = [g.x0 + e, -(g.y0 + (g.ny - 1) * g.step) + e, g.x0 + (g.nx - 1) * g.step - e, -g.y0 - e];
+      return fineMesh.userData.bytes;
+    },
+    // Ground or water height at a point, in metres
+    heightAt(x, z) {
+      const land = (fine && heightIn(fine, x, z)) ?? (coarse && heightIn(coarse, x, z)) ?? 0;
+      let top = land;
+      for (const m of waters) { const [x0, y0, x1, y1] = m.userData.box; if (x > x0 && x < x1 && -z > y0 && -z < y1) top = Math.max(top, m.userData.level); }
+      return top;
+    },
+    lakeAt(x, z) { return waters.find((m) => { const [x0, y0, x1, y1] = m.userData.box; return x > x0 && x < x1 && -z > y0 && -z < y1; })?.userData.level ?? null; },
+    tick(now, day) { wet.uniforms.uTime.value = now / 1000; wet.uniforms.uDay.value = day; },
+    get triangles() { return (coarseMesh ? coarseMesh.geometry.index.count / 3 : 0) + (fineMesh ? fineMesh.geometry.index.count / 3 : 0) + waters.length * 2; },
+    show(on) { for (const m of [coarseMesh, fineMesh, ...waters]) if (m) m.visible = on; },
+  };
+}
