@@ -1,0 +1,31 @@
+Places and hills in the 3D map
+
+terrain.bin.gz, jal-mahal/ground.bin.gz
+  Heights and lakes made from the Copernicus GLO-30 Digital Elevation Model, tile N26 E075, and its water body mask.
+  Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under
+  COPERNICUS by the European Union and ESA; all rights reserved.
+  The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of
+  the Copernicus WorldDEM-30.
+  https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model
+  Changes made: thinned to a 100 m grid (30 m around Jal Mahal), smoothed, the old city levelled, lakes set to one level,
+  and the ground under the Jal Mahal promenade levelled.
+
+jal-mahal/front-2048.avif, jal-mahal/front-1024.avif, jal-mahal/front-1024.webp
+  Made from two photos on Wikimedia Commons:
+  "Jal Mahal in Man Sagar Lake, January 2024" by Noon Plastic, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:Jal_Mahal_in_Man_Sagar_Lake,_January_2024.jpg
+  "Jal Mahal, in Jaipur 2014" by Utkarsh Goel, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:Jal_Mahal,_in_Jaipur_2014.jpg
+  CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+  Changes made: cut to the palace's fronts, straightened to rectangles, scaled, and the second photo's colours moved towards
+  the first. The north, east and south fronts in the map all use the second photo's front, so they do not show those sides
+  as they are.
+
+Shape of Jal Mahal and the promenade
+  Outline and paths from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0
+  https://www.openstreetmap.org/copyright
+  Heights read from the photos above. Domes, pavilions, trees, the railing, lamps, carts and people are drawn to look
+  typical and do not show what is there.
+
+Hours, prices and tips in places.json
+  From ilovejaipur.in's own guides, checked on the date in the file.
