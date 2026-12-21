@@ -30,6 +30,9 @@ export function sunTimes(ms) {
   return { midnight, rise, set, noon: (rise + set) / 2 };
 }
 
+// Hours since midnight in Jaipur, with minutes as a fraction.
+export const hourAt = (ms) => ((ms + IST) / 36e5) % 24;
+
 export function clock(ms) {
   const d = new Date(ms + IST), h = d.getUTCHours();
   return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;

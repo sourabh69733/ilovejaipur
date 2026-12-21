@@ -70,6 +70,18 @@ const LOOPS = [
   [[-0.5, -148], [3.6, -42], [13, -27], [25, -14], [28, 0], [23, 16], [12, 27], [6.2, 42], [7, 148], [1, 151], [-5, 148], [-5.8, 42], [-13, 26], [-25, 13], [-28, 0], [-24, -15], [-14, -26], [-7.6, -42], [-11.6, -148], [-6, -151]],
 ];
 const SPEED = [6.2, 5, 5.4];
+
+// How busy the bazaar is through the day, by Jaipur hour: people on foot, the share of shops open, and traffic. A guess from
+// how the old city works (shops from about 10 am to 9 or 10 pm, busiest in the evening), not a count.
+const BUSY = {
+  crowd: [[0, 0.04], [5, 0.04], [6.5, 0.12], [8, 0.25], [10, 0.5], [12, 0.65], [16, 0.8], [18, 1], [20.5, 1], [21.5, 0.75], [22.5, 0.35], [23.5, 0.1], [24, 0.04]],
+  open: [[0, 0.02], [8.5, 0.02], [9.5, 0.2], [10.5, 0.6], [11.5, 0.95], [20.5, 0.95], [21.5, 0.6], [22.5, 0.15], [23.5, 0.04], [24, 0.02]],
+  traffic: [[0, 0.12], [5, 0.1], [6.5, 0.3], [8.5, 0.7], [10, 0.9], [20, 1], [21.5, 0.7], [23, 0.35], [24, 0.12]],
+};
+export const lifeAt = (hour) => Object.fromEntries(Object.entries(BUSY).map(([k, curve]) => {
+  const i = curve.findIndex(([h]) => h > hour), [h0, v0] = curve[i - 1], [h1, v1] = curve[i];
+  return [k, v0 + (v1 - v0) * (hour - h0) / (h1 - h0)];
+}));
 // Auto-rickshaws waiting at the kerb: [u, v, turn]
 const PARKED = [[66, -13.2, 1.57], [71, -13.3, 1.5], [44, -19, 0.4], [47, -16, 0.5], [-42, 22, 2.4], [-40, 26, 2.2], [26, 40, 3.2], [30, 41, 3], [-30, -42, 0], [-33, -39, 0.2], [121, 10, 1.6], [180, -13.4, 1.6]];
 
@@ -77,9 +89,9 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   const group = new Group();
   group.position.set(MIDDLE[0], 0, -MIDDLE[1]);
   group.rotation.y = TURN;
-  const materials = { solid: stretchMaterial(), holes: stretchMaterial(true), hawa: monumentMaterial(), flat: pavedMaterial(), photo: photoMaterial(), front: photoMaterial(true), auto: photoMaterial() };
+  const materials = { solid: stretchMaterial(), holes: stretchMaterial(true), small: stretchMaterial(false, true), hawa: monumentMaterial(), flat: pavedMaterial(), photo: photoMaterial(), front: photoMaterial(true), auto: photoMaterial() };
   const meshes = [], moving = [], memory = { bytes: 0 };
-  let ready = false, timing = null, front = false, parked = null, riding = null;
+  let ready = false, timing = null, front = false, parked = null, riding = null, life = { crowd: 1, open: 1, traffic: 1 };
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -104,10 +116,11 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     flat.renderOrder = -2;
     group.add(flat);
     const queue = [...pictures.map((p) => () => renderer.initTexture(p)), ...data.parts.map((part) => () => {
-      const { name, layer } = part, holes = /oles/.test(layer), photo = /hoto/.test(layer), mesh = new Mesh(shape(part), photo ? materials[name === 'hawa' ? 'front' : 'photo'] : name === 'hawa' && !holes ? materials.hawa : holes ? materials.holes : materials.solid);
+      const { name, layer } = part, holes = /oles/.test(layer), photo = /hoto/.test(layer), mesh = new Mesh(shape(part), photo ? materials[name === 'hawa' ? 'front' : 'photo'] : name === 'hawa' && !holes ? materials.hawa : holes ? materials.holes : layer === 'small' ? materials.small : materials.solid);
       mesh.receiveShadow = true;
       mesh.castShadow = !/^rough/.test(layer);
-      mesh.userData = { name, layer, triangles: part.index.length / 3, middle: null };
+      mesh.userData = { name, layer, triangles: part.index.length / 3, middle: null, steps: part.steps };
+      if (part.steps) crowded(mesh);
       group.add(mesh);
       meshes.push(mesh);
     })];
@@ -116,13 +129,13 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         const still = name === 'parked', count = { scooter: 10, scooter2: 9, auto: 8, car: 5, car2: 3, rickshaw: 4 }[name], mesh = new InstancedMesh(shape(part), materials.solid, still ? PARKED.length : phone ? Math.ceil(count * 0.7) : count);
         mesh.frustumCulled = false;
         mesh.receiveShadow = true;
-        mesh.userData = { triangles: part.index.length / 3 * mesh.count };
+        mesh.userData = { triangles: part.index.length / 3 * mesh.count, full: mesh.count };
         group.add(mesh);
         if (name === 'auto') riding = mesh;
         if (!still) { moving.push(mesh); continue; }
         parked = mesh;
       }
-      placeTraffic(0);
+      setLife(life);
       group.updateMatrixWorld(true);
       for (const m of meshes) m.userData.middle = m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld);
       timing = data.ms;
@@ -191,6 +204,20 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   });
   const matrix = new Matrix4();
   let clock = 0, walker = null;
+  // Draws only the people and carts that need no more than today's crowd (they are sorted that way), and fewer vehicles.
+  function crowded(mesh) {
+    const steps = mesh.userData.steps;
+    let end = steps[1];
+    for (let k = 2; k < steps.length && steps[k] <= life.crowd; k += 2) end = steps[k + 1];
+    mesh.geometry.setDrawRange(0, end);
+    mesh.userData.triangles = end / 3;
+  }
+  function setLife(next) {
+    life = next;
+    for (const m of meshes) if (m.userData.steps) crowded(m);
+    for (const m of moving) { m.count = Math.round(m.userData.full * next.traffic); m.userData.triangles = m.geometry.index.count / 3 * m.count; }
+    if (ready || moving.length) placeTraffic(0);
+  }
   function placeTraffic(seconds) {
     clock += seconds;
     let n = 0;
@@ -220,6 +247,12 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   const waiting = PARKED.map(([u, v, turn], k) => ({ k, matrix: new Matrix4().makeRotationY(-turn).setPosition(v, 0, -u), at: new Vector3(MIDDLE[0] + 0.246 * u + 0.969 * v, 0, -(MIDDLE[1] + 0.969 * u - 0.246 * v)) }));
   return {
     group, memory, materials, loadPhotos,
+    setLife(next) { // returns true if the street looks different now
+      const was = life;
+      if (['crowd', 'open', 'traffic'].every((k) => Math.abs(was[k] - next[k]) < 0.004)) return false;
+      setLife(next);
+      return true;
+    },
     get ready() { return ready; },
     get timing() { return timing; },
     drive(seconds, at) { walker = at && local(at.x, at.z); if (ready) placeTraffic(seconds); },

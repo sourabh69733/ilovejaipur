@@ -19,8 +19,10 @@ const PAINT = ['#E8E8E6', '#B8BBBE', '#8E1F24', '#24364F', '#DADAD4', '#4E5256',
 
 class Kit {
   p = []; n = []; t = []; c = []; i = [];
+  when = 255; // tint alpha: 255 always there, 1 to 119 people and carts (the crowd level they need), 130 to 248 shop fronts (the share of shops open they need)
   // Corners run bottom left, bottom right, top right, top left, seen from the front. area: part of an atlas cell, y down.
-  quad(a, b, c, d, cell, tint, { area = [0, 0, 1, 1], low = 1, high = 1, lit = 1, normal, uvs } = {}) { // uvs: own picture points instead of an atlas cell
+  // normals: one per corner, for rounded things.
+  quad(a, b, c, d, cell, tint, { area = [0, 0, 1, 1], low = 1, high = 1, lit = 1, normal, normals, uvs } = {}) { // uvs: own picture points instead of an atlas cell
     let n = normal;
     if (!n) {
       const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
@@ -30,16 +32,17 @@ class Kit {
     const o = this.p.length / 3, cx = cell % 8, cy = Math.floor(cell / 8), e = 0.012, [x0, y0, x1, y1] = area.map((v) => Math.min(1 - e, Math.max(e, v)));
     const uv = [[x0, y1], [x1, y1], [x1, y0], [x0, y0]];
     [a, b, c, d].forEach((q, k) => {
-      this.p.push(q[0], q[1], q[2]); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0);
+      const m = normals ? normals[k] : n;
+      this.p.push(q[0], q[1], q[2]); this.n.push(m[0] * 127, m[1] * 127, m[2] * 127, 0);
       const [tx, ty] = uvs ? uvs[k] : [(cx + uv[k][0]) / 8, (cy + uv[k][1]) / 4];
       this.t.push(tx * 65535, ty * 65535, (k < 2 ? low : high) * 65535, lit * 65535);
-      this.c.push(tint[0] * 255, tint[1] * 255, tint[2] * 255, 255);
+      this.c.push(tint[0] * 255, tint[1] * 255, tint[2] * 255, this.when);
     });
     this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
   out() {
     const big = this.p.length / 3 > 65535;
-    return { position: new Float32Array(this.p), normal: new Int8Array(this.n), pic: new Uint16Array(this.t), tint: Uint8Array.from(this.c, (v) => Math.min(255, Math.round(v))), index: big ? new Uint32Array(this.i) : new Uint16Array(this.i) };
+    return { steps: this.steps && new Float32Array([0, this.fixed, ...this.steps]), position: new Float32Array(this.p), normal: new Int8Array(this.n), pic: new Uint16Array(this.t), tint: Uint8Array.from(this.c, (v) => Math.min(255, Math.round(v))), index: big ? new Uint32Array(this.i) : new Uint16Array(this.i) };
   }
 }
 
@@ -65,6 +68,21 @@ function post(kit, f, s, d, y0, y1, r0, r1, n, tint, { cell = PLAIN, cap = true,
     const a = k / n * Math.PI * 2, b = (k + 1) / n * Math.PI * 2, q = (t, r, y) => f(s + Math.cos(t) * r, y, d - Math.sin(t) * r);
     kit.quad(q(b, r0, y0), q(a, r0, y0), q(a, r1, y1), q(b, r1, y1), cell, tint, { area: [0.1, 0.1, 0.3, 0.9], low, high, normal: undefined });
     if (cap && r1 > 0.02 && k % 2 === 0) kit.quad(f(s, y1, d), q(a, r1, y1), q(b, r1, y1), q((k + 2) / n * Math.PI * 2, r1, y1), cell, tint, { area: [0.1, 0.1, 0.3, 0.3], normal: [0, 1, 0] });
+  }
+}
+// A rounded body from rings of [y, across, deep, shift across, shift deep], bottom up. The normals are smooth, so a few sides
+// still look round. tints: one per band between two rings.
+function lathe(kit, f, rings, n, tints, { s = 0, d = 0 } = {}) {
+  const o = f(0, 0, 0), dir = (v) => { const w = f(...v); return [w[0] - o[0], w[1] - o[1], w[2] - o[2]]; };
+  const at = (j, k) => { const [y, rs, rd, ds = 0, dd = 0] = rings[j], a = k / n * Math.PI * 2; return f(s + ds + Math.cos(a) * rs, y, d + dd - Math.sin(a) * rd); };
+  const normal = (j, k) => {
+    const [, rs, rd] = rings[j], lo = rings[Math.max(0, j - 1)], hi = rings[Math.min(rings.length - 1, j + 1)], a = k / n * Math.PI * 2;
+    const slope = (hi[1] + hi[2] - lo[1] - lo[2]) / 2 / (hi[0] - lo[0] || 1), es = Math.cos(a) / Math.max(rs, 0.01), ed = -Math.sin(a) / Math.max(rd, 0.01), l = Math.hypot(es, ed);
+    const v = [es / l, -slope, ed / l], m = Math.hypot(...v);
+    return dir(v.map((c) => c / m));
+  };
+  for (let j = 0; j < rings.length - 1; j++) for (let k = 0; k < n; k++) {
+    kit.quad(at(j, k + 1), at(j, k), at(j + 1, k), at(j + 1, k + 1), PLAIN, tints[j], { area: [0.1, 0.1, 0.3, 0.9], normals: [normal(j, k + 1), normal(j, k), normal(j + 1, k), normal(j + 1, k + 1)] });
   }
 }
 // Ribbed dome with its spike. part: 1 for a whole turn, .5 for the half that sticks out of a wall.
@@ -125,10 +143,13 @@ function building([u0, v0, u1, v1, floors, kind, luck]) {
   if (real) tint.splice(0, 3, ...real.tint);
 
   // Ground floor
+  const shut = (k) => 130 + ((luck * 9301 + k * 49297 + 7) % 233280) / 233280 * 118; // the share of shops open this one needs
   const shop = (k, d, y0, y1, open) => {
     const cell = CELLS[pick(SHOPS)];
+    K.when = R.when = shut(k);
     K.quad(f(k * w, y0, d), f((k + 1) * w, y0, d), f((k + 1) * w, y1, d), f(k * w, y1, d), cell, tint, { low: 0.75, high: open ? 0.55 : 0.8, lit: rnd() < 0.85 ? 1 : 0.1 });
     R.quad(f(k * w, 0, 0), f((k + 1) * w, 0, 0), f((k + 1) * w, shops, 0), f(k * w, shops, 0), cell, tint, { low: 0.6, high: 0.5 });
+    K.when = R.when = 255;
   };
   if (kind === 0) {
     const deep = 2.7;
@@ -137,7 +158,9 @@ function building([u0, v0, u1, v1, floors, kind, luck]) {
       const [cell, row] = signArea(), a = [0.01, row / 4 + 0.01, 0.99, row / 4 + 0.24];
       K.quad(f(k * w, 3.3, 0.06), f((k + 1) * w, 3.3, 0.06), f((k + 1) * w, 4.15, 0.06), f(k * w, 4.15, 0.06), cell, tint, { area: a, lit: rnd() < 0.6 ? 1 : 0.15 });
       box(K, f, k * w - 0.24, k * w + 0.24, 0.35, 3.35, -0.45, 0.02, tint, { cell: CELLS.plaster, faces: 'flr', low: 0.65, high: 0.85 });
+      A.small.when = shut(k);
       if (rnd() < 0.2) box(A.small, f, (k + 0.3) * w, (k + 0.7) * w, 0.35, 1.2, -0.9, 0.3, pick(CLOTH), { faces: 'flrt' });
+      A.small.when = 255;
     }
     box(K, f, L - 0.24, L + 0.24, 0.35, 3.35, -0.45, 0.02, tint, { cell: CELLS.plaster, faces: 'flr', low: 0.65, high: 0.85 });
     box(K, f, 0, L, 0, 0.35, -deep, 0.25, STONE, { faces: 'ft', low: 0.7 });
@@ -148,7 +171,9 @@ function building([u0, v0, u1, v1, floors, kind, luck]) {
       const g = between(0.02, 0.3), y = shops - between(0.75, 1.15);
       if (rnd() < 0.86) awning(K, f, k * w + g, (k + 1) * w - 0.05, y, between(2, 3), tint, between(0.6, 1.1));
       if (rnd() < 0.65) { const [cell, row] = signArea(); K.quad(f(k * w + 0.1, shops - 0.62, 0.14), f((k + 1) * w - 0.1, shops - 0.62, 0.14), f((k + 1) * w - 0.1, shops + 0.1, 0.14), f(k * w + 0.1, shops + 0.1, 0.14), cell, tint, { area: [0.01, row / 4 + 0.01, 0.99, row / 4 + 0.24], lit: rnd() < 0.5 ? 1 : 0.1 }); }
+      A.small.when = shut(k);
       if (rnd() < 0.55) for (let j = 0; j < 4; j++) { const s = k * w + 0.4 + j * 0.75, c = pick(CLOTH); A.small.quad(f(s, 1.5, 1.6), f(s + 0.6, 1.5, 1.6), f(s + 0.6, 2.75, 1.6), f(s, 2.75, 1.6), PLAIN, c, { low: 0.85, high: 0.7 }); }
+      A.small.when = 255;
     }
     K.quad(f(0, shops - 0.5, 0), f(L, shops - 0.5, 0), f(L, shops, 0), f(0, shops, 0), CELLS.plaster, tint, { area: [0, 0.4, 1, 0.5], low: 0.6, high: 0.7 });
     box(K, f, 0, L, 0, 0.8, 0, 1.35, STONE, { cell: CELLS.plaster, faces: 'flrt', low: 0.6, high: 0.9 });
@@ -323,17 +348,22 @@ function hull(K, f, outline, d0, d1, tint, glass = []) {
   });
 }
 const underneath = (K, f, l, w) => K.quad(f(-l, 0.03, w), f(l, 0.03, w), f(l, 0.03, -w), f(-l, 0.03, -w), PLAIN, solid('#2A2723'), { normal: [0, 1, 0] });
+// Rounded figures with smooth shading, about 170 triangles each.
 function person(K, f, s, d, y = 0) {
-  const g = f.sub(s, d, rnd() * 6.3), top = pick(CLOTH), low = pick([CLOTH[11], CLOTH[4], CLOTH[6], BLACK, CONCRETE]), T = between(0.9, 1.04), sari = rnd() < 0.42, skin = solid(pick(['#8A5A3C', '#9C6B4A', '#744A32'])), stride = between(0.03, 0.13);
-  const limb = (a, b, w0, w1, tint) => { // a thin four-sided limb from a to b, [s, y, d]
-    for (let k = 0; k < 4; k++) { const q = (p, w, m) => g(p[0] + Math.cos(m * 1.571) * w, p[1], p[2] + Math.sin(m * 1.571) * w); K.quad(q(a, w0, k + 1), q(a, w0, k), q(b, w1, k), q(b, w1, k + 1), PLAIN, tint, { low: 0.85 }); }
-  };
-  if (sari) { post(K, g, 0, 0, y, y + 0.86 * T, 0.23, 0.14, 6, top, { cap: false, low: 0.7 }); K.quad(g(-0.17, y + 0.9 * T, -0.12), g(0.17, y + 0.9 * T, -0.14), g(0.12, y + 1.62 * T, -0.11), g(-0.12, y + 1.62 * T, -0.11), PLAIN, top, { low: 0.8 }); }
-  else for (const e of [-1, 1]) limb([e * 0.09, y, e * stride], [e * 0.07, y + 0.84 * T, 0], 0.065, 0.1, low);
-  post(K, g, 0, 0, y + 0.78 * T, y + 1.18 * T, 0.145, 0.175, 6, top, { cap: false }); post(K, g, 0, 0, y + 1.18 * T, y + 1.46 * T, 0.175, 0.07, 6, top, { cap: false });
-  for (const e of [-1, 1]) limb([e * 0.25, y + 0.8 * T, -e * stride + 0.05], [e * 0.17, y + 1.36 * T, 0], 0.04, 0.06, sari ? skin : top);
-  post(K, g, 0, 0, y + 1.44 * T, y + 1.58 * T, 0.06, 0.1, 6, skin, { cap: false }); post(K, g, 0, 0, y + 1.58 * T, y + 1.71 * T, 0.105, 0.05, 6, sari && rnd() < 0.5 ? top : HAIR);
-  K.quad(g(-0.36, y + 0.02, 0.3), g(0.36, y + 0.02, 0.3), g(0.36, y + 0.02, -0.3), g(-0.36, y + 0.02, -0.3), PLAIN, solid('#4A443B'), { normal: [0, 1, 0] });
+  const g = f.sub(s, d, rnd() * 6.3), T = between(0.92, 1.05), woman = rnd() < 0.45, sari = woman && rnd() < 0.8, h = (v) => y + v * T;
+  const top = pick(CLOTH), low = pick([CLOTH[11], CLOTH[4], CLOTH[6], BLACK, CONCRETE, CLOTH[10]]), skin = solid(pick(['#8A5A3C', '#9C6B4A', '#744A32', '#A87452'])), stride = between(0.02, 0.12), lean = between(-0.03, 0.03);
+  if (sari) lathe(K, g, [[h(0.01), 0.25, 0.2], [h(0.45), 0.21, 0.165], [h(0.9), 0.165, 0.125]], 7, [top, top]);
+  else for (const e of [-1, 1]) lathe(K, g, [[h(0), 0.055, 0.07, 0, e * stride + 0.02], [h(0.47), 0.06, 0.066, 0, e * stride * 0.5], [h(0.88), 0.085, 0.09]], 5, [low, low], { s: e * 0.09 });
+  const blouse = sari ? pick(CLOTH) : top, hem = woman ? (sari ? 0.86 : 0.6) : rnd() < 0.3 ? 0.62 : 0.84;
+  lathe(K, g, [[h(hem), hem < 0.7 ? 0.2 : 0.165, 0.13], [h(1.02), 0.145, 0.105], [h(1.24), woman ? 0.165 : 0.18, 0.115, 0, lean], [h(1.4), 0.2, 0.1, 0, lean], [h(1.47), 0.065, 0.06, 0, lean]], 6, [top, blouse, blouse, blouse]);
+  for (const e of [-1, 1]) {
+    const swing = between(-0.07, 0.07) * e;
+    lathe(K, g, [[h(0.76), 0.03, 0.032, 0, 0.07 + swing], [h(1.1), 0.045, 0.048, e * 0.02, 0.03 + swing * 0.5], [h(1.37), 0.055, 0.06, 0, lean]], 4, [sari ? skin : top, sari ? blouse : top], { s: e * 0.215 });
+  }
+  const hair = HAIR, covered = sari && rnd() < 0.4 ? top : hair;
+  lathe(K, g, [[h(1.44), 0.045, 0.05, 0, lean], [h(1.52), 0.07, 0.08, 0, lean], [h(1.61), 0.083, 0.095, 0, lean], [h(1.69), 0.075, 0.087, 0, lean], [h(1.735), 0.012, 0.012, 0, lean]], 5, [skin, skin, woman ? covered : skin, covered]);
+  const patch = (k, r = 0.32) => g(Math.cos(k * Math.PI / 4) * r, y + 0.02, Math.sin(k * Math.PI / 4) * r * 0.85); // a soft-edged shade on the ground
+  for (let k = 0; k < 8; k += 2) K.quad(g(0, y + 0.02, 0), patch(k + 2), patch(k + 1), patch(k), PLAIN, solid('#5A534A'), { normal: [0, 1, 0] });
 }
 function scooter(K, f, paint, rider) {
   underneath(K, f, 0.85, 0.26); wheel(K, f, -0.62, 0, 0.24, 0.05); wheel(K, f, 0.64, 0, 0.24, 0.05);
@@ -436,12 +466,19 @@ function life() {
   for (const [u0, u1, v0, v1, face] of [[116, 240, -13, -12.9, 0], [58, 238, 10.2, 8.8, Math.PI], [-134, -60, -12.8, -12.8, 0], [-134, -58, 9.9, 9.8, Math.PI]]) for (let u = u0; u < u1; u += 0.95) { if ((u > 126 && u < 136 && v0 < 0) || rnd() < 0.5 + 0.35 * Math.sin(u * 0.13)) continue; scooter(small(u, v0), at(u, v0 + (v1 - v0) * (u - u0) / (u1 - u0), face + between(-0.2, 0.2)), pick(PAINT), false); }
   for (const [u, v, t] of [[150, 9.8, 1.55], [158, 9.8, 1.6], [205, -13.6, 1.57], [-95, 10.2, 1.57], [-118, -13.1, 1.6], [8.5, 12 + 60, 0], [-13.4, 92, 0.02], [9, -98, -0.05], [40, 34, 0.8], [-44, 34, 2.3]]) car(small(u, v), at(u, v, t), pick(PAINT));
   for (const [u, v, t] of [[38, -40, 0.4], [40, -44, 0.6], [36, -47, 0.2], [-37, -44, 1], [42, 44, 2], [-24, 40, 2]]) rickshaw(small(u, v), at(u, v, t), false);
-  for (let k = 0; k < 22; k++) { const [a, b] = pick([[1, 1], [1, -1], [-1, 1], [-1, -1]]), u = a * between(36, 48), v = b * between(34, 44) - (b < 0 ? 6 : 0); cart(small(u, v), at(u, v, rnd() * 6.3)); person(small(u, v), at(u, v, 0), 1.2, 0.9); }
+  // People and carts are drawn last in their area, sorted by how busy the street must be for them to be there, so the page shows
+  // fewer of them at night by drawing less of the list.
+  const crowd = [];
+  for (let k = 0; k < 22; k++) { const [a, b] = pick([[1, 1], [1, -1], [-1, 1], [-1, -1]]), u = a * between(36, 48), v = b * between(34, 44) - (b < 0 ? 6 : 0), t = rnd() * 6.3; crowd.push([0.15 + rnd() * 0.85, small(u, v), () => { cart(small(u, v), at(u, v, t)); person(small(u, v), at(u, v, 0), 1.2, 0.9); }]); }
   for (let k = 0; k < 210; k++) {
     const [u, v] = pick([() => [between(56, 240), between(9.5, 14) - 0.01 * 100], () => [between(116, 240), -between(14.5, 19)], () => [between(74, 114), -between(12.5, 16.5)], () => [between(-135, -56), between(9.6, 12.2)], () => [between(-135, -56), -between(13, 16.5)], () => [between(34, 52), between(22, 48)], () => [-between(34, 50), between(16, 44)], () => [between(30, 52), -between(28, 58)], () => [between(7.5, 10), -between(60, 145)], () => [between(11, 15), between(54, 145)]])();
-    person(small(u, v), at(u, v, 0), 0, 0);
+    crowd.push([rnd(), small(u, v), () => person(small(u, v), at(u, v, 0), 0, 0)]);
   }
   for (const [u, v, s] of [[66, 12.4, 10], [128, 11.8, 11], [139, 11.4, 9], [171, 10.8, 10.5], [188, 10.6, 9], [214, 10.2, 11], [232, 9.8, 9.5], [68, -15.8, 8], [121, -15.4, 9.5], [147, -15.2, 11.5], [160, -15, 10], [174, -15.2, 11], [190, -15, 12], [206, -14.8, 10.5], [222, -14.8, 11.5], [238, -14.6, 10], [46, -50, 12], [38, -56, 10], [47, 40, 11], [-46, 37, 12.5], [-38, 42, 10], [-47, -48, 11], [-76, 10.6, 7], [-110, 10.8, 7.5], [-92, -13.6, 7], [10.6, -80, 7.5], [13.6, 84, 8], [13.8, 120, 8], [9.2, -120, 7]]) tree(area(areaOf(v, -u)), v, -u, s);
+  seed = 4242;
+  crowd.sort((a, b) => a[0] - b[0]);
+  for (const [, K] of crowd) K.fixed ??= K.i.length;
+  for (const [need, K, draw] of crowd) { draw(); (K.steps ??= []).push(need, K.i.length); }
 }
 
 function vehicles() {

@@ -3,7 +3,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, Matrix4, Box3, Sphere, Raycaster, Vector2, Frustum, Fog,
   HemisphereLight, DirectionalLight, Mesh, InstancedMesh, Group, Points, BufferGeometry, BufferAttribute, PCFShadowMap, ShaderMaterial, DoubleSide,
 } from './vendor/three-0.187.0.min.js';
-import { sunAt, sunTimes, clock } from './sun.js';
+import { sunAt, sunTimes, clock, hourAt } from './sun.js';
 import { createReadout } from './readout.js';
 import { createNav } from './nav.js';
 
@@ -71,7 +71,7 @@ async function create({ tapped, watch, params }) {
     const warm = new Group();
     warm.add(new Mesh(shape(['position', 'normal', 'tint', 'wall']), materials.building), new Mesh(shape(['position', 'tint']), materials.street),
       new Mesh(shape(['position', 'normal', real ? 'pic' : 'color', 'tint']), materials.monument), new Points(shape(['position']), materials.lamp));
-    if (stretch) for (const k of ['solid', 'holes', 'flat', 'photo', 'front']) warm.add(new Mesh(shape(['position', 'normal', 'pic', 'tint']), stretch.materials[k]));
+    if (stretch) for (const k of ['solid', 'holes', 'small', 'flat', 'photo', 'front']) warm.add(new Mesh(shape(['position', 'normal', 'pic', 'tint']), stretch.materials[k]));
     if (stretch) warm.add(new InstancedMesh(shape(['position', 'normal', 'pic', 'tint']), stretch.materials.auto, 1));
     if (stretch) for (const m of signs.warm) warm.add(new Mesh(shape(['position', 'uv']), m));
     for (const m of warm.children) { m.frustumCulled = false; m.castShadow = m.receiveShadow = !m.isPoints; }
@@ -347,11 +347,18 @@ async function create({ tapped, watch, params }) {
   /* ---------- time and light ---------- */
   let mode = params.get('time') ?? 'now', night = 0, sunUp = false, drawnSun = null;
   const times = { sunrise: (t) => t.rise + 30 * 6e4, midday: (t) => t.noon, sunset: (t) => t.set - 25 * 6e4, night: (t) => t.midnight + 21 * 36e5 };
+  const atHour = /^(\d\d?):(\d\d)$/.exec(mode); // ?time=01:42 shows that time today, for checking the night street
+  if (atHour) times[mode] = (t) => t.midnight + (atHour[1] * 60 + +atHour[2]) * 6e4;
   if (!(mode in times)) mode = 'now';
   function setTime(force) {
     const real = Date.now(), today = sunTimes(real), ms = mode === 'now' ? real : times[mode](today), s = sunAt(ms);
     $('#when').textContent = mode !== 'now' ? `Preview: ${mode}, ${clock(ms)} today`
       : `Jaipur now: ${clock(real)}. ${real < today.rise ? `Sunrise at ${clock(today.rise)}.` : real < today.set ? `Sunset at ${clock(today.set)}.` : 'The sun has set.'}`;
+    if (stretch) { // people, open shops and traffic follow the hour
+      const life = builder.lifeAt(hourAt(ms));
+      shared.uOpen.value = life.open;
+      if (stretch.setLife(life)) { shadowStale = true; invalidate(); }
+    }
     if (!force && drawnSun && Math.abs(s.elevation - drawnSun.elevation) < 0.4 && Math.abs(s.azimuth - drawnSun.azimuth) < 0.6) return;
     if (!force && s.elevation < -13 && drawnSun?.elevation < -13) return; // full night looks the same all night
     drawnSun = s;

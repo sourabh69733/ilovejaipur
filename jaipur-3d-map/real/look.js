@@ -6,7 +6,7 @@ import {
 
 const atlas = new Texture(), mask = new Texture(), noise = new DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1);
 export const shared = {
-  uNight: { value: 0 }, uPixel: { value: 1 }, uAtlas: { value: atlas }, uMask: { value: mask }, uNoise: { value: noise },
+  uNight: { value: 0 }, uOpen: { value: 1 }, uPixel: { value: 1 }, uAtlas: { value: atlas }, uMask: { value: mask }, uNoise: { value: noise },
 };
 
 // The atlas arrives from the worker. Until then nothing that needs it is on screen.
@@ -139,28 +139,33 @@ export function makeGround() {
 }
 
 // The detailed stretch: atlas pictures by corner, with a colour for the parts that take one. holes: railings, leaves, parapet teeth.
-export function stretchMaterial(holes = false) {
+// Shop fronts show shutters when the share of shops open (uOpen) is below what they need. near: people and small things fade
+// out close to the eye, so nobody fills the screen when you walk through them.
+export function stretchMaterial(holes = false, near = false) {
   const material = new MeshLambertMaterial({ side: DoubleSide, alphaTest: holes ? 0.42 : 0 });
   material.alphaToCoverage = false;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 tint;\nattribute vec4 pic;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint = tint;\nvPic = pic;\nvAt = position;\nvSide = 1. - abs(normal.y);');
+      .replace('#include <common>', '#include <common>\nattribute vec4 tint;\nattribute vec4 pic;\nuniform float uOpen;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;\nvarying float vShut;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvTint = tint;\nvPic = pic;\nvAt = position;\nvSide = 1. - abs(normal.y);\nfloat when = floor(tint.a * 255. + .5);\nvShut = when > 128.5 && when < 254.5 && (when - 130.) / 118. > uOpen ? 1. : 0.;${near ? '\nif (vShut > .5) transformed = vec3(0.); // goods put away' : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;\n${PICTURES}`)
+      .replace('#include <common>', `#include <common>\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;\nvarying float vShut;\n${PICTURES}`)
       .replace('#include <color_fragment>', /* glsl */`
-        vec4 art = texture2D(uAtlas, vPic.xy);
+        ${near ? 'vec2 cell = mod(floor(gl_FragCoord.xy), 4.); float order = (mod(cell.x + cell.y * 2., 4.) * 4. + mod(cell.y + cell.x * 2., 4.) + .5) / 16.;\n        if (order > smoothstep(.7, 1.9, length(vViewPosition))) discard;' : ''}
+        vec2 at = vShut > .5 ? (vec2(3., 1.) + fract(vPic.xy * vec2(8., 4.))) / vec2(8., 4.) : vPic.xy; // the shuttered cell
+        vec4 art = texture2D(uAtlas, at);
         ${holes ? 'diffuseColor.a = art.a; art.rgb /= max(art.a, .3);' : ''}
-        vec3 m = texture2D(uMask, vPic.xy).rgb;
+        vec3 m = texture2D(uMask, at).rgb;
         vec4 n = texture2D(uNoise, vec2((vAt.x + vAt.z) * .11, vAt.y * .07));
         vec3 base = mix(art.rgb, vTint.rgb * art.rgb * 1.4, m.g) * vPic.z;
         base *= .84 + .28 * n.g;
         base *= 1. - .16 * n.b * vSide;
-        vec3 glow = art.rgb * m.r * vec3(1., .80, .56) * 2.6 * uNight * vPic.w + base * spill(max(0., vAt.y - 1.)) * uNight * .55;`)
+        vec3 glow = art.rgb * m.r * vec3(1., .80, .56) * 2.6 * uNight * vPic.w * (1. - .85 * vShut) + base * spill(max(0., vAt.y - 1.)) * uNight * .55;`)
       .replace('#include <emissivemap_fragment>', 'diffuseColor.rgb = base;\ntotalEmissiveRadiance += glow;')
       .replace('#include <alphatest_fragment>', holes ? '#include <alphatest_fragment>' : '');
   };
+  if (near) material.customProgramCacheKey = () => 'near';
   return material;
 }
 
