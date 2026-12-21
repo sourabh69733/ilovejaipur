@@ -39,6 +39,13 @@ It straightens the fronts and covers people, plants, signs and sky. Hawa Mahal's
 `street-worker.js`: metres the wall and the bays stand out at each height, read from the point cloud of scene 178109 in MegaScenes.
 That cloud has no scale of its own. The width of 30.8 m comes from the height raster, so treat it as good to about 2 m.
 
+## Jantar Mantar
+
+`jantar-photos.py` cuts the stone, dial, door and disc pictures in `jaipur-3d-map/places/jantar-mantar/` from the eight Commons photos
+listed in `jaipur-3d-map/places/LICENSE.txt`, and prints the mean colours for `MEANS` in `jantar-mantar.js`. Its arguments are the folder
+with the photos, the folder for the pictures, and a PNG of the whole sheet to look at. The shapes are built in the browser by
+`jaipur-3d-map/places/jantar-mantar-worker.js`.
+
 ## Tile format (version 2)
 
 One gzipped little-endian file per 512 m square, named `x_y.bin.gz`. Units are 0.2 m, measured from the tile's

@@ -7,7 +7,7 @@ terrain.bin.gz, jal-mahal/ground.bin.gz
   The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of
   the Copernicus WorldDEM-30.
   https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model
-  Changes made: thinned to a 100 m grid (30 m around Jal Mahal), smoothed, the old city levelled, lakes set to one level,
+  Changes made: thinned to a 100 m grid (20 m around Jal Mahal), smoothed, the old city levelled, lakes set to one level,
   and the ground under the Jal Mahal promenade levelled.
 
 jal-mahal/front-2048.avif, jal-mahal/front-1024.avif, jal-mahal/front-1024.webp
@@ -26,6 +26,35 @@ Shape of Jal Mahal and the promenade
   https://www.openstreetmap.org/copyright
   Heights read from the photos above. Domes, pavilions, trees, the railing, lamps, carts and people are drawn to look
   typical and do not show what is there.
+
+jantar-mantar/stone-2048.avif, jantar-mantar/stone-1024.avif, jantar-mantar/stone-1024.webp
+  Made from eight photos on Wikimedia Commons:
+  "Vrihat Samrat Yantra, Jantar Mantar, Jaipur" by Mustang Joe, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Vrihat_Samrat_Yantra,_Jantar_Mantar,_Jaipur_(54358376655).jpg
+  "Jaipur, India, Capital of Rajasthan" by Ninara, CC BY 2.0, three photos
+  https://commons.wikimedia.org/wiki/File:Jaipur,_India,_Capital_of_Rajasthan_-_49124751662.jpg
+  https://commons.wikimedia.org/wiki/File:Jaipur,_India,_Capital_of_Rajasthan_-_49124072653.jpg
+  https://commons.wikimedia.org/wiki/File:Jaipur,_India,_Capital_of_Rajasthan_-_49124567116.jpg
+  "India (Jaipur) Jantar Mantar, is a collection of architectural astronomical instruments" by Güldem Üstün, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:India_(Jaipur)_Jantar_Mantar,_is_a_collection_of_architectural_astronomical_instruments_(33812292762).jpg
+  "Rama Yantra, Jantar Mantar" by Srilakshmi1991, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:Rama_Yantra,_Jantar_Mantar.jpg
+  "Vrihat Samrat Yantra, Jantar Mantar 3" by Srilakshmi1991, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:Vrihat_Samrat_Yantra,_Jantar_Mantar_3.jpg
+  "Jaipur-Jantar Mantar-26-2018-gje" by Gerd Eichmann, CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:Jaipur-Jantar_Mantar-26-2018-gje.jpg
+  CC BY 2.0: https://creativecommons.org/licenses/by/2.0/  CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+  CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+  Changes made: small pieces of wall, stone, marble, the round dial, the door and a hanging disc cut out, straightened, their
+  light and colours evened out. The pieces repeat over many walls, so they do not show the marks on each one. The top of the
+  round dial, the lower half of the door and of the disc are copied from their other parts.
+
+Shape of Jantar Mantar
+  Outline, paths, lawns and the places of most instruments from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0
+  The Small Sundial, the hanging discs and the western lawns are placed by eye from photos. Sizes are read from photos and are
+  estimates. The sundials' angles are worked out from the latitude, and their shadows give the sun's time to about a minute.
+  The lines in the bowls are simplified. The ground and the bowls' platforms are level, which they are not in Jaipur.
+  Trees, benches, railings, boards and people are drawn to look typical and do not show what is there.
 
 Hours, prices and tips in places.json
   From ilovejaipur.in's own guides, checked on the date in the file.
