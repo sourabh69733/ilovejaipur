@@ -26,9 +26,13 @@ const VIEWS = {
   all: { target: [2650, 0, -4500], distance: 9800, tilt: 36, turn: 0 }, // the ten places, from the south
   jal: { target: [4049, -21, -5393], distance: 165, tilt: 80, turn: 263 }, // from over the water, so the palace fills the view
   palace: { target: [4049, -20, -5393], distance: 118, tilt: 84, turn: 250 },
+  jantar: { target: [1938, 6, -2184], distance: 112, tilt: 71, turn: 292 }, // from the west, over the smaller instruments to the big sundial
 };
 // Places built in 3D, besides Hawa Mahal's street, which comes with the map. They load when chosen or come near.
-const BUILDS = { 'jal-mahal': () => import('./places/jal-mahal.js') };
+const BUILDS = { 'jal-mahal': () => import('./places/jal-mahal.js'), 'jantar-mantar': () => import('./places/jantar-mantar.js') };
+// How near the view comes before a place is built unasked, how far before it leaves memory, the height of its pin, and its
+// arrival view. Jantar Mantar is only 260 m from Hawa Mahal, so it waits until the view is over it.
+const NEAR = { 'jal-mahal': { build: 1500, drop: 2500, span: 2000, pin: 26, arrive: 'jal', tall: 190 }, 'jantar-mantar': { build: 170, drop: 900, phone: 260, span: 700, pin: 33, arrive: 'jantar', tall: 150 } };
 const AROUND = [-1400, -10400, 7400, 900]; // where the view may go once the hills are in: the ten places and some way round
 
 // Steps down when frames are slow: first resolution, then shadows, then small far buildings.
@@ -126,6 +130,8 @@ async function create({ tapped, watch, params }) {
   /* ---------- signs: what to do and where you are ---------- */
   // On-screen help follows what the visitor is doing and goes away once they have done it.
   const guide = (() => {
+    // On a phone the buttons wrap to two or three rows, and the hint sits on top of them
+    new ResizeObserver(([e]) => canvas.parentElement.style.setProperty('--bar', `${e.target.offsetHeight}px`)).observe($('.panel.bottom'));
     const box = $('#hint'), done = new Set();
     let foot = false, high = false, touch = phone, until = 0;
     $('#map').addEventListener('pointerdown', (e) => { if ((e.pointerType !== 'mouse') !== touch) { touch = !touch; say(); } }, true);
@@ -225,12 +231,13 @@ async function create({ tapped, watch, params }) {
   const TEXTS = {
     'hawa-mahal': { walkText: 'Hawa Mahal or a red street', nearText: 'a street here to walk in it', missText: 'the red streets around Hawa Mahal', ground: 'road', button: 'Walk the street', spots: [['Hawa Mahal', 'hawa'], ['Bazaar', 'bazaar'], ['Old city', 'city']] },
     'jal-mahal': { walkText: 'Jal Mahal or the promenade', nearText: 'the promenade to walk on it', missText: 'on the promenade here', ground: 'promenade', button: 'Walk the promenade', spots: [['Jal Mahal', 'palace'], ['Promenade', 'promenade']] },
+    'jantar-mantar': { walkText: 'Jantar Mantar or a red path', nearText: 'the ground here to walk on it', missText: 'inside Jantar Mantar here', ground: 'ground', button: 'Walk the site', spots: [['Big sundial', 'sundial'], ['Zodiac dials', 'zodiac'], ['Star bowls', 'bowls'], ['Ram Yantra', 'rama']] },
   };
   if (real) live.set('hawa-mahal', { id: 'hawa-mahal', name: 'Hawa Mahal', ...TEXTS['hawa-mahal'], at: new Vector3(PLACE.x, 0, PLACE.z), pinAt: new Vector3(PLACE.x, 34, PLACE.z), street, landmark: monumentBox });
-  let chosen = null, life = { crowd: 1, open: 1, traffic: 1 }, lastManage = 0, hawaPhotos = false;
+  let chosen = null, life = { crowd: 1, open: 1, traffic: 1, hour: 12 }, lastManage = 0, hawaPhotos = false;
   const heightAt = (x, z) => (world?.ready ? world.heightAt(x, z) : 0);
   const distanceTo = (x, z) => Math.hypot(x - nav.target.x, z - nav.target.z);
-  const arriveOf = (p) => (p.id === 'hawa-mahal' ? VIEWS.hawa : p.id === 'jal-mahal' ? { ...VIEWS.jal, distance: camera.aspect < 0.7 ? 190 : VIEWS.jal.distance }
+  const arriveOf = (p) => (p.id === 'hawa-mahal' ? VIEWS.hawa : NEAR[p.id] ? { ...VIEWS[NEAR[p.id].arrive], ...(camera.aspect < 0.7 && { distance: NEAR[p.id].tall }) }
     : { target: [p.at[0], heightAt(p.at[0], -p.at[1]), -p.at[1]], distance: 700, tilt: 58, turn: nav.look().turn });
   const count = (p) => { // what a place holds and has downloaded, into the totals
     const m = p.made.memory;
@@ -240,7 +247,7 @@ async function create({ tapped, watch, params }) {
   function build(id) {
     if (live.has(id) || !BUILDS[id] || !world || !ui) return;
     const info = ui.byId.get(id), [x, y] = info.at, level = heightAt(x, -y);
-    const p = { id, name: info.name, ...TEXTS[id], at: new Vector3(x, level, -y), pinAt: new Vector3(x, level + 26, -y), street: null, landmark: null, made: null, counted: 0, seen: 0, asked: performance.now() };
+    const p = { id, name: info.name, ...TEXTS[id], at: new Vector3(x, level, -y), pinAt: new Vector3(x, level + NEAR[id].pin, -y), street: null, landmark: null, made: null, counted: 0, seen: 0, asked: performance.now() };
     live.set(id, p);
     BUILDS[id]().then(({ createPlace }) => {
       if (live.get(id) !== p) return null;
@@ -265,6 +272,7 @@ async function create({ tapped, watch, params }) {
   }
   // The place in view: the nearest built one, within 1.4 km of the point looked at
   function pick() {
+    if (nav.foot && current && live.get(current.id) === current) return; // never while walking in one
     let best = null, near = 1400;
     for (const p of live.values()) { const d = distanceTo(p.at.x, p.at.z); if (p.street && d < near) { near = d; best = p; } }
     if (best === current) return;
@@ -286,16 +294,16 @@ async function create({ tapped, watch, params }) {
   function manage() {
     pick();
     if (ui && world) for (const id of Object.keys(BUILDS)) {
-      const info = ui.byId.get(id), mine = chosen === info, d = distanceTo(info.at[0], -info.at[1]);
-      if (!live.has(id) && (mine || (d < 1500 && nav.span < 2000))) build(id);
-      else if (live.has(id) && !mine && (d > 2500 || nav.span > 3200)) drop(live.get(id));
+      const info = ui.byId.get(id), mine = chosen === info, d = distanceTo(info.at[0], -info.at[1]), near = NEAR[id];
+      if (!live.has(id) && (mine || (d < near.build && nav.span < near.span))) build(id);
+      else if (live.has(id) && !mine && (d > (phone ? near.phone ?? near.drop : near.drop) || nav.span > 3200)) drop(live.get(id));
     }
     for (const p of live.values()) {
       const show = nav.span < 3200 && distanceTo(p.at.x, p.at.z) < 2600 + nav.span;
       if (p.made) p.made.group.visible = p.made.mirror.visible = show;
       else if (stretch && p.id === 'hawa-mahal') stretch.group.visible = show;
     }
-    if (!hawaPhotos && firstView && stretch && distanceTo(PLACE.x, PLACE.z) < 2500) { hawaPhotos = true; stretch.loadPhotos(); }
+    if (!hawaPhotos && firstView && stretch?.ready && distanceTo(PLACE.x, PLACE.z) < 2500) { hawaPhotos = true; stretch.loadPhotos(); }
   }
   const urlFor = (id) => { const u = new URL(location.href); if (id) u.searchParams.set('place', id); else u.searchParams.delete('place'); return u.href; };
   // how: 'list', 'pin', 'step', 'url' (back or forward) or 'first'
@@ -415,7 +423,9 @@ async function create({ tapped, watch, params }) {
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     stretchCost = stretch ? stretch.detail(camera, frustum, LEVELS[level].reach) : 0;
-    const budget = Math.max(BUDGET.view * (nav.foot ? 0.12 : phone ? 0.35 : 0.4), BUDGET.view - stretchCost); // at eye level the street hides most of the city
+    let placeCost = 0;
+    for (const p of live.values()) if (p.made?.built && p.made.group.visible && p.made.distanceTo(camera.position) < 900) placeCost += p.made.triangles();
+    const budget = Math.max(BUDGET.view * (nav.foot ? 0.12 : phone ? 0.35 : 0.4), BUDGET.view - stretchCost - placeCost); // at eye level the street hides most of the city
     let total = 0;
     for (const t of tiles.values()) {
       if (!t.mesh) continue;
@@ -436,7 +446,7 @@ async function create({ tapped, watch, params }) {
   function setCasters() {
     let left = BUDGET.shadow;
     if (stretch?.ready) left = Math.max(left * 0.25, left - stretch.casters(shadowMiddle, shadowHalf));
-    for (const p of live.values()) p.made?.casters(p.made.distanceTo(shadowMiddle) < shadowHalf * 1.42 + 120);
+    for (const p of live.values()) if (p.made) left = Math.max(BUDGET.shadow * 0.25, left - p.made.casters(p.made.distanceTo(shadowMiddle) < shadowHalf * 1.42 + 120));
     const near = [...tiles.values()].filter((t) => t.mesh).sort((a, b) => a.middle.distanceTo(shadowMiddle) - b.middle.distanceTo(shadowMiddle));
     for (const t of near) {
       const inside = t.middle.distanceTo(shadowMiddle) < shadowHalf * 1.42 + ROUND, cost = t.mesh.visible ? t.ends[t.detail] / 3 : 0;
@@ -495,7 +505,7 @@ async function create({ tapped, watch, params }) {
     $('#when').textContent = mode !== 'now' ? `Preview: ${mode}, ${clock(ms)} today`
       : `Jaipur now: ${clock(real)}. ${real < today.rise ? `Sunrise at ${clock(today.rise)}.` : real < today.set ? `Sunset at ${clock(today.set)}.` : 'The sun has set.'}`;
     if (stretch) { // people, open shops and traffic follow the hour
-      life = builder.lifeAt(hourAt(ms));
+      life = { ...builder.lifeAt(hourAt(ms)), hour: hourAt(ms) };
       shared.uOpen.value = life.open;
       if (stretch.setLife(life)) { shadowStale = true; invalidate(); }
       for (const p of live.values()) p.made?.setLife(life);

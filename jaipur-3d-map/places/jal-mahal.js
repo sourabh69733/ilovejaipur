@@ -192,7 +192,11 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
       for (const m of meshes) if (m.visible) t += (m.geometry.drawRange.count === Infinity ? m.geometry.index.count : Math.min(m.geometry.index.count, m.geometry.drawRange.count)) / 3;
       return t;
     },
-    casters(on) { for (const m of meshes) m.castShadow = on && !m.userData.flat && !m.userData.mirror && (m !== crowd || !phone); },
+    casters(on) { // how many triangles now cast a shadow
+      let t = 0;
+      for (const m of meshes) if ((m.castShadow = on && !m.userData.flat && !m.userData.mirror && (m !== crowd || !phone))) t += Math.min(m.geometry.index.count, m.geometry.drawRange.count) / 3;
+      return t;
+    },
     dispose() {
       disposed = true;
       world.setFine(null);

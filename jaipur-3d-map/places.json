@@ -17,7 +17,7 @@
       "source": "/jaipur-monument-timings-tickets/"
     },
     {
-      "id": "jantar-mantar", "name": "Jantar Mantar", "kind": "Observatory", "model": "info",
+      "id": "jantar-mantar", "name": "Jantar Mantar", "kind": "Observatory", "model": "3d",
       "at": [1931, 2229], "lat": 26.92501, "lon": 75.82459,
       "hours": "9 am to 7 pm", "open": [[540, 1140]], "indian": "₹100", "international": "₹600",
       "tip": "Hire a guide here, as the instruments make little sense without one.", "tipSource": "/jaipur-itinerary-3-days/",

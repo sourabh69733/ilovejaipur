@@ -16,6 +16,8 @@ const REAL = {
   roofs: ['#A9A196', '#B8B1A6', '#989087', '#C9C4BA', '#C29B86', '#8F8A84', '#B98E79', '#D6D2CA'].map(linear),
   roads: { wide: linear('#4D4D4D'), mid: linear('#67645F'), small: linear('#7C756B') }, tank: linear('#26272A'),
 };
+// Places with a model of their own: the plain buildings inside these outlines are left out. Map metres.
+const OWN = [[[2025.6, 2240.8], [2015, 2193.8], [2000.4, 2129.2], [1820.6, 2171.5], [1837.5, 2247.6], [1905, 2236], [1912.7, 2263], [1919.2, 2266.2]]];
 const TURN = [0.969, 0.246]; // the old city's street grid against north
 const ROADS = { wide: linear('#C7A090'), mid: linear('#D9B59A'), small: linear('#E2C5A3') };
 
@@ -73,6 +75,15 @@ function build(view, seed, real) {
       const corner = (a, b) => { const e = a * real.cell - 1000, g = b * real.cell - 1000; return [Math.round((e * c + g * s - real.x) / UNIT), Math.round((g * c - e * s - real.y) / UNIT)]; };
       const t = inset * (odd % 3) / real.cell, ring = [corner(i + t, j), corner(i + w, j + t / 2), corner(i + w - t / 2, j + d), corner(i, j + d - t)];
       list.push({ rings: [Int16Array.from(ring.flat())], height: Math.max(13, h + odd - 3), colour: (i * 5 + j * 3 + odd) % 12, n: 4, roof: null });
+    }
+    // A building goes if its middle stands inside a place that has its own model
+    const own = OWN.filter((ring) => ring.some(([x, y]) => x > real.x - 250 && x < real.x + 750 && y > real.y - 250 && y < real.y + 750));
+    if (own.length) for (let k = list.length - 1; k >= 0; k--) {
+      const p = list[k].rings[0], m = p.length / 2;
+      let x = 0, y = 0;
+      for (let i = 0; i < p.length; i += 2) { x += p[i] / m; y += p[i + 1] / m; }
+      x = real.x + x * UNIT; y = real.y + y * UNIT;
+      if (own.some((ring) => ring.reduce((inside, a, i) => { const b = ring[(i + 1) % ring.length]; return (a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) ? !inside : inside; }, false))) list.splice(k, 1);
     }
     const size = (b) => { const p = b.rings[0]; let a = 0; for (let k = 0, l = p.length - 2; k < p.length; l = k, k += 2) a += p[l] * p[k + 1] - p[k] * p[l + 1]; return a * UNIT * UNIT / 2; };
     for (const b of list) b.size = size(b);
