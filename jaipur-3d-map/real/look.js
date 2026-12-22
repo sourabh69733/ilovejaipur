@@ -315,15 +315,16 @@ export function makeSky() {
   return sky;
 }
 
-// Light by the sun's height in degrees. Values between rows are blended.
+// Light by the sun's height in degrees. Values between rows are blended. With a low sun the streets are all in shade, and the
+// light from the sky is turned up, as eyes and cameras do.
 const ROWS = [
   //  up   sky top    horizon    from above  from below  amount  sun colour  sun  night
   [-12, '#070A16', '#2B2830', '#5C6890', '#5A4A40', 1.25, '#FF9A5A', 0.0, 1.0],
   [-5, '#141B38', '#4A4150', '#5C6892', '#54443E', 1.4, '#FF8A4A', 0.0, 0.9],
-  [-0.8, '#35456F', '#C98D6A', '#8E93B0', '#5E4A44', 1.2, '#FF8A4A', 0.0, 0.5],
-  [3, '#4C6690', '#E2B48A', '#B4BACE', '#A08474', 2.2, '#FFA25E', 3.0, 0.0],
-  [12, '#4F7FB4', '#DCCFB8', '#C6D0E0', '#B59A86', 2.5, '#FFD6A6', 4.3, 0.0],
-  [35, '#4A80BC', '#D6DADA', '#CBD8E8', '#BFA896', 2.7, '#FFF0DC', 4.9, 0.0],
+  [-0.8, '#35456F', '#C98D6A', '#A0A4BE', '#75605A', 1.9, '#FF8A4A', 0.0, 0.5],
+  [3, '#4C6690', '#E2B48A', '#CACCDA', '#B89C8A', 3.7, '#FFA25E', 3.0, 0.0],
+  [12, '#4F7FB4', '#DCCFB8', '#D0D7E3', '#C2A892', 3.7, '#FFD6A6', 4.3, 0.0],
+  [35, '#4A80BC', '#D6DADA', '#CBD8E8', '#BFA896', 3.0, '#FFF0DC', 4.9, 0.0],
 ].map((r) => r.map((v) => (typeof v === 'string' ? new Color(v) : v)));
 
 export function lightAt(elevation) {
