@@ -63,8 +63,8 @@ function groundMesh(g, material, edge) {
   return mesh;
 }
 
-// Where a place digs into the ground: up to two boxes [west, north, east, south] in x and z
-const NONE = new Array(8).fill(1e9), pits = { value: NONE };
+// Where a place digs into the ground: up to six boxes [west, north, east, south] in x and z
+const NONE = new Array(24).fill(1e9), pits = { value: NONE };
 
 // Dry ground: sandy on the plain, scrub and rock on the hills. hole: where a finer ground is drawn instead.
 function groundMaterial(shared, hole) {
@@ -76,8 +76,8 @@ function groundMaterial(shared, hole) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOver = kind.y / 20. - 3.;\nvTown = kind.x;\nvAt = (modelMatrix * vec4(position, 1.)).xyz;\nvSteep = 1. - normal.y;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D uNoise; uniform vec4 uHole; uniform vec4 uPits[2]; varying float vOver; varying float vTown; varying vec3 vAt; varying float vSteep;`)
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int k = 0; k < 2; k++) if (vAt.x > uPits[k].x && vAt.x < uPits[k].z && vAt.z > uPits[k].y && vAt.z < uPits[k].w) discard;\nfloat over = vOver + (texture2D(uNoise, vAt.xz * .031).g - .5) * .9 + (texture2D(uNoise, vAt.xz * .17).r - .5) * .35;   // an uneven shore\nif (vOver < -.02 || over < -.12 || (vAt.x > uHole.x && vAt.x < uHole.z && vAt.z > uHole.y && vAt.z < uHole.w)) discard;') // under a lake no ground is drawn, so a palace's reflection shows
+        uniform sampler2D uNoise; uniform vec4 uHole; uniform vec4 uPits[6]; varying float vOver; varying float vTown; varying vec3 vAt; varying float vSteep;`)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int k = 0; k < 6; k++) if (vAt.x > uPits[k].x && vAt.x < uPits[k].z && vAt.z > uPits[k].y && vAt.z < uPits[k].w) discard;\nfloat over = vOver + (texture2D(uNoise, vAt.xz * .031).g - .5) * .9 + (texture2D(uNoise, vAt.xz * .17).r - .5) * .35;   // an uneven shore\nif (vOver < -.02 || over < -.12 || (vAt.x > uHole.x && vAt.x < uHole.z && vAt.z > uHole.y && vAt.z < uHole.w)) discard;') // under a lake no ground is drawn, so a palace's reflection shows
       .replace('#include <color_fragment>', /* glsl */`
         vec4 a = texture2D(uNoise, vAt.xz * .023), b = texture2D(uNoise, vAt.xz * .0021);
         vec3 sand = diffuse * (.70 + .30 * a.r + .55 * (b.g - .3));
@@ -174,7 +174,7 @@ export function createWorld({ scene, shared, sky }) {
       hole.value = [g.x0 + e, -(g.y0 + (g.ny - 1) * g.step) + e, g.x0 + (g.nx - 1) * g.step - e, -g.y0 - e];
       return fineMesh.userData.bytes;
     },
-    setPits(boxes) { pits.value = boxes ? [...boxes.flat(), ...NONE].slice(0, 8) : NONE; },
+    setPits(boxes) { pits.value = boxes ? [...boxes.flat(), ...NONE].slice(0, 24) : NONE; },
     // Ground or water height at a point, in metres
     heightAt(x, z) {
       const land = (fine && heightIn(fine, x, z)) ?? (coarse && heightIn(coarse, x, z)) ?? 0;
