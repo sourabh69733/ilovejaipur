@@ -22,7 +22,7 @@
 
   <div id="map" hidden>
     <canvas id="view" tabindex="0" role="application" aria-label="3D map of Jaipur" aria-describedby="keys"></canvas>
-    <p id="keys" class="sr">From above, arrow keys move, plus and minus zoom, Shift with arrow keys turns and tilts, and Enter goes down to the street. On foot, W and S or the up and down arrows walk, A and D step sideways, left and right arrows turn, Shift runs, V changes the point of view, and minus moves the camera back until you leave the ground. Escape leaves the map view.</p>
+    <p id="keys" class="sr">From above, arrow keys move, plus and minus zoom, Shift with arrow keys turns and tilts, and Enter goes down to the street. On foot, W and S or the up and down arrows walk, A and D step sideways, left and right arrows turn, Shift runs, V changes the point of view, and minus moves the camera back until you leave the ground. A mouse click on the view captures the mouse for looking around and Escape frees it. Otherwise Escape leaves the map view.</p>
     <button type="button" id="pin" hidden><b>Hawa Mahal</b> Walk here</button>
     <div id="pins" hidden></div>
 
@@ -64,8 +64,8 @@
         <p id="life" hidden><button type="button" id="traffic" aria-pressed="true">Moving traffic and people</button></p>
         <p><button type="button" id="bench">Run test (1 min)</button> <button type="button" id="copy">Copy</button></p>
         <dl>
-          <dt>From above</dt><dd>Drag to move. Scroll or pinch to zoom. Right-drag, or twist two fingers, to turn. Click a street near Hawa Mahal, the ground inside Jantar Mantar, or the promenade at Jal Mahal, to walk there. Places shows all ten.</dd>
-          <dt>On foot</dt><dd>Click or tap the ground to walk there, or push the round pad on a touch screen, to its edge to run. Drag to look around. Scroll or pinch to move the camera: all the way in is your own eyes, all the way out goes back up. My character changes your clothes, point of view and field of view.</dd>
+          <dt>From above</dt><dd>Drag to move. Scroll or pinch to zoom. Right-drag, or twist two fingers, to turn. Click a street near Hawa Mahal, the ground inside Jantar Mantar, or the promenade at Jal Mahal, to go down there. Places shows all ten.</dd>
+          <dt>On foot</dt><dd>W A S D walk and Shift runs. Click the view to look around with the mouse, and press Esc to free it, or drag instead. On a touch screen push the round pad to walk, to its edge to run, and drag anywhere else to look. Scroll or pinch to move the camera: all the way in is your own eyes, all the way out goes back up. My character changes your clothes, point of view and field of view.</dd>
           <dt>Keys</dt><dd>From above: arrows or WASD move, + and − zoom, Shift and arrows turn, Enter goes down to the street. On foot: WASD walk, Shift runs, left and right arrows turn, Page Up and Page Down look up and down, V changes the point of view.</dd>
         </dl>
         <pre id="readout"></pre>

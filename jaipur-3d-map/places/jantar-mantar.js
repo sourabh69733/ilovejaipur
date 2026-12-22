@@ -1,5 +1,6 @@
 // Jantar Mantar on the main thread: its stone, the lawns and paths, and the walk through the whole site.
 import { Group, Mesh, MeshLambertMaterial, BufferGeometry, BufferAttribute, DataTexture, Texture, Box3, Vector3, DoubleSide, SRGBColorSpace, LinearMipmapLinearFilter } from '../vendor/three-0.187.0.min.js';
+import { createGround, measured } from '../walk.js';
 
 const MIDDLE = [1920, 2195]; // map metres, as in the worker
 const RAD = Math.PI / 180, OPEN = [9, 19]; // visitors are there only between these hours
@@ -141,7 +142,7 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
 
   const ready = (async () => {
     const t0 = performance.now(), pictures = photo();
-    const { parts, map, stands, site, pits, people: list, walls } = await new Promise((done, fail) => {
+    const { parts, map, stands, site, pits, people: list } = await new Promise((done, fail) => {
       const worker = new Worker(new URL('./jantar-mantar-worker.js', import.meta.url));
       worker.onmessage = ({ data }) => { worker.terminate(); if (data.error) fail(new Error(data.error)); else done(data); };
       worker.onerror = (e) => { worker.terminate(); fail(new Error(e.message)); };
@@ -153,7 +154,8 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
     add(parts.solid, materials.solid, true);
     add(parts.holes, materials.holes, true);
     world.setPits(pits.map(([x0, n0, x1, n1]) => [MIDDLE[0] + x0, -MIDDLE[1] - n1, MIDDLE[0] + x1, -MIDDLE[1] - n0]));
-    walk = grounds(map, stands, site, walls);
+    walk = grounds(createGround(map, (x, z) => [x - MIDDLE[0], z + MIDDLE[1]], (x, z) => [x + MIDDLE[0], z - MIDDLE[1]]), stands, site);
+    memory.bytes += walk.walk.bytes;
     people = { list: list.map(([need, x, n, turn]) => [need, MIDDLE[0] + x, -MIDDLE[1] - n, turn]), y: walk.ground, roam: 0.6, hours: OPEN };
     group.updateMatrixWorld(true);
     timing = performance.now() - t0;
@@ -162,58 +164,19 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
   })();
 
   /* ---------- walking the site ---------- */
-  // u: metres east of the middle, v: metres north. The worker's grid says which half-metre squares are free, and for each
-  // other square which free one is nearest.
-  function grounds({ x0, n0, w, h, cell, from }, stands, site, walls) {
-    const at = (u, v) => [Math.min(w - 1, Math.max(0, Math.floor((u - x0) / cell))), Math.min(h - 1, Math.max(0, Math.floor((v - n0) / cell)))];
-    const free = (i, j) => i >= 0 && j >= 0 && i < w && j < h && from[j * w + i] === j * w + i;
-    const mid = (k) => [x0 + (k % w + 0.5) * cell, n0 + (Math.floor(k / w) + 0.5) * cell];
-    const cellOf = (u, v) => { const [i, j] = at(u, v); return from[j * w + i]; };
-    const nearest = (u, v) => {
-      const k = cellOf(u, v), [a, b] = mid(k), e = cell / 2 - 0.01, s = Math.min(a + e, Math.max(a - e, u)), t = Math.min(b + e, Math.max(b - e, v));
-      return { u: s, v: t, off: Math.hypot(s - u, t - v), part: 'main' };
-    };
-    const clear = (a, b) => { // a straight line over free squares only
-      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (cell * 0.4));
-      for (let k = 1; k < n; k++) if (!free(...at(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n))) return false;
-      return true;
-    };
-    function route(a, b) { // shortest way over the grid (A*), then straightened
-      const start = cellOf(...a), goal = cellOf(...b), gi = goal % w, gj = Math.floor(goal / w), cost = new Map([[start, 0]]), came = new Map(), heap = [[0, start]];
-      const left = (k) => { const x = Math.abs(k % w - gi), y = Math.abs(Math.floor(k / w) - gj); return Math.max(x, y) + 0.414 * Math.min(x, y); };
-      const push = (e) => { let i = heap.push(e) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= e[0]) break; heap[i] = heap[p]; i = p; } heap[i] = e; };
-      const pop = () => { const top = heap[0], e = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= e[0]) break; heap[i] = heap[c]; i = c; } heap[i] = e; } return top; };
-      const done = new Set();
-      while (heap.length) {
-        const [, k] = pop();
-        if (k === goal) break;
-        if (done.has(k)) continue;
-        done.add(k);
-        const i = k % w, j = Math.floor(k / w);
-        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-          if ((!di && !dj) || !free(i + di, j + dj) || (di && dj && (!free(i + di, j) || !free(i, j + dj)))) continue;
-          const q = (j + dj) * w + i + di, c = cost.get(k) + (di && dj ? 1.414 : 1);
-          if (c < (cost.get(q) ?? 1e9)) { cost.set(q, c); came.set(q, k); push([c + left(q), q]); }
-        }
-      }
-      const cells = [b];
-      for (let k = came.get(goal); k !== undefined && k !== start; k = came.get(k)) cells.push(mid(k));
-      cells.push(a);
-      cells.reverse();
-      const line = [cells[0]];
-      for (let i = 0; i < cells.length - 1;) { let j = cells.length - 1; while (j > i + 1 && !clear(cells[i], cells[j])) j -= Math.max(1, Math.floor((j - i) / 12)); line.push(cells[j]); i = j; }
-      return line;
-    }
+  // u: metres east of the middle, v: metres north
+  function grounds(under, stands, site) {
+    const local = (x, z) => [x - MIDDLE[0], -z - MIDDLE[1]], world = (u, v) => [MIDDLE[0] + u, -MIDDLE[1] - v];
     const spots = Object.fromEntries(Object.entries(stands).map(([k, { p, to, tilt }]) => [k, { u: p[0], v: p[1], turn: Math.atan2(-to[0], to[1]) / RAD, tilt }]));
     const box = [Math.min(...site.map((p) => p[0])), Math.min(...site.map((p) => p[1])), Math.max(...site.map((p) => p[0])), Math.max(...site.map((p) => p[1]))];
     const paths = [[1841, 2208.4, 1917, 2211.6], [1920, 2206, 1986, 2208], [1919, 2192.2, 1984, 2195.4], [1959.6, 2210, 1962.6, 2233], [1885, 2157, 1919, 2182], [1914, 2184, 1919, 2207], [1946, 2140, 1984, 2146], [1911, 2243, 1957, 2248], [1836, 2182, 1880, 2186]];
     return {
-      eye: 1.74, ground: 0.04, HOME: spots.sundial, STANDS: spots, nearest,
-      local: (x, z) => [x - MIDDLE[0], -z - MIDDLE[1]],
-      world: (u, v) => [MIDDLE[0] + u, -MIDDLE[1] - v],
+      eye: 1.74, ground: 0.04, HOME: spots.sundial, STANDS: spots, local, world, walk: under,
+      nearest(u, v) { const n = under.nearest(...world(u, v)), [a, b] = local(n.x, n.z); return { u: a, v: b, off: n.off }; },
+      floor: under.height,
       AREAS: paths.map(([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]].map(([x, y]) => [x - MIDDLE[0], y - MIDDLE[1]])),
       LANDMARK: new Box3(new Vector3(1940, 0, -2193), new Vector3(1983, 24, -2148)),
-      wall(x, y, z) { const [i, j] = at(x - MIDDLE[0], -z - MIDDLE[1]); return y < 3 && !!(walls[j * w + i] & (y < 1.55 ? 1 : 2)); }, // for the camera behind you
+      wall: under.solid, // for the camera behind you
       off(x, z) { // how far from open ground, so the view keeps above the walls. Over the big sundial it counts as far.
         const u = x - MIDDLE[0], v = -z - MIDDLE[1], out = Math.hypot(Math.max(0, box[0] - u, u - box[2]), Math.max(0, box[1] - v, v - box[3]));
         return out || (u > 19 && u < 64 && v > -48 && v < 0 ? 12 : 0);
@@ -223,17 +186,12 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
         for (let k = 0; k < 8; k++) {
           const t = turn + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 45, d = [-Math.sin(t * RAD), Math.cos(t * RAD)];
           let r = 0;
-          while (r < 12 && free(...at(u + d[0] * r, v + d[1] * r))) r += cell;
+          while (r < 12 && under.room(...world(u + d[0] * r, v + d[1] * r)) > 0.25) r += 0.3;
           if (r > most + 2) { most = r; best = t; }
         }
         return best;
       },
-      path(a, b) {
-        const line = route(a, b), points = [];
-        for (const p of line) { const l = points.at(-1); points.push([p[0], p[1], l ? l[2] + Math.hypot(p[0] - l[0], p[1] - l[1]) : 0]); }
-        if (points.length === 1) points.push([...points[0]]);
-        return points;
-      },
+      path(a, b) { const line = under.route(world(...a), world(...b)); return line ? measured(line.map((p) => local(...p))) : null; },
     };
   }
 

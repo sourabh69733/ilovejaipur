@@ -1,11 +1,13 @@
 // Builds the detailed stretch: Hawa Mahal, its road, Badi Chaupar and the start of the bazaars. Runs in a worker.
 // Wall lines and floors are measured (street.json). Hawa Mahal's front and many bazaar walls carry real photos (photos/LICENSE.txt). Shops, colours, trees, vehicles and people are invented to look typical.
 // Axes: x to the right of Hawa Mahal road, y up, z down the road. One unit is a metre, from the middle of Badi Chaupar.
-/* global CELLS, paintAtlas, paintNoise, seed, rnd, between, pick, linear, solid, WALLS, STONE, PALE, CONCRETE, IRON, GOLD, BLACK, CLOTH, PAINT, Kit, frame, PLAIN, box, post, lathe, dome, bangla, tree */
-importScripts('paint.js', 'kit.js');
+/* global CELLS, paintAtlas, paintNoise, seed, rnd, between, pick, linear, solid, WALLS, STONE, PALE, CONCRETE, IRON, GOLD, BLACK, CLOTH, PAINT, Kit, frame, PLAIN, box, post, lathe, dome, bangla, tree, slim, barricades, walkmap */
+importScripts('paint.js', 'kit.js', 'walkmap.js');
 
 const areas = {};
-const area = (name) => (areas[name] ??= { solid: new Kit(), holes: new Kit(), small: new Kit(), rough: new Kit(), roughHoles: new Kit(), photo: new Kit() });
+const area = (name) => (areas[name] ??= { solid: new Kit(), holes: new Kit(), small: new Kit(), bars: new Kit(), rough: new Kit(), roughHoles: new Kit(), photo: new Kit() });
+const things = []; // carts and goods that come and go: [x0, z0, x1, z1, half their width, how busy it must be, 'crowd' or 'open']
+let walked = [];
 const areaOf = (x, z) => (Math.abs(x) < 64 && Math.abs(z) < 62 ? 'middle' : z < -60 ? 'north' : z > 60 ? 'south' : x < 0 ? 'west' : 'east');
 
 /* ---------- bazaar buildings ---------- */
@@ -63,7 +65,7 @@ function building([u0, v0, u1, v1, floors, kind, luck]) {
       K.quad(f(k * w, 3.3, 0.06), f((k + 1) * w, 3.3, 0.06), f((k + 1) * w, 4.15, 0.06), f(k * w, 4.15, 0.06), cell, tint, { area: a, lit: rnd() < 0.6 ? 1 : 0.15 });
       box(K, f, k * w - 0.24, k * w + 0.24, 0.35, 3.35, -0.45, 0.02, tint, { cell: CELLS.plaster, faces: 'flr', low: 0.65, high: 0.85 });
       A.small.when = shut(k);
-      if (rnd() < 0.2) box(A.small, f, (k + 0.3) * w, (k + 0.7) * w, 0.35, 1.2, -0.9, 0.3, pick(CLOTH), { faces: 'flrt' });
+      if (rnd() < 0.2) { box(A.small, f, (k + 0.3) * w, (k + 0.7) * w, 0.35, 1.2, -0.9, 0.3, pick(CLOTH), { faces: 'flrt' }); const [ax, , az] = f((k + 0.5) * w - 0.16, 0, -0.3), [bx, , bz] = f((k + 0.5) * w + 0.16, 0, -0.3); things.push([ax, az, bx, bz, 0.66, (A.small.when - 130) / 118, 'open']); }
       A.small.when = 255;
     }
     box(K, f, L - 0.24, L + 0.24, 0.35, 3.35, -0.45, 0.02, tint, { cell: CELLS.plaster, faces: 'flr', low: 0.65, high: 0.85 });
@@ -302,6 +304,8 @@ function carriageway(a, b, half) {
 function roads(A) {
   ground([[-56, -62], [56, -62], [56, 53], [-56, 53]], ROUGH, 4); ground([[50, -23.5], [245, -21.4], [245, 11.8], [50, 17]], SLAB, 3); ground([[-140, -17], [-50, -18], [-50, 13.5], [-140, 15.6]], SLAB, 3);
   ground([[-18, -55], [12, -55], [7, -150], [-21, -150]], SLAB, 3); ground([[-15.2, 44], [17.2, 44], [20.2, 150], [-14.2, 150]], SLAB, 3);
+  for (const [u, v, du, dv] of [[130.9, -26, 2.2, 5], [163.5, 17.5, 1.7, 5]]) ground([[u - du, v - dv], [u + du, v - dv], [u + du, v + dv], [u - du, v + dv]], SLAB, 3); // the lanes between the houses
+  for (const [u, v] of [[-22, -106], [-18, 81.5]]) ground([[u - 5, v - 2.2], [u + 5, v - 2.2], [u + 5, v + 2.2], [u - 5, v + 2.2]], SLAB, 3);
   const disc = (r, tone, kind, n = 32) => { const c = Array.from({ length: n }, (_, k) => [Math.cos(k / n * 6.2832) * r, Math.sin(k / n * 6.2832) * r]); for (let k = 0; k < n; k++) { const a = c[k], b = c[(k + 1) % n]; ground([[0, 0], a, b], tone, kind, kind === 1 ? [[0, 20], [0, 20], [0, 20]] : undefined); } };
   const lanes = [[[27, -6.6], [245, -6.9]], [[27, 4], [245, 2.6]], [[-27, -6.4], [-140, -6.6]], [[-27, 3.7], [-140, 3.6]], [[2.6, -27], [-1.9, -150]], [[-6.8, -27], [-11, -150]], [[5.2, 27], [6.2, 150]], [[-5.4, 27], [-5, 150]]].map(([a, b]) => carriageway(a, b, Math.abs(b[0]) > 100 ? 4.35 : 3.9));
   disc(34, ASPHALT, 1);
@@ -324,13 +328,16 @@ function roads(A) {
     for (let s = 0; s < L - 3; s += 3.5) { box(T.solid, g, s, s + 0.34, 0.28, 1.4, -0.17, 0.17, solid('#BE7A60'), { faces: 'flrbt' }); T.holes.quad(g(s + 0.34, 0.3, 0), g(s + 3.5, 0.3, 0), g(s + 3.5, 1.3, 0), g(s + 0.34, 1.3, 0), CELLS.rails, STONE, { area: [0, 0.02, 1, 0.48] }); }
     for (let s = 13; s < L; s += 26) lampPost(T, g, s);
   };
-  divider([38, -1.3], [244, -2]); divider([-38, -1.3], [-139, -1.5]); divider([-2.2, -39], [-6.4, -149]); divider([0, 39], [0.6, 149]);
+  for (const [a, b] of [[[38, -1.3], [230, -2]], [[-38, -1.3], [-128, -1.5]], [[-2.2, -39], [-6, -138]], [[0, 39], [0.55, 138]]]) { // with a gap to cross by every 48 m
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (s) => [a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L];
+    for (let s = 0; s < L; s += 48) { const last = L - s < 60; divider(at(s), at(last ? L : s + 43.5)); if (last) break; }
+  }
   // Kerbs along the footpaths
   for (const [a, b] of [[[32, -11.1], [245, -11.4]], [[32, 8.5], [245, 7.1]], [[-32, -10.9], [-140, -11.1]], [[-32, 8.2], [-140, 8.1]], [[6.6, -33], [2.1, -150]], [[-10.8, -33], [-15, -150]], [[9.2, 33], [10.2, 150]], [[-9.4, 33], [-9, 150]]]) { const L = Math.hypot(b[1] - a[1], b[0] - a[0]), g = frame(a[1], -a[0], (b[1] - a[1]) / L, -(b[0] - a[0]) / L), [cx, , cz] = g(L / 2, 0, 0); box(area(areaOf(cx, cz)).solid, g, 0, L, 0, 0.17, -0.14, 0.14, CONCRETE, { faces: 'fbt', low: 0.7 }); }
 }
 const lamps = [];
 function lampPost(A, g, s) {
-  post(A.solid, g, s, 0, 0.28, 8.2, 0.11, 0.06, 6, IRON, { cap: false });
+  slim(A.solid, () => post(A.solid, g, s, 0, 0.28, 8.2, 0.11, 0.06, 6, IRON, { cap: false }));
   for (const e of [-1, 1]) { A.solid.quad(g(s - 0.05, 8.1, 0), g(s + 0.05, 8.1, 0), g(s + 0.05, 8.7, e * 1.9), g(s - 0.05, 8.7, e * 1.9), PLAIN, IRON); box(A.solid, g, s - 0.14, s + 0.14, 8.62, 8.74, Math.min(e * 1.7, e * 2.4), Math.max(e * 1.7, e * 2.4), PALE, { faces: 'flrbtu' }); lamps.push(...g(s, 8.5, e * 2.05)); }
 }
 
@@ -344,17 +351,25 @@ function life() {
   // Carts are drawn last in their area, sorted by how busy the street must be for them to be there, so the page shows fewer of
   // them at night by drawing less of the list. People are only placed here: the main thread draws them.
   const crowd = [], people = [];
-  for (let k = 0; k < 22; k++) { const [a, b] = pick([[1, 1], [1, -1], [-1, 1], [-1, -1]]), u = a * between(36, 48), v = b * between(34, 44) - (b < 0 ? 6 : 0), t = rnd() * 6.3; crowd.push([0.15 + rnd() * 0.85, small(u, v), () => { cart(small(u, v), at(u, v, t)); }]); const [x, , z] = at(u, v, 0)(1.2, 0, 0.9); people.push([crowd.at(-1)[0], x, z]); }
+  for (let k = 0; k < 22; k++) { const [a, b] = pick([[1, 1], [1, -1], [-1, 1], [-1, -1]]), u = a * between(36, 48), v = b * between(34, 44) - (b < 0 ? 6 : 0), t = rnd() * 6.3; crowd.push([0.15 + rnd() * 0.85, small(u, v), () => { cart(small(u, v), at(u, v, t)); }]); { const c = at(u, v, t), [ax, , az] = c(-0.55, 0, 0), [bx, , bz] = c(0.55, 0, 0); things.push([ax, az, bx, bz, 0.6, crowd.at(-1)[0], 'crowd']); } const [x, , z] = at(u, v, 0)(1.2, 0, 0.9); people.push([crowd.at(-1)[0], x, z]); }
   for (let k = 0; k < 210; k++) {
     const [u, v] = pick([() => [between(56, 240), between(9.5, 14) - 0.01 * 100], () => [between(116, 240), -between(14.5, 19)], () => [between(74, 114), -between(12.5, 16.5)], () => [between(-135, -56), between(9.6, 12.2)], () => [between(-135, -56), -between(13, 16.5)], () => [between(34, 52), between(22, 48)], () => [-between(34, 50), between(16, 44)], () => [between(30, 52), -between(28, 58)], () => [between(7.5, 10), -between(60, 145)], () => [between(11, 15), between(54, 145)]])();
     people.push([rnd(), v, -u]);
   }
   for (const [u, v, s] of [[66, 12.4, 10], [128, 11.8, 11], [139, 11.4, 9], [171, 10.8, 10.5], [188, 10.6, 9], [214, 10.2, 11], [232, 9.8, 9.5], [68, -15.8, 8], [121, -15.4, 9.5], [147, -15.2, 11.5], [160, -15, 10], [174, -15.2, 11], [190, -15, 12], [206, -14.8, 10.5], [222, -14.8, 11.5], [238, -14.6, 10], [46, -50, 12], [38, -56, 10], [47, 40, 11], [-46, 37, 12.5], [-38, 42, 10], [-47, -48, 11], [-76, 10.6, 7], [-110, 10.8, 7.5], [-92, -13.6, 7], [10.6, -80, 7.5], [13.6, 84, 8], [13.8, 120, 8], [9.2, -120, 7]]) tree(area(areaOf(v, -u)), v, -u, s);
   seed = 4242;
+  // What is always there, for the walking map. Goods and carts come and go, so they are in the list of things instead.
+  walked = Object.values(areas).flatMap(({ solid, holes, small, photo }) => [solid, holes, photo, { p: [...small.p], i: small.i.filter((_, k) => small.c[small.i[k - k % 3] * 4 + 3] === 255), thin: [[0, 1e9]] }]);
   crowd.sort((a, b) => a[0] - b[0]);
   for (const [, K] of crowd) K.fixed ??= K.i.length;
   for (const [need, K, draw] of crowd) { draw(); (K.steps ??= []).push(need, K.i.length); }
   return people;
+}
+
+// The edge of the place, a little behind the shop fronts, as [u, v]. Barricades stand wherever a road or lane runs out over it.
+const EDGE = [[241, -25.5], [59, -27.2], [59, -65], [14.6, -65], [10.8, -146], [-24, -146], [-21, -60], [-59, -60], [-59, -21.5], [-138, -20.5], [-138, 19], [-56, 17], [-56, 50], [-18.5, 50], [-18, 146], [24, 146], [20.7, 56], [56, 56], [56, 20.5], [241, 15.5]];
+function walkable(palace) {
+  return walkmap({ kits: [...walked, palace.solid, palace.holes, palace.photo], floors: [paved], outline: EDGE.map(([u, v]) => [v, -u]), home: [6, -95], barrier: (a, b) => barricades(area(areaOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)).bars, a, b) });
 }
 
 function vehicles() {
@@ -372,10 +387,11 @@ onmessage = async ({ data: { url } }) => {
     for (const [u0, v0, u1, v1] of [...units, [hawa[0] * 10, -225, hawa[1] * 10, -225]]) { const a = [u0 / 10, v0 / 10], b = [u1 / 10, v1 / 10], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L], q = (p, d) => [p[0] + n[0] * d, p[1] + n[1] * d]; ground([a, b, q(b, 3), q(a, 3)], SLAB, 3, undefined, [0.45, 0.45, 1, 1]); }
     const palace = hawaMahal(...hawa);
     const people = life();
+    const t2 = performance.now(), map = walkable(palace), t3 = performance.now();
     const parts = Object.entries(areas).flatMap(([name, kits]) => Object.entries(kits).filter(([, k]) => k.i.length).map(([layer, k]) => ({ name, layer, ...k.out() })));
     for (const [layer, k] of Object.entries(palace)) parts.push({ name: 'hawa', layer, ...k.out() });
     const flat = { position: new Float32Array(paved.p), pic: new Float32Array(paved.t), tint: new Uint8Array(paved.c), index: new Uint16Array(paved.i) }, moving = vehicles(), bulbs = new Float32Array(lamps);
     const buffers = [...parts, flat, ...moving.map((m) => m[1])].flatMap((p) => Object.values(p).filter(ArrayBuffer.isView).map((a) => a.buffer));
-    postMessage({ pictures, noise, parts, flat, moving, bulbs, people, ms: [t1 - t0, performance.now() - t1] }, [...pictures, noise.buffer, bulbs.buffer, ...buffers]);
+    postMessage({ pictures, noise, parts, flat, moving, bulbs, people, map, things, ms: [t1 - t0, performance.now() - t1, t3 - t2] }, [map.dist.buffer, map.floor.buffer, map.solid.buffer, ...pictures, noise.buffer, bulbs.buffer, ...buffers]);
   } catch (error) { postMessage({ error: String(error.stack ?? error) }); }
 };

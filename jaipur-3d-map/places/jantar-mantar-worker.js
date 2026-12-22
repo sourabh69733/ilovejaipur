@@ -5,7 +5,7 @@
 // The angles are not: every sundial's edge points along the axis its instrument is made for, worked out from the latitude,
 // so the shadows fall where they should.
 /* global CELLS, seed, rnd, between, solid, linear, PALE, IRON, BLACK, GOLD, Kit, frame, PLAIN, box, post, lathe, person, tree */
-importScripts('../real/paint.js', '../real/kit.js');
+importScripts('../real/paint.js', '../real/kit.js', '../real/walkmap.js');
 
 const MIDDLE = [1920, 2195], RAD = Math.PI / 180, LAT = 26.925 * RAD;
 const at = (mx, my) => [mx - MIDDLE[0], my - MIDDLE[1]]; // map metres to [x, n]
@@ -235,7 +235,6 @@ function greatSundial() {
     fence([[x + e * (B + 0.75), south + S1 + 0.8], [x + e * (B + 0.75), south + S2 - 0.2]]);
   }
   face(RED, f(0.2, WELL, -2.9), f(0.2, WELL, 2.9), f(0.2, 0.04, 2.9), f(0.2, 0.04, -2.9), { to: f(1, 0, 0) });
-  footprint(f, -0.2, S1 + 0.4, -A - 0.4, A + 0.4); footprint(f, S0 - 0.4, SW - 4, -WIDE - 0.4, WIDE + 0.4); footprint(f, S1, S2 + 0.4, -B - 0.4, B + 0.4);
   // Railing round the door
   fence([[x - 3.2, south + 1.8], [x - 3.2, south - 0.1], [x + 3.2, south - 0.1], [x + 3.2, south + 1.8]]);
 }
@@ -442,7 +441,7 @@ function rama(mx, my, turn) {
 function ramaStair(mx, my, az) { // the arched stair that stands beside a ring
   const [x, n] = at(mx, my), f = towards(x, n, az), steps = 9, L = 3.7;
   wall(ORANGE, f, 0, L, 0, (s) => 5.2 - Math.floor(Math.min(steps - 1, s / L * steps + 1e-6)) * 0.55, -0.45, 0.45, [{ s: 1.15, y: 0, w: 1.5, h: 2.95 }], { breaks: Array.from({ length: steps * 2 }, (_, k) => (Math.floor(k / 2) + 1) * L / steps - (k % 2 ? 0 : 0.002)).filter((s) => s < L) });
-  footprint(f, 0, L, -0.45, 0.45);
+  footprint(f, 0, 0.4, -0.45, 0.45); footprint(f, 1.9, L, -0.45, 0.45); // one can walk through its arch
 }
 
 /* ---------- the other instruments ---------- */
@@ -609,8 +608,7 @@ function ground() {
   area([[1884.5, 2156.8], [1927.5, 2147.2], [1927.6, 2182.6], [1884.8, 2182.2]].map((p) => at(...p)), 0.1, CEMENT); // the zodiac terrace, grey stone
   for (const [k, r] of LAWNS.entries()) {
     area(r, 0.12, GRASS);
-    blocks.push({ ring: r });
-    r.forEach((a, i) => { const b = r[(i + 1) % r.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = towards(a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1])); block(PALEBLOCK, f, 0, l, 0, 0.17, -0.09, 0.09, { faces: 'fblrt', tint: [0.66, 0.62, 0.58] }); void k; });
+    r.forEach((a, i) => { const b = r[(i + 1) % r.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = towards(a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1])); block(PALEBLOCK, f, 0, l, 0, 0.17, -0.09, 0.09, { faces: 'fblrt', tint: [0.66, 0.62, 0.58], walk: true }); void k; });
   }
   const M = (list) => list.map((p) => at(...p));
   hedge(M([[1963.6, 2209.4], [1987.6, 2210]])); hedge(M([[1920.6, 2197.2], [1958.2, 2197.3]])); hedge(M([[1920.6, 2204.3], [1958.2, 2204.5]]));
@@ -626,55 +624,22 @@ function green(fine) {
 }
 
 /* ---------- where one can walk ---------- */
-const STEP = 0.5;
+// Houses of the city's own map that lean in over the wall, as map points
+const HOUSES = [[[1816.4, 2239], [1839, 2234.4], [1842, 2249.4], [1819.4, 2254]], [[1808.6, 2191.6], [1826, 2187.2], [1829, 2198.8], [1811.6, 2203.4]], [[2015.8, 2237.2], [2024.8, 2236.2], [2027, 2255.6], [2018, 2256.6]], [[1823.2, 2200.4], [1829, 2198.8], [1833.4, 2216.4], [1827.6, 2217.8]], [[1817.6, 2175], [1822.2, 2174], [1823.4, 2179.6], [1818.8, 2180.6]]];
+// Everywhere inside the wall but the instruments, the bowls and the pits. A gate that would be open gets its iron leaves here.
 function walkable(home) {
-  const xs = SITE.map((p) => p[0]), ns = SITE.map((p) => p[1]), x0 = Math.floor(Math.min(...xs)), n0 = Math.floor(Math.min(...ns)), w = Math.ceil((Math.max(...xs) - x0) / STEP), h = Math.ceil((Math.max(...ns) - n0) / STEP);
-  const free = new Uint8Array(w * h), mid = (i) => (i + 0.5) * STEP;
-  const fill = (ring, value, grow = 0) => {
-    const cell = (v, from, most) => Math.min(most, Math.max(0, Math.floor((v - from) / STEP)));
-    const rows = [Math.min(...ring.map((p) => p[1])), Math.max(...ring.map((p) => p[1]))];
-    for (let j = cell(rows[0], n0, h - 1); j <= cell(rows[1], n0, h - 1); j++) { // inside
-      const n = n0 + mid(j), cross = [];
-      ring.forEach((a, k) => { const q = ring[(k + 1) % ring.length]; if ((a[1] > n) !== (q[1] > n)) cross.push(a[0] + (n - a[1]) / (q[1] - a[1]) * (q[0] - a[0])); });
-      cross.sort((a, c) => a - c);
-      for (let k = 0; k + 1 < cross.length; k += 2) for (let i = cell(cross[k] + STEP / 2, x0, w); i < cell(cross[k + 1] + STEP / 2, x0, w); i++) free[j * w + i] = value;
-    }
-    if (grow) ring.forEach((a, k) => { // and near its edge
-      const q = ring[(k + 1) % ring.length], dx = q[0] - a[0], dn = q[1] - a[1], l2 = dx * dx + dn * dn || 1e-9;
-      for (let j = cell(Math.min(a[1], q[1]) - grow, n0, h - 1); j <= cell(Math.max(a[1], q[1]) + grow, n0, h - 1); j++) for (let i = cell(Math.min(a[0], q[0]) - grow, x0, w - 1); i <= cell(Math.max(a[0], q[0]) + grow, x0, w - 1); i++) {
-        const x = x0 + mid(i) - a[0], n = n0 + mid(j) - a[1], t = Math.min(1, Math.max(0, (x * dx + n * dn) / l2));
-        if (Math.hypot(x - dx * t, n - dn * t) < grow) free[j * w + i] = value;
-      }
-    });
-  };
-  fill(SITE.slice(0, -1), 1);
-  for (const b of blocks) if (b.ring) fill(b.ring, 0, 0.55); else fill(Array.from({ length: 12 }, (_, k) => [b.x + Math.cos(k * Math.PI / 6) * b.r, b.n + Math.sin(k * Math.PI / 6) * b.r]), 0, 0.55);
-  // Only what can be reached on foot from the first stand counts. Every other cell then learns its nearest one.
-  const start = Math.floor((home[1] - n0) / STEP) * w + Math.floor((home[0] - x0) / STEP), from = new Int32Array(w * h).fill(-1), queue = [start], around = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-  if (!free[start]) throw new Error('The first stand is blocked');
-  from[start] = start;
-  for (let q = 0; q < queue.length; q++) { const c = queue[q], i = c % w, j = (c - i) / w; for (const [a, b] of around.slice(0, 4)) { const I = i + a, J = j + b, k = J * w + I; if (I >= 0 && J >= 0 && I < w && J < h && free[k] && from[k] < 0) { from[k] = k; queue.push(k); } } }
-  const reached = queue.length;
-  for (let q = 0; q < queue.length; q++) { const c = queue[q], i = c % w, j = (c - i) / w; for (const [a, b] of around) { const I = i + a, J = j + b, k = J * w + I; if (I >= 0 && J >= 0 && I < w && J < h && from[k] < 0) { from[k] = from[c]; queue.push(k); } } }
-  return { x0, n0, w, h, cell: STEP, from, reached };
-}
-
-// What a camera behind a visitor would run into, on the same grid: 1 where something stands at the height of the chest, 2 at
-// the height of the head and just above.
-function solids({ x0, n0, w, h }) {
-  const out = new Uint8Array(w * h);
-  for (const { p, i } of [S, T]) for (let k = 0; k < i.length; k += 3) {
-    const [a, b, c] = [i[k] * 3, i[k + 1] * 3, i[k + 2] * 3], lo = Math.min(p[a + 1], p[b + 1], p[c + 1]), hi = Math.max(p[a + 1], p[b + 1], p[c + 1]);
-    if (hi < 0.5 || lo > 3) continue;
-    const u = [0, 1, 2].map((e) => p[b + e] - p[a + e]), v = [0, 1, 2].map((e) => p[c + e] - p[a + e]), nu = Math.ceil(Math.hypot(...u) / 0.3), nv = Math.ceil(Math.hypot(...v) / 0.3);
-    for (let r = 0; r <= nu; r++) for (let q = 0; q <= nv * (1 - r / nu) + 0.01; q++) {
-      const y = p[a + 1] + u[1] * r / nu + v[1] * q / nv;
-      if (y < 0.5 || y > 3) continue;
-      const I = Math.floor((p[a] + u[0] * r / nu + v[0] * q / nv - x0) / STEP), J = Math.floor((-(p[a + 2] + u[2] * r / nu + v[2] * q / nv) - n0) / STEP);
-      if (I >= 0 && J >= 0 && I < w && J < h) out[J * w + I] |= y < 1.55 ? 1 : 2;
-    }
-  }
-  return out;
+  const flip = ([x, n]) => [x, -n];
+  return walkmap({
+    kits: [S, { p: T.p, i: T.i, thin: [[0, 1e9]] }], base: 0.04, outline: SITE.slice(0, -1).map(flip), home: flip(home),
+    rings: blocks.map((b) => (b.ring ?? Array.from({ length: 14 }, (_, k) => [b.x + Math.cos(k * Math.PI / 7) * b.r, b.n + Math.sin(k * Math.PI / 7) * b.r])).map(flip)),
+    houses: HOUSES.map((r) => r.map((p) => flip(at(...p)))),
+    barrier(a, b) {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = frame(a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l);
+      for (const y of [0.1, 1.15, 2.3]) box(T, f, 0, l, y, y + 0.07, -0.025, 0.025, BLACK, { faces: 'fbtu' });
+      for (let s = 0.07; s < l; s += 0.14) box(T, f, s - 0.011, s + 0.011, 0.1, 2.5, -0.011, 0.011, BLACK, { faces: 'flrb' });
+      for (const s of [0.03, l / 2 - 0.04, l / 2 + 0.04, l - 0.03]) box(T, f, s - 0.03, s + 0.03, 0.05, 2.55, -0.03, 0.03, BLACK, { faces: 'flrbt' });
+    },
+  });
 }
 
 const STANDS = { // [map x, map y, looks at x, y, tilt]
@@ -697,18 +662,17 @@ onmessage = ({ data } = {}) => {
     rama(1842.4, 2190, 0.5); rama(1866.2, 2189.8, 0); ramaStair(1866.6, 2185.1, Math.PI);
     hangingDiscs(); altitudeRing(); meridianWall(); smaller(); outerWall(); ground(); green(fine);
     const stands = Object.fromEntries(Object.entries(STANDS).map(([k, [a, b, c, d, tilt]]) => { const p = at(a, b), q = at(c, d); return [k, { p, to: [q[0] - p[0], q[1] - p[1]], tilt }]; }));
-    const map = walkable(stands.sundial.p);
+    const map = walkable(stands.sundial.p), open = (x, n) => map.dist[Math.round((-n - map.z0) / map.cell) * map.w + Math.round((x - map.x0) / map.cell)] > 66;
     // Where visitors stand, near an instrument and facing it. The main thread draws them and walks them about.
     seed = 1734;
     const people = [], spots = [[1916, 2189, 1955, 2177], [1906, 2184, 1906, 2166], [1905, 2210, 1906, 2218], [1893, 2216, 1884, 2219], [1900, 2210, 1905, 2200], [1960, 2143, 1961, 2170], [1878, 2193, 1882, 2200], [1873, 2203, 1882, 2200], [1911, 2170, 1909, 2164], [1900, 2163, 1908, 2168], [1955, 2207, 1961, 2180], [1922, 2246, 1935, 2247], [1945, 2246, 1935, 2247], [1861, 2181.8, 1866, 2190], [1853, 2196, 1843, 2190], [1985.5, 2190, 1965, 2180]];
     for (let k = 0; people.length < (fine ? 84 : 56) && k < 4000; k++) {
-      const [mx, my, tx, ty] = spots[Math.floor(rnd() * spots.length)], c = at(mx, my), q = at(tx, ty), r = 1 + rnd() * 7, t = rnd() * 6.3, x = c[0] + Math.cos(t) * r, n = c[1] + Math.sin(t) * r, i = Math.floor((x - map.x0) / STEP), j = Math.floor((n - map.n0) / STEP), g = j * map.w + i;
-      if (map.from[g] !== g || Object.values(stands).some((s) => Math.hypot(s.p[0] - x, s.p[1] - n) < 2.4) || people.some((p) => Math.hypot(p[1] - x, p[2] - n) < 0.7)) continue;
+      const [mx, my, tx, ty] = spots[Math.floor(rnd() * spots.length)], c = at(mx, my), q = at(tx, ty), r = 1 + rnd() * 7, t = rnd() * 6.3, x = c[0] + Math.cos(t) * r, n = c[1] + Math.sin(t) * r;
+      if (!open(x, n) || Object.values(stands).some((s) => Math.hypot(s.p[0] - x, s.p[1] - n) < 2.4) || people.some((p) => Math.hypot(p[1] - x, p[2] - n) < 0.7)) continue;
       people.push([rnd() * 0.95, x, n, Math.atan2(q[0] - x, n - q[1]) + between(-0.5, 0.5)]);
     }
-    const walls = solids(map);
     const parts = { stone: lean(S.out()), solid: lean(T.out()), holes: H.out() };
     const buffers = Object.values(parts).flatMap((p) => Object.values(p).filter(ArrayBuffer.isView).map((a) => a.buffer));
-    postMessage({ parts, map, stands, site: SITE, pits: PITS, people, walls, ms: performance.now() - t0 }, [...buffers, map.from.buffer, walls.buffer]);
+    postMessage({ parts, map, stands, site: SITE, pits: PITS, people, ms: performance.now() - t0 }, [...buffers, map.dist.buffer, map.floor.buffer, map.solid.buffer]);
   } catch (error) { postMessage({ error: String(error.stack ?? error) }); }
 };

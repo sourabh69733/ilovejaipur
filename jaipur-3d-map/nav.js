@@ -1,11 +1,11 @@
-// Moving around. Two ways: above the city (drag moves, scroll zooms) and on foot in the detailed street (drag looks, a tap walks
-// there, keys or the thumb pad steer). On foot you have weight: you speed up, slow down and slide along walls. The camera is
-// your eyes, or it follows some steps behind you.
+// Moving around. Two ways: above the city (drag moves, scroll zooms) and on foot in the detailed places. On foot W A S D or the
+// thumb pad walk, and the mouse or a drag looks. A click lets the page have the mouse, Escape gives it back. You have weight: you
+// speed up, slow down, step up kerbs and slide along walls. The camera is your eyes, or it follows some steps behind you.
 // A view is { target, distance, tilt, turn }: tilt 0 looks straight down, 90 level, more than 90 up. On foot the target is a point 12 m ahead.
 import { Vector2, Vector3, Raycaster } from './vendor/three-0.187.0.min.js';
 
 const RAD = Math.PI / 180, AHEAD = 12;
-const WALK = 2.5, RUN = 6, GRIP = 15; // metres a second, and metres a second gained each second
+const WALK = 2.4, RUN = 5.8, GAIN = 16, LOSE = 13; // metres a second, and how much of that you gain or lose each second
 const CLOSE = 1.5, FAR = 7; // how far behind you the camera may be
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -22,27 +22,23 @@ const steepest = (distance) => {
   return LEANS.at(-1)[1];
 };
 
-// One step from x, z towards nx, nz: as far as the walls let you, along them if need be. A step never jumps to the other side of one.
-export function slide(walk, x, z, nx, nz) {
-  const [u, v] = walk.local(nx, nz), n = walk.nearest(u, v, true);
-  if (n.off < 0.002) return [nx, nz];
-  const at = walk.world(n.u, n.v);
-  if (Math.hypot(at[0] - x, at[1] - z) <= Math.hypot(nx - x, nz - z) + 0.01) return at;
-  const [a, b] = walk.local(x, z), open = (p, q) => walk.nearest(p, q, true).off < 0.002;
-  if (!open(a, b)) return at; // you are off the path already: back onto it
-  const ways = [[u, b], [a, v]].filter(([p, q]) => open(p, q)).sort((p, q) => Math.hypot(q[0] - a, q[1] - b) - Math.hypot(p[0] - a, p[1] - b));
-  return ways.length ? walk.world(...ways[0]) : [x, z];
+// One step from x, z towards nx, nz: as far as the walls let you, along them if need be (walk.js). Before the old city's map of
+// open ground has arrived, you keep to the middle of its roads.
+export function slide(street, x, z, nx, nz) {
+  if (street.walk) return street.walk.slide(x, z, nx, nz);
+  const n = street.nearest(...street.local(nx, nz)), at = street.world(n.u, n.v);
+  return n.off < 0.002 ? [nx, nz] : Math.hypot(at[0] - x, at[1] - z) < 1 ? at : [x, z];
 }
 
 // street: the walkable part of the place in view, or null. landmark: the box around its monument. Both change with the place.
 // floor: the height of the ground at a point. bounds: where the point looked at may go, [west, north, east, south] in x and z.
-export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street: firstStreet, landmark: firstLandmark, floor = () => 0, reduced, invalidate, onMode, onWalk, onLook, onMiss, onLeave, onPov = () => {}, bump = (x, z) => [x, z], pov = {} }) {
+export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street: firstStreet, landmark: firstLandmark, floor = () => 0, reduced, invalidate, onMode, onLook, onMiss, onLeave, onPov = () => {}, onCatch = () => {}, onWalk = () => {}, bump = (x, z) => [x, z], pov = {} }) {
   let street = firstStreet, landmark = firstLandmark, bounds = [60, 60 - HEIGHT, WIDTH - 60, -60], farthest = 2300;
-  const home = () => street.HOME ?? street.STANDS.hawa, base = () => street?.ground ?? 0;
+  const home = () => street.HOME ?? street.STANDS.hawa, base = () => street?.ground ?? 0, tall = () => street.eye - base(), level = (x, z) => street.floor?.(x, z) ?? base();
   const target = new Vector3();
-  let view = { target: [0, 0, 0], distance: 100, tilt: 45, turn: 0 }, wide = 0; // wide: 0 above, 1 on foot, for the field of view
-  let foot = false, locked = false, flight = null, walk = null, facing = null, spot = null, shown = '';
-  let loose = false, zoomLeft = 0, zoomAt = null, pull = 0, glide = null, lastWheel = 0, quiet = false;
+  let view = { target: [0, 0, 0], distance: 100, tilt: 45, turn: 0 }, wide = 0, nudge = null, lag = [0, 0], caught = false, freed = -1e4, calm = 0; // wide: 0 above, 1 on foot, for the field of view
+  let foot = false, locked = false, flight = null, walk = null, facing = null;
+  let zoomLeft = 0, zoomAt = null, pull = 0, glide = null, lastWheel = 0, quiet = false;
   const held = new Set(), stick = [0, 0];
   // You. turn: the way the body faces, as a view's turn. back: how far behind the camera is, 0 for your own eyes. field: field of view.
   const me = { x: 0, y: 0, z: 0, vx: 0, vz: 0, turn: 0, speed: 0, shown: false, body: false };
@@ -54,7 +50,7 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
   const copy = (v) => ({ ...v, target: [...v.target] });
   // How far the camera can go back from the head before it meets a wall or the ground
   const room = (from, to) => {
-    const long = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), low = base() + 0.35;
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), low = Math.max(level(from[0], from[2]), level(to[0], to[2])) + 0.3;
     let k = 1;
     if (to[1] < low && from[1] > low) k = (from[1] - low) / (from[1] - to[1]);
     if (street?.wall) for (let d = 0.3; d < long * k; d += 0.15) if (street.wall(from[0] + (to[0] - from[0]) * d / long, from[1] + (to[1] - from[1]) * d / long, from[2] + (to[2] - from[2]) * d / long)) { k = Math.max(0, d - 0.35) / long; break; }
@@ -64,14 +60,14 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     const narrow = camera.aspect < 0.8, eye = eyeOf(view), d = dirOf(view);
     camera.fov = narrow ? 58 + (field + 12 - 58) * wide : 45 + (field - 45) * wide;
     if (flight?.down) { [me.x, , me.z] = flight.e1; me.turn = flight.to.turn; } else if (foot) [me.x, , me.z] = eye;
-    if (foot) me.y = base();
+    if (foot || flight?.down) me.y = (flight?.down ? flight.e1[1] : eye[1]) - tall();
     me.shown = foot || (me.shown && wide > 0.05);
     let at = eye;
     const settle = clamp((wide - 0.35) / 0.65, 0, 1), want = (posing ? 3 : back) * settle * settle * (3 - 2 * settle);
     if (street && wide > 0 && want > 0.01) { // over the shoulder, so you do not stand in your own way
-      const a = view.turn * RAD, k = Math.min(1, want / 3), side = (narrow ? 0.12 : 0.6) * k, up = (posing ? 0 : 0.32) * k, full = [eye[0] + Math.cos(a) * side - d[0] * want, eye[1] + up - d[1] * want, eye[2] - Math.sin(a) * side - d[2] * want];
+      const a = view.turn * RAD, k = Math.min(1, want / 3), side = (narrow ? 0.12 : 0.6) * k, up = (posing ? 0 : 0.32) * k, late = Math.min(1, want / 2.5), full = [eye[0] - lag[0] * late + Math.cos(a) * side - d[0] * want, eye[1] + up - d[1] * want, eye[2] - lag[1] * late - Math.sin(a) * side - d[2] * want]; // it follows you a moment later
       const free = (foot && !flight ? room(eye, full) : 1) * want;
-      seat = free < seat || !dt || flight ? free : Math.min(free, seat + (free - seat) * (1 - Math.exp(-dt * 5))); // in at once, out gently
+      seat = !dt || flight ? free : seat + (free - seat) * (1 - Math.exp(-dt * (free < seat ? 22 : 4))); // in quickly, out gently
       at = full.map((v, i) => eye[i] + (v - eye[i]) * seat / want);
     } else seat = 0;
     if (foot && !reduced.matches) { camera.fov += kick * (narrow ? 5 : 7); at[1] += Math.sin(strides) * bob * (seat > 0.6 ? 0.3 : 1); }
@@ -85,7 +81,9 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
   const setFoot = (on) => {
     if (foot === on) return;
     foot = on;
-    walk = glide = zoomAt = facing = null;
+    walk = glide = zoomAt = facing = nudge = null;
+    lag = [0, 0];
+    if (!on) letGo();
     zoomLeft = pull = me.vx = me.vz = me.speed = 0;
     quiet = true; // the rest of the same swipe must not carry on in the other mode
     onMode(on);
@@ -94,7 +92,7 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
   /* ---------- flights ---------- */
   function go(to, onFoot) {
     const from = copy(view), w0 = wide, w1 = onFoot ? 1 : 0, byEye = foot || onFoot;
-    glide = walk = facing = null; zoomLeft = me.vx = me.vz = me.speed = 0;
+    glide = walk = facing = nudge = null; lag = [0, 0]; zoomLeft = me.vx = me.vz = me.speed = 0;
     setFoot(onFoot);
     if (reduced.matches) { view = copy(to); wide = w1; constrain(); me.turn = to.turn; apply(); invalidate(); return; }
     const e0 = eyeOf(from), e1 = eyeOf(to);
@@ -123,10 +121,12 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
 
   /* ---------- on foot ---------- */
   const here = () => { const e = eyeOf(view); return street.local(e[0], e[2]); };
-  const standing = ({ u, v, tilt, turn }) => { const [x, z] = street.world(u, v); return fromEye([x, street.eye, z], { distance: AHEAD, tilt, turn }); };
+  const standing = ({ u, v, tilt, turn }) => { const [x, z] = street.world(u, v); return fromEye([x, level(x, z) + tall(), z], { distance: AHEAD, tilt, turn }); };
   const stand = (place) => { // go on foot if it is close, else fly there
+    const near = street.nearest(place.u, place.v); // never inside a wall or a stall
+    if (near.off > 0.01) place = { ...place, u: near.u, v: near.v };
     if (foot && !flight) {
-      const points = street.path(here(), [place.u, place.v]), long = points.at(-1)[2];
+      const points = street.path(here(), [place.u, place.v]), long = points?.at(-1)[2] ?? Infinity;
       if (reduced.matches) { view = standing({ ...place, tilt: place.tilt ?? view.tilt, turn: place.turn ?? view.turn }); apply(); invalidate(); return; }
       if (long < 60) {
         walk = { points: points.map(([u, v]) => street.world(u, v)), i: 1, pace: long > 7 ? 5.2 : WALK, stuck: 0 };
@@ -150,10 +150,6 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     const [x, , z] = eyeOf(view);
     go({ target: [x, base() + 3, z], distance: 75, tilt: 62, turn: view.turn }, false);
   };
-  const ahead = (metres) => { // some steps along the view
-    const a = view.turn * RAD, [x, , z] = eyeOf(view), s = street.nearest(...street.local(x - Math.sin(a) * metres, z - Math.cos(a) * metres));
-    stand({ u: s.u, v: s.v });
-  };
   const turnBy = (turn, tilt) => { view = fromEye(eyeOf(view), { ...view, turn: view.turn + turn, tilt: clamp(view.tilt + tilt, 50, 150) }); };
   const lookBy = (turn, tilt) => {
     if (flight) { flight.addTurn += turn; flight.addTilt += tilt; return; }
@@ -170,10 +166,12 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     if (tilt) lookBy(0, tilt * 45 * dt);
     if (glide) { lookBy(glide[0] * dt, glide[1] * dt); slow(dt, 7); }
     // Where you want to go, and how fast
-    const side = has('d') - has('a') + stick[0], on = has('ArrowUp') - has('ArrowDown') + stick[1], push = Math.min(1, Math.hypot(side, on)), a = view.turn * RAD;
+    const side = has('d') - has('a') + stick[0], on = has('ArrowUp') - has('ArrowDown') + stick[1] + (nudge?.on ?? 0), push = Math.min(1, Math.hypot(side, on)), a = view.turn * RAD;
     let wx = 0, wz = 0;
+    if (nudge && (nudge.left -= dt) < 0) nudge = null;
     if (push > 0.08) {
       walk = facing = null;
+      if (!nudge) onWalk();
       const pace = (held.has('Shift') || Math.hypot(...stick) > 0.92 ? RUN : WALK) * push, l = Math.hypot(side, on);
       wx = (-Math.sin(a) * on + Math.cos(a) * side) / l * pace; wz = (-Math.cos(a) * on - Math.sin(a) * side) / l * pace;
     } else if (walk) {
@@ -184,23 +182,28 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
       const dx = p[walk.i][0] - me.x, dz = p[walk.i][1] - me.z, d = Math.hypot(dx, dz);
       rest += d; walk.rest = rest;
       walk.stuck = me.speed < 0.25 ? walk.stuck + dt : 0;
-      if (rest < 0.12 || walk.stuck > 1) { walk = null; shown = ''; spot = null; }
+      if (rest < 0.12 || walk.stuck > 1) walk = null;
       else { const pace = Math.min(walk.pace, Math.sqrt(2 * 7 * rest) + 0.15); wx = dx / d * pace; wz = dz / d * pace; }
     }
     // Weight: speed changes a little at a time, walls and people take their share
-    const ax = wx - me.vx, az = wz - me.vz, change = Math.hypot(ax, az), k = Math.min(1, GRIP * dt / (change || 1));
+    const ax = wx - me.vx, az = wz - me.vz, change = Math.hypot(ax, az), k = Math.min(1, (wx || wz ? GAIN : LOSE) * dt / (change || 1));
     me.vx += ax * k; me.vz += az * k;
     const [x, , z] = eyeOf(view);
     if (Math.hypot(me.vx, me.vz) > 0.02) {
       const [bx, bz] = bump(x + me.vx * dt, z + me.vz * dt), [nx, nz] = slide(street, x, z, bx, bz);
       if (Math.hypot(nx - bx, nz - bz) > 0.002) { me.vx = (nx - x) / dt; me.vz = (nz - z) / dt; const v = Math.hypot(me.vx, me.vz); if (v > RUN) { me.vx *= RUN / v; me.vz *= RUN / v; } }
       view.target[0] += nx - x; view.target[2] += nz - z;
+      lag[0] += nx - x; lag[1] += nz - z;
       me.speed = Math.hypot(nx - x, nz - z) / dt;
       if (me.speed > RUN * 1.2) me.speed = RUN;
     } else me.vx = me.vz = me.speed = 0;
+    // Up and down kerbs and steps, and the camera catching up
+    const [px, , pz] = eyeOf(view), lift = level(px, pz) - me.y, follow = Math.exp(-dt * 9);
+    view.target[1] += Math.abs(lift) < 0.002 ? lift : lift * (1 - Math.exp(-dt * 13));
+    lag = Math.hypot(...lag) < 0.004 ? [0, 0] : lag.map((v) => v * follow);
     // The body turns the way it goes. With your own eyes it faces where you look.
     const goes = Math.atan2(-me.vx, -me.vz) / RAD, to = posing && me.speed < 0.2 ? view.turn + 180 : back < CLOSE && !posing ? view.turn : me.speed > 0.3 ? goes : me.turn;
-    me.turn += shortest(me.turn, to) * (1 - Math.exp(-dt * 11));
+    me.turn += shortest(me.turn, to) * (1 - Math.exp(-dt * 12));
     // On the way to a place tapped, the view swings round behind you, and at the end to what is there to see
     if (facing && (!walk || walk.rest < 6)) {
       const dt1 = 1 - Math.exp(-dt * 3), turn = shortest(view.turn, facing.turn), lift = facing.tilt - view.tilt;
@@ -214,8 +217,6 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     const fast = clamp((me.speed - 3.2) / 2.5, 0, 1);
     kick += (fast - kick) * (1 - Math.exp(-dt * 5));
     if (kick < 0.004 && !fast) kick = 0;
-    if (walk || me.speed) loose = true;
-    else if (loose) { loose = false; const [u, v] = here(), s = street.nearest(u, v); if (Math.hypot(s.u - u, s.v - v) > 0.3) stand({ u: s.u, v: s.v }); } // do not stop on top of a divider
   }
   // The camera nearer or farther behind you. All the way in it is your own eyes, all the way out you leave the ground.
   const seatBy = (amount) => {
@@ -271,30 +272,42 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     view.tilt = Math.min(view.tilt, Math.acos(clamp((lowest - t[1]) / view.distance, -0.05, 1)) / RAD);
   }
 
-  /* ---------- where a tap leads ---------- */
+  /* ---------- from above, where a click leads ---------- */
   function spotAt(x, y) {
-    if (!street || locked) return null;
+    if (!street || locked || foot) return null;
     const { origin: o, direction: d } = aim(x, y), hawa = home(), g0 = base();
     const near = landmark && caster.ray.intersectsBox(landmark), to = (px, pz) => street.nearest(...street.local(px, pz));
-    if (foot) {
-      const [u, v] = here();
-      if (near && Math.hypot(u - hawa.u, v - hawa.v) > 45) return hawa;
-      const far = Math.min(d.y < -0.02 ? (g0 - o.y) / d.y : 25 / Math.hypot(d.x, d.z), 70);
-      return { ...to(o.x + d.x * far, o.z + d.z * far), off: 0 };
-    }
     if (near) return hawa;
     if (d.y > -0.02) return null;
     let best = null; // a shop front counts as the road before it
     for (let h = 12; h >= 0; h -= 3) { const far = (g0 + h - o.y) / d.y; if (far < 0 || far > 4000) continue; const s = to(o.x + d.x * far, o.z + d.z * far); if (!best || s.off < best.off) best = s; }
     return best && best.off < 9 ? best : null;
   }
-  const tap = (x, y) => {
+  const tap = (x, y, mouse) => {
+    if (foot) { if (mouse) hold(); return; }
     const s = spotAt(x, y);
-    if (!s) { if (street && !foot) onMiss(); return; }
-    spot = foot ? s : null;
+    if (!s) { if (street) onMiss(); return; }
     stand(s === home() ? s : { u: s.u, v: s.v });
-    onWalk();
   };
+
+  /* ---------- the mouse as your eyes ---------- */
+  // Where the browser has no pointer lock, or refuses it, dragging looks round instead.
+  const hold = () => { if (!caught && !flight && !posing) try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* dragging still works */ } };
+  function letGo() { if (caught) document.exitPointerLock(); }
+  document.addEventListener('pointerlockchange', () => {
+    const on = document.pointerLockElement === canvas;
+    if (on === caught) return;
+    caught = on; glide = null; gesture = null; down1.clear(); calm = performance.now();
+    if (!on) freed = calm; else if (!foot) document.exitPointerLock();
+    onCatch(on);
+  });
+  document.addEventListener('pointerlockerror', () => { if (foot && !caught) onCatch(false, true); });
+  document.addEventListener('mousemove', (e) => {
+    if (!caught || locked || performance.now() - calm < 40) return; // the first movement can be a jump
+    lookBy(-clamp(e.movementX, -160, 160) * 0.11, -clamp(e.movementY, -160, 160) * 0.11);
+    if (e.movementX || e.movementY) onLook();
+    invalidate();
+  });
 
   /* ---------- mouse and fingers ---------- */
   const down1 = new Map(); // pointers now pressed
@@ -312,7 +325,7 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     } else gesture = null;
   };
   canvas.addEventListener('pointerdown', (e) => {
-    if (locked) return;
+    if (locked || caught) return;
     try { canvas.setPointerCapture(e.pointerId); } catch { /* it is gone already */ }
     down1.set(e.pointerId, { x: e.clientX, y: e.clientY, turns: e.pointerType === 'mouse' && (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey) });
     glide = null; zoomLeft = 0;
@@ -335,9 +348,9 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
       const now = performance.now(), dt = Math.max(1, now - (gesture.last ?? now - 16)) / 1000;
       gesture.last = now;
       if (foot) {
-        const k = camera.fov / canvas.clientHeight * (e.pointerType === 'mouse' ? 1.15 : 1.4);
-        lookBy(dx * k, dy * k);
-        gesture.speed = [dx * k / dt, dy * k / dt];
+        const k = e.pointerType === 'mouse' ? 0.16 : 0.24; // to the right looks right, as with the mouse
+        lookBy(-dx * k, -dy * k);
+        gesture.speed = null;
         onLook();
       } else if (flight) return;
       else if (p.turns) { orbit(-dx * 250 / canvas.clientHeight, -dy * 130 / canvas.clientHeight); gesture.speed = null; }
@@ -369,7 +382,7 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     const g = gesture, p = performance.now();
     if (g?.kind === 'one') {
       gesture = null;
-      if (e.type === 'pointerup' && g.tap && p - g.at < 600 && e.button === 0 && !e.ctrlKey) tap(e.clientX, e.clientY);
+      if (e.type === 'pointerup' && g.tap && p - g.at < 600 && e.button === 0 && !e.ctrlKey) tap(e.clientX, e.clientY, e.pointerType === 'mouse');
       else if (g.mean && p - g.last < 70 && !reduced.matches && !flight) glide = g.mean.map((v) => clamp(v, -4e3, 4e3));
     } else if (down1.size) { begin(); if (gesture?.kind === 'one') gesture.tap = false; }
     invalidate();
@@ -377,15 +390,7 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  const setSpot = (s) => {
-    const id = s ? `${s.u.toFixed(1)},${s.v.toFixed(1)}` : '';
-    canvas.style.cursor = s ? 'pointer' : 'grab';
-    if (id === shown) return;
-    shown = id; spot = s;
-    invalidate();
-  };
-  const hover = (x, y) => { if (!flight && !walk) setSpot(spotAt(x, y)); };
-  canvas.addEventListener('pointerleave', () => { if (!down1.size) setSpot(null); });
+  const hover = (x, y) => { if (!flight) canvas.style.cursor = foot || spotAt(x, y) ? 'pointer' : 'grab'; };
 
   // Scroll: zooms. On foot it moves the camera behind you: all the way in is your own eyes, all the way out goes back up. A pinch on a trackpad arrives as a scroll with ctrl.
   canvas.addEventListener('wheel', (e) => {
@@ -424,8 +429,9 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     const key = nameOf(e);
     if (locked || e.ctrlKey || e.metaKey || e.altKey) return;
     if (key === 'Shift') { held.add(key); return; }
+    if (key === 'Escape' && (caught || performance.now() - freed < 700)) { letGo(); e.preventDefault(); e.stopPropagation(); return; } // that Escape only frees the mouse
     if (key === 'Escape' && e.target === canvas) { onLeave(); return; }
-    if (key === 'Enter' && e.target === canvas) { if (foot) { if (!walk && !flight) ahead(8); } else down(); e.preventDefault(); invalidate(); return; }
+    if (key === 'Enter' && e.target === canvas) { if (!foot) down(); e.preventDefault(); invalidate(); return; }
     if (foot && (key === '-' || key === '+')) { e.preventDefault(); if (!flight) seatBy(key === '-' ? 0.26 : -0.26); invalidate(); return; }
     if (key === 'v' && foot) { if (!e.repeat) nextPov(); invalidate(); return; }
     if (!/^(Arrow|Page|[+-]$|[ad]$)/.test(key) || (!foot && /^Page/.test(key))) return;
@@ -450,10 +456,11 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     get pov() { return { back, field }; },
     setPov(next) { back = next.back ?? back; field = clamp(next.field ?? field, 40, 95); onPov(); invalidate(); },
     nextPov() { nextPov(); invalidate(); },
-    pose(on) { posing = on; if (on) { walk = null; facing = { turn: view.turn, tilt: 91 }; } invalidate(); }, // you turn to the camera, to be looked at
+    get caught() { return caught; },
+    letGo,
+    pose(on) { posing = on; if (on) { letGo(); walk = null; facing = { turn: view.turn, tilt: 91 }; } invalidate(); }, // you turn to the camera, to be looked at
     steer(x, y) { stick[0] = x; stick[1] = y; if (x || y) glide = null; invalidate(); }, // the thumb pad: right and ahead, 1 at its edge
     get flying() { return !!flight; },
-    get spot() { return flight ? null : spot; },
     get locked() { return locked; },
     get span() { return foot ? 62 : view.distance; }, // how much of the city the view takes in, for haze and loading
     look: () => copy(view),
@@ -462,18 +469,18 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     stand, down, rise,
     get street() { return street; },
     // The place in view changed: its walkable part and monument, and how far out and where the view may go
-    setGround(next) { if (foot && next.street !== street) setFoot(false); street = next.street; landmark = next.landmark; spot = null; shown = ''; },
+    setGround(next) { if (foot && next.street !== street) setFoot(false); street = next.street; landmark = next.landmark; },
     setBounds(box, most) { bounds = box; farthest = most; },
     step(way) { // the buttons: in, out, left, right
       if (way === 'left' || way === 'right') {
         const turn = way === 'left' ? 45 : -45;
         if (foot) { if (!flight) { facing = { turn: Math.round((facing?.turn ?? view.turn) + turn), tilt: view.tilt }; if (reduced.matches) { turnBy(turn, 0); facing = null; } } } else go({ ...copy(view), turn: view.turn - turn }, false);
-      } else if (!foot) { zoomAt = null; zoomLeft = clamp(zoomLeft + (way === 'in' ? -0.55 : 0.55), -2, 2); } else if (!walk && !flight) ahead(way === 'in' ? 8 : -5);
+      } else if (!foot) { zoomAt = null; zoomLeft = clamp(zoomLeft + (way === 'in' ? -0.55 : 0.55), -2, 2); } else if (!flight) nudge = { on: way === 'in' ? 1 : -1, left: 0.8 };
       invalidate();
     },
     hold(key, on) { if (on) held.add(key); else held.delete(key); invalidate(); },
-    lock(on) { locked = on; held.clear(); stick.fill(0); glide = null; zoomLeft = 0; },
-    stop() { held.clear(); stick.fill(0); down1.clear(); gesture = null; },
+    lock(on) { locked = on; if (on) letGo(); held.clear(); stick.fill(0); glide = null; zoomLeft = 0; },
+    stop() { letGo(); held.clear(); stick.fill(0); down1.clear(); gesture = null; },
     // One frame. scripted: the speed test has just placed the view. Returns true if anything moved.
     frame(now, dt, scripted) {
       if (gesture?.stirred && down1.size === 2 && !flight?.byEye) two();
@@ -483,8 +490,7 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
       const is = [...camera.position.toArray(), me.turn, camera.fov, ...view.target, view.distance, view.tilt, view.turn, wide].map((v) => v.toFixed(3)).join();
       const moved = is !== before;
       before = is;
-      if (moved && foot && !walk) { shown = ''; if (spot && canvas.style.cursor !== 'pointer') spot = null; }
-      return moved || !!flight || !!walk || !!facing;
+      return moved || !!flight || !!walk || !!facing || !!nudge;
     },
   };
 }

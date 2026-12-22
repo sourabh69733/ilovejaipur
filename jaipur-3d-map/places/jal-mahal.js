@@ -1,6 +1,7 @@
 // Jal Mahal on the main thread: its finer ground, the palace and its reflection, the promenade, and the walk along it.
 import { Group, Mesh, BufferGeometry, BufferAttribute, Points, Box3, Vector3 } from '../vendor/three-0.187.0.min.js';
 import { readGround } from '../world.js';
+import { createGround, measured } from '../walk.js';
 
 const MIDDLE = [4049.46, 5392.94]; // map metres
 const RAD = Math.PI / 180;
@@ -15,7 +16,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
   const materials = { solid: look.stretchMaterial(), holes: look.stretchMaterial(true), small: look.stretchMaterial(false, true), front: look.photoMaterial(true), flat: look.pavedMaterial() };
   materials.flat.depthWrite = true; // the water must not show through the deck where the lake's bed is left out
   const meshes = [], memory = { bytes: 0, download: 0, gz: 0 }; // gz: the ground file, which the page's own list of files leaves out
-  let walk = null, people = null, crowd = null, life = { crowd: 1 }, disposed = false, timing = 0, picture = null, built = false;
+  let under = null, walk = null, people = null, crowd = null, life = { crowd: 1 }, disposed = false, timing = 0, picture = null, built = false;
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -75,7 +76,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
       }),
     ]);
     if (disposed) return;
-    const { parts, flat, bulbs, shore, length, wide, deck } = made;
+    const { parts, flat, bulbs, shore, length, wide, deck, far, map, things } = made;
     memory.gz = ground.bytes;
     flatten(ground, shore, wide, deck);
     memory.bytes += world.setFine(ground);
@@ -93,7 +94,11 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
     group.add(lamps);
     add(shape(parts.trunks), materials.solid, { shadow: false });
     add(shape(parts.leaves), materials.holes, { shadow: false });
-    walk = promenade(shore, length, wide, level + deck);
+    under = createGround(map, (x, z) => [x - MIDDLE[0], z + MIDDLE[1]], (x, z) => [x + MIDDLE[0], z - MIDDLE[1]]);
+    under.setThings(things);
+    under.setLife(life);
+    memory.bytes += under.bytes;
+    walk = promenade(shore, length, wide, level + deck, far);
     people = { list: made.people.map(([need, x, z, turn]) => [need, MIDDLE[0] + x, z - MIDDLE[1], turn]), y: level + deck, roam: 0.7 };
     group.updateMatrixWorld(true);
     mirror.updateMatrixWorld(true);
@@ -136,8 +141,8 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
   }
 
   /* ---------- walking the promenade ---------- */
-  // u: metres along it from the south end, v: metres across, towards the water. The walk is the middle 11 m of the deck.
-  function promenade(shore, length, wide, ground) {
+  // u: metres along it from the south end, v: metres across, towards the water. You can also cross the road behind it, as far as the low wall.
+  function promenade(shore, length, wide, ground, far) {
     const ox = MIDDLE[0], oz = -MIDDLE[1], segs = [];
     let at = 0;
     for (let k = 0; k < shore.length - 1; k++) {
@@ -145,39 +150,36 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
       segs.push({ a, t, water: [-t[1], t[0]], len, from: at });
       at += len;
     }
-    const half = wide / 2, EDGE = [-half + 0.7, half - 0.8];
+    const half = wide / 2, NEAR = half - 0.8; // by the railing
     const segAt = (u) => segs.find((s) => u <= s.from + s.len) ?? segs.at(-1);
     const local = (x, z) => {
       let best = null;
       for (const s of segs) {
         const px = x - s.a[0], pz = z - s.a[1], along = px * s.t[0] + pz * s.t[1], across = px * s.water[0] + pz * s.water[1] + half, c = Math.min(s.len, Math.max(0, along));
-        const off = Math.hypot(along - c, Math.max(0, Math.abs(across) - half));
+        const off = Math.hypot(along - c, Math.max(0, across - half, half - far - across));
         if (!best || off < best.off - 0.01) best = { u: s.from + along, v: across, off };
       }
       return [best.u, best.v];
     };
     const world = (u, v) => { const s = segAt(u), d = u - s.from; return [s.a[0] + s.t[0] * d + s.water[0] * (v - half), s.a[1] + s.t[1] * d + s.water[1] * (v - half)]; };
-    const nearest = (u, v) => { const a = Math.min(length - 1, Math.max(1, u)), b = Math.min(EDGE[1], Math.max(EDGE[0], v)); return { u: a, v: b, off: Math.hypot(a - u, b - v), part: 'main' }; };
+    const nearest = (u, v) => { const n = under.nearest(...world(u, v)), [a, b] = local(n.x, n.z); return { u: a, v: b, off: n.off }; };
     const facing = (u, v) => { const [x, z] = world(u, v); return turnTo(MIDDLE[0] - x, -MIDDLE[1] - z); };
     const view = [3730, 5506], [vu, vv] = local(view[0], -view[1]);
-    const HOME = { u: vu + 1.5, v: EDGE[1] - 4, turn: facing(vu + 1.5, EDGE[1] - 4), tilt: 91 }; // a few steps back from the railing, so it shows
+    const HOME = { u: vu + 1.5, v: NEAR - 4, turn: facing(vu + 1.5, NEAR - 4), tilt: 91 }; // a few steps back from the railing, so it shows
     const ring = [...segs.map((s) => [s.from, -half]), [length, -half], [length, half], ...segs.map((s) => [s.from, half]).reverse()];
     return {
       eye: ground + 1.7, ground, local, world, nearest, HOME,
-      STANDS: { promenade: HOME, north: { u: length - 40, v: EDGE[1], turn: facing(length - 40, EDGE[1]), tilt: 94 } },
+      STANDS: { promenade: HOME, north: { u: length - 40, v: NEAR, turn: facing(length - 40, NEAR), tilt: 94 } },
       AREAS: [ring],
       LANDMARK: new Box3(new Vector3(MIDDLE[0] - 40, level - 1, -MIDDLE[1] - 40), new Vector3(MIDDLE[0] + 40, level + 18, -MIDDLE[1] + 40)),
-      off: (x, z) => { const [u, v] = local(x, z); return Math.hypot(Math.max(0, -u, u - length), Math.max(0, Math.abs(v) - half)); },
-      wall: (x, y, z) => { const [u, v] = local(x, z); return u < -2 || u > length + 2 || v < -half - 2.5; }, // for the camera behind you
+      off: (x, z) => { const [u, v] = local(x, z); return Math.hypot(Math.max(0, -u, u - length), Math.max(0, v - half, half - far - v)); },
+      wall: (x, y, z) => under.solid(x, y - ground, z), // for the camera behind you
+      floor: (x, z) => level + under.height(x, z), walk: under,
       along(u, v, turn) {
         const s = segAt(u), a = turnTo(s.t[0], s.t[1]), b = turnTo(-s.t[0], -s.t[1]), away = (t) => Math.abs(((t - turn) % 360 + 540) % 360 - 180);
         return away(a) < away(b) ? a : b;
       },
-      path([u0, v0], [u1, v1]) {
-        const n = Math.max(1, Math.ceil(Math.hypot(u1 - u0, v1 - v0) / 1.5)), points = [];
-        for (let k = 0; k <= n; k++) { const u = u0 + (u1 - u0) * k / n, v = v0 + (v1 - v0) * k / n, l = points.at(-1); points.push([u, v, l ? l[2] + Math.hypot(u - l[0], v - l[1]) : 0]); }
-        return points;
-      },
+      path(a, b) { const line = under.route(world(...a), world(...b)); return line ? measured(line.map((p) => local(...p))) : null; },
     };
   }
 
@@ -189,7 +191,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
     get timing() { return timing; },
     get built() { return built; },
     distanceTo: (p) => spot.distanceTo(p),
-    setLife(next) { life = next; crowded(); },
+    setLife(next) { life = next; under?.setLife(next); crowded(); },
     triangles() {
       let t = 0;
       for (const m of meshes) if (m.visible) t += (m.geometry.drawRange.count === Infinity ? m.geometry.index.count : Math.min(m.geometry.index.count, m.geometry.drawRange.count)) / 3;

@@ -2,8 +2,8 @@
 // Axes: metres, x east, y up, z south, from the middle of the palace at the water's surface.
 // The outline is OpenStreetMap's. Heights are read from the two photos (LICENSE.txt), which show about 10 m of wall above the
 // water: treat them as good to about a metre. Domes, pavilions, trees, the railing and people are drawn to look typical.
-/* global CELLS, seed, rnd, between, pick, linear, solid, STONE, PALE, CLOTH, IRON, Kit, frame, PLAIN, box, post, dome, bangla, tree */
-importScripts('../real/paint.js', '../real/kit.js');
+/* global CELLS, seed, rnd, between, pick, linear, solid, STONE, PALE, CLOTH, IRON, Kit, frame, PLAIN, box, post, dome, bangla, tree, slim, barricades, walkmap */
+importScripts('../real/paint.js', '../real/kit.js', '../real/walkmap.js');
 
 const MIDDLE = [4049.46, 5392.94]; // map metres, the middle of the palace
 const E1 = [0.12187, -0.99255], E2 = [-0.99255, -0.12187]; // the palace's own axes on the ground: along its length (about north), across (about west)
@@ -78,24 +78,31 @@ function palace() {
 /* ---------- the promenade ---------- */
 // Its edge along the water, from OpenStreetMap (map metres, south to north). The walk is 12 m wide and 3 m above the water.
 const SHORE = [[3693.8, 5385.1], [3735.5, 5546.8], [3781.7, 5685.1], [3805.7, 5754.3], [3850.8, 5860.8], [3885.2, 5935.3]].map(([x, y]) => fromMap(x, y));
-const WIDE = 12, DECK = 3;
+const WIDE = 12, DECK = 3, FAR = WIDE + 26; // FAR: the low wall on the far side of the road
 const paved = { p: [], t: [], c: [], i: [] }, lamps = [];
 const SLAB = linear('#B9A08A');
+// A point so far inland from a corner of the edge, so the strips along both sides of the corner meet
+const corner = (k, d) => {
+  const way = (i) => { const a = SHORE[i], b = SHORE[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
+  const p = way(Math.max(0, k - 1)), q = way(Math.min(SHORE.length - 2, k)), m = [p[0] + q[0], p[1] + q[1]], e = 2 / (m[0] ** 2 + m[1] ** 2) * d;
+  return [SHORE[k][0] + m[0] * e, SHORE[k][1] + m[1] * e];
+};
+const things = [];
 function promenade(K, H, S) {
   const L = [0];
   for (let k = 1; k < SHORE.length; k++) L.push(L[k - 1] + Math.hypot(SHORE[k][0] - SHORE[k - 1][0], SHORE[k][1] - SHORE[k - 1][1]));
   SHORE.forEach((a, k) => {
     if (k === SHORE.length - 1) return;
-    const b = SHORE[k + 1], len = L[k + 1] - L[k], t = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], inland = [t[1], -t[0]]; // left of the way north is west, away from the water
+    const b = SHORE[k + 1], len = L[k + 1] - L[k], t = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
     const f = frame(a[0], a[1], t[0], t[1]); // s along the shore, d positive towards the water
-    const o = paved.p.length / 3, q = (s, d) => [a[0] + t[0] * s + inland[0] * d, a[1] + t[1] * s + inland[1] * d];
-    for (const [s, d] of [[0, 0], [len, 0], [len, WIDE], [0, WIDE]]) { const [x, z] = q(s, d); paved.p.push(x, DECK, z); paved.t.push(d, L[k] + s); paved.c.push(...SLAB.map((c) => Math.round(c * 255)), 3); }
+    const o = paved.p.length / 3;
+    for (const [s, d] of [[0, 0], [len, 0], [len, WIDE], [0, WIDE]]) { const [x, z] = corner(s ? k + 1 : k, d); paved.p.push(x, DECK, z); paved.t.push(d, L[k] + s); paved.c.push(...SLAB.map((c) => Math.round(c * 255)), 3); }
     paved.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
     // The road behind it: a verge, two lanes and the far verge, a little lower than the walk
-    const ROAD = [[WIDE + 0.3, WIDE + 3, '#7C7258', 4], [WIDE + 3, WIDE + 14, '#4A4744', 1], [WIDE + 14, WIDE + 34, '#80745A', 4]];
+    const ROAD = [[WIDE, WIDE + 3, '#7C7258', 4], [WIDE + 3, WIDE + 14, '#4A4744', 1], [WIDE + 14, WIDE + 34, '#80745A', 4]];
     for (const [d0, d1, colour, kind] of ROAD) {
       const o2 = paved.p.length / 3, c = linear(colour);
-      for (const [s, d] of [[0, d0], [len, d0], [len, d1], [0, d1]]) { const [x, z] = q(s, d); paved.p.push(x, DECK - 0.15, z); paved.t.push(kind === 1 ? d - WIDE - 8.5 : d, L[k] + s); paved.c.push(...c.map((v) => Math.round(v * 255)), kind); }
+      for (const [s, d] of [[0, d0], [len, d0], [len, d1], [0, d1]]) { const [x, z] = corner(s ? k + 1 : k, d); paved.p.push(x, DECK - 0.15, z); paved.t.push(kind === 1 ? d - WIDE - 8.5 : d, L[k] + s); paved.c.push(...c.map((v) => Math.round(v * 255)), kind); }
       paved.i.push(o2, o2 + 1, o2 + 2, o2, o2 + 2, o2 + 3);
     }
     // The wall down to the water, the railing of red sandstone along it, and the kerb on the road side
@@ -106,7 +113,11 @@ function promenade(K, H, S) {
       H.quad(f(s + 0.36, DECK + 0.08, -0.18), f(e, DECK + 0.08, -0.18), f(e, DECK + 0.98, -0.18), f(s + 0.36, DECK + 0.98, -0.18), CELLS.rails, solid('#B0805F'), { area: [0, 0.52, 1, 0.99] });
     }
     box(K, f, 0, len, DECK - 1.6, DECK + 0.15, -WIDE - 0.3, -WIDE, STONE, { faces: 'fbt', low: 0.7 });
-    for (let s = (13 - L[k] % 26 + 26) % 26; s < len; s += 26) { post(K, f, s, -WIDE + 0.6, DECK, DECK + 6.5, 0.1, 0.06, 6, IRON, { cap: false }); box(K, f, s - 0.2, s + 0.2, DECK + 6.4, DECK + 6.65, -WIDE + 0.4, -WIDE + 1.6, PALE, { faces: 'flrbtu' }); lamps.push(...f(s, DECK + 6.5, -WIDE + 1.2)); }
+    { // the low wall beyond the road
+      const c = corner(k, FAR), e = corner(k + 1, FAR), l = Math.hypot(e[0] - c[0], e[1] - c[1]), g = frame(c[0], c[1], (e[0] - c[0]) / l, (e[1] - c[1]) / l);
+      box(K, g, -0.1, l + 0.1, DECK - 0.2, DECK + 0.75, -0.18, 0.18, STONE, { cell: CELLS.plaster, faces: 'flrb', low: 0.6, high: 0.9 }); box(K, g, -0.12, l + 0.12, DECK + 0.75, DECK + 0.85, -0.24, 0.24, solid('#A8755A'), { faces: 'flrbt' });
+    }
+    for (let s = (13 - L[k] % 26 + 26) % 26; s < len; s += 26) { slim(K, () => post(K, f, s, -WIDE + 0.6, DECK, DECK + 6.5, 0.1, 0.06, 6, IRON, { cap: false })); box(K, f, s - 0.2, s + 0.2, DECK + 6.4, DECK + 6.65, -WIDE + 0.4, -WIDE + 1.6, PALE, { faces: 'flrbtu' }); lamps.push(...f(s, DECK + 6.5, -WIDE + 1.2)); }
   });
   // Where people stroll and stand (the main thread draws them), and a few carts, drawn last and sorted by how busy it must be for them to be there
   seed = 2027;
@@ -116,7 +127,7 @@ function promenade(K, H, S) {
     const d = n % 6 === 0 ? -1.2 : -between(2, WIDE - 1.5);
     const sells = n < 46 && n % 9 === 0, need = sells ? 0.2 + rnd() * 0.8 : rnd(), [x, , z] = sells ? f(s + 1.2, 0, d - 0.2) : f(s, 0, d);
     people.push([need, x, z, sells ? undefined : n % 6 === 0 ? Math.atan2(-t[1], t[0]) : undefined, sells]);
-    if (sells) crowd.push([need, () => cart(S, f.sub(s, d - 0.8, 0.1))]);
+    if (sells) { const c = f.sub(s, d - 0.8, 0.1), [ax, , az] = c(-0.55, 0, 0), [bx, , bz] = c(0.55, 0, 0); crowd.push([need, () => cart(S, c)]); things.push([ax, az, bx, bz, 0.6, need, 'crowd']); }
   }
   crowd.sort((x, y) => x[0] - y[0]);
   S.fixed = S.i.length;
@@ -136,6 +147,13 @@ onmessage = ({ data }) => {
     const t0 = performance.now(), { front, body, holes } = palace(), S = new Kit(), K = new Kit(), H = new Kit();
     // The promenade's own pieces join the palace's
     const [length, people] = promenade(K, H, S);
+    const last = SHORE.length - 1, side = (d) => SHORE.map((_, k) => corner(k, d)), a = SHORE[0], b = SHORE[1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const along = (list, k, way) => { const p = list[k], q = list[k + way], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) / l, p[1] + (q[1] - p[1]) / l]; }; // a metre in from the end
+    const ends = (list) => [along(list, 0, 1), ...list.slice(1, -1), along(list, last, -1)];
+    const map = walkmap({
+      kits: [K, H], floors: [paved], base: DECK, low: DECK - 0.25, outline: [...ends(side(-0.3)), ...ends(side(FAR + 0.3)).reverse()],
+      home: [a[0] + (b[0] - a[0]) / len * 40 + (b[1] - a[1]) / len * 4, a[1] + (b[1] - a[1]) / len * 40 - (b[0] - a[0]) / len * 4], barrier: (p, q) => barricades(K, p, q, DECK - 0.1),
+    });
     const join = (into, kit) => { const o = into.p.length / 3; into.p.push(...kit.p); into.n.push(...kit.n); into.t.push(...kit.t); into.c.push(...kit.c); into.i.push(...kit.i.map((v) => v + o)); };
     join(body, K); join(holes, H);
     // Trees round the lake, not mirrored in it
@@ -149,6 +167,6 @@ onmessage = ({ data }) => {
     const parts = { trunks: trunks.out(), leaves: leaves.out(), front: front.out(), solid: body.out(), holes: holes.out(), small: S.out() };
     const flat = { position: new Float32Array(paved.p), pic: new Float32Array(paved.t), tint: new Uint8Array(paved.c), index: new Uint16Array(paved.i) }, bulbs = new Float32Array(lamps);
     const buffers = [...Object.values(parts), flat].flatMap((p) => Object.values(p).filter(ArrayBuffer.isView).map((a) => a.buffer));
-    postMessage({ parts, flat, bulbs, shore: SHORE, length, wide: WIDE, deck: DECK, people, ms: performance.now() - t0 }, [...buffers, bulbs.buffer]);
+    postMessage({ parts, flat, bulbs, shore: SHORE, length, wide: WIDE, deck: DECK, far: FAR, people, map, things, ms: performance.now() - t0 }, [...buffers, bulbs.buffer, map.dist.buffer, map.floor.buffer, map.solid.buffer]);
   } catch (error) { postMessage({ error: String(error.stack ?? error) }); }
 };

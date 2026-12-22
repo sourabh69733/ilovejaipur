@@ -24,7 +24,9 @@ export function createCrowd({ shared, phone, outfit }) {
     const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     const list = people.map(([need, x, z, turn], k) => {
       const p = new Person(dressed(rnd), rnd());
-      Object.assign(p, { need, x, z, y, home: [x, z], turn: turn ?? rnd() * TAU, pace: 0.95 + rnd() * 0.45, walks: rnd() < roam, wait: rnd() * 9, path: null, i: 0, stuck: 0, pose: IDLE[Math.floor(rnd() * IDLE.length)], glance: rnd() * 6 });
+      const n = walk?.walk?.nearest(x, z); // not inside a stall or a wall
+      if (n && n.off < 2) { x = n.x; z = n.z; }
+      Object.assign(p, { need: n && n.off >= 2 ? 9 : need, x, z, y: walk?.floor?.(x, z) ?? y, home: [x, z], turn: turn ?? rnd() * TAU, pace: 0.95 + rnd() * 0.45, walks: rnd() < roam, wait: rnd() * 9, path: null, i: 0, stuck: 0, pose: IDLE[Math.floor(rnd() * IDLE.length)], glance: rnd() * 6 });
       p.face = p.turn;
       if (p.pose === 'photo' && turn === undefined) p.pose = 'easy';
       return p;
@@ -50,7 +52,8 @@ export function createCrowd({ shared, phone, outfit }) {
       if (d > 6 && d < 45 && !place.list.some((q) => q !== p && Math.hypot(q.x - x, q.z - z) < 0.9)) goal = [x, z];
     }
     if (!goal) { p.wait = 2; return; }
-    p.path = walk.path(walk.local(p.x, p.z), walk.local(...goal)).map(([u, v]) => walk.world(u, v));
+    p.path = walk.path(walk.local(p.x, p.z), walk.local(...goal))?.map(([u, v]) => walk.world(u, v)) ?? null;
+    if (!p.path) { p.wait = 3; return; }
     p.i = 1; p.stuck = 0; p.home = goal;
   }
 
@@ -103,11 +106,13 @@ export function createCrowd({ shared, phone, outfit }) {
     if (p.lane) {
       const [x0, z0, x1, z1] = p.lane, l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, d = -(nx - x0) * uz + (nz - z0) * ux, over = d - clamp(d, -0.6, 0.6);
       nx += uz * over; nz -= ux * over;
-    } else if (place.walk && (p.walks || p.startled)) { // walls: slide along them
+    }
+    if (place.walk && (p.walks || p.lane || p.startled)) { // walls: slide along them
       const [sx, sz] = slide(place.walk, p.x, p.z, nx, nz), off = Math.hypot(sx - nx, sz - nz);
       if (off > 0.001 && off < 3) { p.vx = (sx - p.x) / dt; p.vz = (sz - p.z) / dt; const v = Math.hypot(p.vx, p.vz); if (v > 1.6) { p.vx *= 1.6 / v; p.vz *= 1.6 / v; } nx = sx; nz = sz; }
     }
     p.x = nx; p.z = nz;
+    if (place.walk?.floor && (p.vx || p.vz)) p.y += (place.walk.floor(nx, nz) - p.y) * Math.min(1, dt * 12); // up and down kerbs
     const v = Math.hypot(p.vx, p.vz), to = v > 0.25 ? Math.atan2(p.vx, p.vz) : p.face ?? p.turn;
     p.turn += clamp(shortest(to - p.turn) * Math.min(1, dt * 6), -4 * dt, 4 * dt);
     // Eyes: at you when you come close, else here and there
@@ -161,7 +166,7 @@ export function createCrowd({ shared, phone, outfit }) {
       folk.group.updateMatrixWorld();
       for (const k of KINDS) { for (const l of lists[k]) l.length = 0; dark[k].length = 0; }
       all.sort((a, b) => a[0].far - b[0].far);
-      const rows = [], left = [Infinity, folk.room[1], phone ? 2 : 14];
+      const rows = [], left = [Infinity, folk.room[1], phone ? 1 : 14];
       let row = 0;
       const put = (p, fine, solid) => {
         p.write(folk.table, row, ox, oz);

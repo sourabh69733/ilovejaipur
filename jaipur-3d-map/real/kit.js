@@ -17,6 +17,7 @@ const PAINT = ['#E8E8E6', '#B8BBBE', '#8E1F24', '#24364F', '#DADAD4', '#4E5256',
 
 class Kit {
   p = []; n = []; t = []; c = []; i = [];
+  thin = []; // stretches of i too slim to stop a camera, for walkmap.js
   when = 255; // tint alpha: 255 always there, 1 to 119 people and carts (the crowd level they need), 130 to 248 shop fronts (the share of shops open they need)
   // Corners run bottom left, bottom right, top right, top left, seen from the front. area: part of an atlas cell, y down.
   // normals: one per corner, for rounded things.
@@ -98,9 +99,28 @@ function bangla(kit, f, s, d0, d1, y, w, rise, tint, steps = 6) {
   }
 }
 
+// Draws something slim, like a post, and marks it so
+function slim(kit, draw) { const from = kit.i.length; draw(); kit.thin.push([from, kit.i.length]); }
+
+// A police barricade on wheels, as at the ends of streets closed to traffic. s0 to s1 along, about 2 m long.
+function barricade(kit, f, s0, s1) {
+  const pipe = solid('#D8DADB'), yellow = solid('#E3B21F'), red = solid('#B3261E'), white = solid('#EDEBE4'), n = 6, w = (s1 - s0 - 0.12) / n;
+  slim(kit, () => {
+    for (const s of [s0 + 0.03, s1 - 0.03]) { box(kit, f, s - 0.03, s + 0.03, 0.1, 1.2, -0.03, 0.03, pipe); box(kit, f, s - 0.03, s + 0.03, 0.08, 0.14, -0.32, 0.32, pipe); for (const d of [-0.28, 0.28]) box(kit, f, s - 0.025, s + 0.025, 0, 0.1, d - 0.05, d + 0.05, BLACK, { faces: 'flrb' }); }
+    for (const y of [0.22, 1.14]) box(kit, f, s0, s1, y, y + 0.05, -0.025, 0.025, pipe, { faces: 'fbtu' });
+    box(kit, f, s0 + 0.06, s1 - 0.06, 0.34, 0.78, -0.012, 0.012, yellow, { faces: 'fbt' });
+    for (let k = 0; k < n; k++) box(kit, f, s0 + 0.06 + k * w, s0 + 0.06 + (k + 1) * w, 0.84, 1.08, -0.014, 0.014, k % 2 ? white : red, { faces: 'fb' });
+  });
+}
+// A row of them from a to b, [x, z] points
+function barricades(kit, a, b, y = 0) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 2.1)), w = l / n, g = frame(a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l), f = (s, h, d) => { const q = g(s, h, d); q[1] += y; return q; };
+  for (let k = 0; k < n; k++) barricade(kit, f, k * w + 0.05, (k + 1) * w - 0.05);
+}
+
 function tree(A, x, z, size) {
   const f = frame(x, z, 1, 0), bark = solid('#5E4A3A'), up = size * 0.42;
-  post(A.solid, f, 0, 0, 0, up, size * 0.045, size * 0.03, 6, bark, { cap: false, low: 0.7 });
+  slim(A.solid, () => post(A.solid, f, 0, 0, 0, up, size * 0.045, size * 0.03, 6, bark, { cap: false, low: 0.7 }));
   for (let k = 0; k < 3; k++) { const a = k * 2.1 + x, g = f.sub(0, 0, a), b = up * 0.95; A.solid.quad(g(-0.1, b, 0), g(0.12, b, 0), g(size * 0.2, b + size * 0.22, 0), g(size * 0.17, b + size * 0.24, 0), PLAIN, bark); }
   const lobes = [0, 1, 2, 3].map((k) => [Math.cos(k * 1.7 + x) * size * 0.17, (k % 2) * size * 0.13 - size * 0.03, Math.sin(k * 1.7 + x) * size * 0.17]);
   for (let k = 0; k < 36; k++) {

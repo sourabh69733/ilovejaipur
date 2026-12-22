@@ -105,7 +105,7 @@ async function create({ tapped, watch, params }) {
     points.matrix.copy(at);
     lamps.add(points);
     totals.memory += stretch.memory.bytes;
-    crowd.add('hawa-mahal', { people: stretch.people, y: 0, seed: 77, perLane: phone ? 4 : 7, lanes: street.LANES.map(([a, b, c, d]) => [...street.world(a, b), ...street.world(c, d)]) });
+    crowd.add('hawa-mahal', { people: stretch.people, y: 0, walk: street, seed: 77, perLane: phone ? 4 : 7, lanes: street.LANES.map(([a, b, c, d]) => [...street.world(a, b), ...street.world(c, d)]) });
     crowd.setLife(life.crowd);
     shadowStale = true;
     pick(true);
@@ -120,7 +120,7 @@ async function create({ tapped, watch, params }) {
   const monumentBox = new Box3(new Vector3(PLACE.x - 10, 0, PLACE.z - 22), new Vector3(PLACE.x + 8, 27, PLACE.z + 14));
   const nav = createNav({
     camera, canvas, keys: $('#map'), size: index.size, street, landmark: monumentBox, reduced, invalidate: () => invalidate(), floor: (x, z) => (world?.ready ? world.heightAt(x, z) : 0),
-    onMode: (foot) => guide.mode(foot), onWalk: () => guide.did('walk'), onLook: () => guide.did('look'), onMiss: () => guide.miss(), onLeave: () => $('#close').focus(),
+    onMode: (foot) => guide.mode(foot), onCatch: (on, refused) => guide.caught(on, refused), onWalk: () => guide.did('walk'), onLook: () => guide.did('look'), onMiss: () => guide.miss(), onLeave: () => $('#close').focus(),
     onPov: () => { self?.changed(); guide.did('look'); }, bump: crowd?.bump, pov,
   });
   let self = null;
@@ -147,12 +147,12 @@ async function create({ tapped, watch, params }) {
     // On a phone the buttons wrap to two or three rows, and the hint sits on top of them
     new ResizeObserver(([e]) => canvas.parentElement.style.setProperty('--bar', `${e.target.offsetHeight}px`)).observe($('.panel.bottom'));
     const box = $('#hint'), done = new Set();
-    let foot = false, high = false, touch = phone, until = 0;
+    let foot = false, high = false, touch = phone, until = 0, held = false, drag = false;
     $('#map').addEventListener('pointerdown', (e) => { if ((e.pointerType !== 'mouse') !== touch) { touch = !touch; $('#map').classList.toggle('touch', touch); say(); } }, true);
     $('#map').classList.toggle('touch', touch);
     const say = () => {
       const tap = touch ? 'Tap' : 'Click', here = current?.street ? current : null;
-      const text = foot ? (done.has('walk') && done.has('look') ? '' : touch ? `Push the pad to walk, or tap the ${here?.ground ?? 'road'}. Drag to look around.` : `W A S D or a click to walk, Shift to run. Drag to look, scroll to move the camera.`)
+      const text = foot ? (held ? (done.has('free') ? '' : 'Press Esc to free the mouse.') : done.has('walk') && done.has('look') ? '' : touch ? 'Push the pad to walk. Drag anywhere else to look around.' : `W A S D to walk, Shift to run. ${drag ? 'Drag' : 'Click'} to look around with the mouse.`)
         : real && high && here ? `${tap} ${here.walkText} to walk there.`
         : real && here ? `${tap} ${here.nearText}. ${touch ? 'Drag to move, pinch to zoom.' : 'Drag to move, scroll to zoom.'}`
           : touch ? 'Drag to move, pinch to zoom, twist to turn.' : 'Drag to move, scroll to zoom, right-drag to turn.';
@@ -172,6 +172,7 @@ async function create({ tapped, watch, params }) {
         name('[data-do=in]', on ? 'Walk forward' : 'Zoom in'); name('[data-do=out]', on ? 'Walk back' : 'Zoom out');
         say();
       },
+      caught(on, refused) { held = on; drag = !!refused; clearTimeout(until); if (on) until = setTimeout(() => { done.add('free'); say(); }, 5000); say(); },
       touched() { if (!touch) { touch = true; $('#map').classList.add('touch'); } },
       high(on) { if (on !== high) { high = on; if (!foot) say(); } },
       did(what) { if (!foot || done.has(what)) return; done.add(what); say(); },
@@ -179,22 +180,17 @@ async function create({ tapped, watch, params }) {
     };
   })();
   guide.say();
-  // The walkable streets in red from high up, a pin on Hawa Mahal, a ring on the road where a click leads, and the small overview map
+  // The walkable streets in red from high up, a pin on Hawa Mahal, and the small overview map
   const signs = (() => {
     const walks = street ? street.AREAS.map((ring) => ring.map(([u, v]) => { const [x, z] = street.world(u, v); return [x, -z]; })) : [], pin = $('#pin'), at = new Vector3();
-    const paint = (round) => new ShaderMaterial({
+    const colour = new ShaderMaterial({
       transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uFade: { value: 1 } },
-      vertexShader: 'varying vec2 vAt; void main() { vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: round
-        ? 'varying vec2 vAt; void main() { float d = length(vAt - .5) * 2., w = fwidth(d); float a = max((1. - smoothstep(1. - w, 1., d)) * smoothstep(.72 - w, .72, d), .28 * (1. - step(.72, d))); gl_FragColor = vec4(1., .96, .91, a * .9); }'
-        : 'uniform float uFade; void main() { gl_FragColor = vec4(.78, .20, .27, uFade); }',
+      vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform float uFade; void main() { gl_FragColor = vec4(.78, .20, .27, uFade); }',
     });
-    const flat = (points, index) => { const s = new BufferGeometry(); s.setAttribute('position', new BufferAttribute(new Float32Array(points.flatMap(([x, y]) => [x, 0, -y])), 3)); s.setAttribute('uv', new BufferAttribute(new Float32Array(points.flatMap((_, i) => [i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0])), 2)); s.setIndex(index); return s; };
-    const ring = new Mesh(flat([[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9], [-0.9, 0.9]], [0, 1, 2, 0, 2, 3]), paint(true));
-    const red = new Group(), colour = paint(false);
-    ring.renderOrder = 2;
-    ring.frustumCulled = false;
-    if (street) scene.add(red, ring);
+    const flat = (points, index) => { const s = new BufferGeometry(); s.setAttribute('position', new BufferAttribute(new Float32Array(points.flatMap(([x, y]) => [x, 0, -y])), 3)); s.setIndex(index); return s; };
+    const red = new Group();
+    if (street) scene.add(red);
     let overview = null;
     const overviewParts = {
       canvas: $('#mini'), size: index.size, walks, marks: [['Hawa Mahal', PLACE.x, -PLACE.z, true], ['Badi Chaupar', 2158, 2004]],
@@ -223,14 +219,12 @@ async function create({ tapped, watch, params }) {
       async load() { // after the first view
         try { overview = (await import('./overview.js')).createOverview(overviewParts); await overview.load(); invalidate(); } catch (error) { console.warn(error); }
       },
-      warm: [ring.material, colour],
+      warm: [colour],
       place() { // just before a frame is drawn
-        const { foot, span, spot, target } = nav, street = nav.street, high = street && current?.street === street && !foot ? clamp((span - 150) / 250, 0, 1) * (1 - clamp((span - 1600) / 800, 0, 1)) : 0, you = foot ? nav.me : target;
+        const { foot, span, target } = nav, street = nav.street, high = street && current?.street === street && !foot ? clamp((span - 150) / 250, 0, 1) * (1 - clamp((span - 1600) / 800, 0, 1)) : 0, you = foot ? nav.me : target;
         red.visible = high > 0;
         guide.high(high > 0.1);
         colour.uniforms.uFade.value = high * 0.62;
-        ring.visible = !!spot && street && (!foot || spot.off !== undefined);
-        if (ring.visible) { const [x, z] = street.world(spot.u, spot.v); ring.position.set(x, (street.ground ?? 0) + 0.3, z); ring.scale.setScalar(foot ? 1 : clamp(span / 45, 1, 5)); }
         if (high) at.copy(current.pinAt).project(camera);
         pin.hidden = !high || script || at.z > 1 || Math.abs(at.x) > (phone ? 0.7 : 0.92) || Math.abs(at.y) > 0.8;
         if (!pin.hidden) pin.style.transform = `translate(${((at.x + 1) / 2 * canvas.clientWidth).toFixed(1)}px, ${((1 - at.y) / 2 * canvas.clientHeight).toFixed(1)}px) translate(-50%, -100%)`;
@@ -650,7 +644,7 @@ async function create({ tapped, watch, params }) {
       setRes(moving || coasting ? LEVELS[level].res : Math.min(2, devicePixelRatio));
       dirty = false;
       const distance = nav.foot ? 12 : nav.span, wide = nav.span;
-      camera.near = clamp(distance * 0.04, real ? 0.5 : 2, 40);
+      camera.near = nav.foot ? 0.16 : clamp(distance * 0.04, real ? 0.5 : 2, 40); // on foot a wall can be a hand away
       camera.far = Math.max(9000, reachNow * 1.15);
       camera.updateProjectionMatrix();
       streets.visible = wide < 2600;

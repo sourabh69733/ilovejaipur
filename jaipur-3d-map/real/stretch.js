@@ -1,5 +1,6 @@
 // The detailed stretch on the main thread: puts the worker's shapes on screen, picks their detail, and runs the traffic.
 import { Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, Vector3, Sphere } from '../vendor/three-0.187.0.min.js';
+import { createGround, measured } from '../walk.js';
 import { setPictures, stretchMaterial, monumentMaterial, pavedMaterial, photoMaterial } from './look.js';
 
 const MIDDLE = [2158, 2004], TURN = -Math.atan2(0.246, 0.969);
@@ -15,67 +16,47 @@ export function offStreet(x, z) {
 }
 
 // Where a visitor can walk: both roads and the ring round the pool of Badi Chaupar. All in [u, v].
-const RING = 22.2, EAST = [-133, 238, -9.6, 6], DIVIDERS = [[38, 244, -1.65], [-139, -38, -1.4]];
+const RING = 22.2, EAST = [-133, 238, -9.6, 6];
 const facing = (du, dv) => Math.atan2(-(0.246 * du + 0.969 * dv), 0.969 * du - 0.246 * dv) * 180 / Math.PI; // the turn of a view that looks along [du, dv]
 const within = (v, a, b) => Math.min(b, Math.max(a, v));
-const PARTS = { // nearest point of each
+const PARTS = { // the roads' middles, until the worker's map of all the open ground is here
   main: (u, v) => [within(u, EAST[0], EAST[1]), within(v, EAST[2], EAST[3])],
   cross: (u, v) => { const q = within(v, -143, 143), t = Math.max(0, -33 - q); return [within(u, (q < 0 ? -9.9 : -8.5) - t * 0.036, (q < 0 ? 5.7 : 8.4) - t * 0.0385), q]; },
   square: (u, v) => { const r = Math.hypot(u, v), k = r > 30 ? 30 / r : 1; return [u * k, v * k]; },
 };
-const aside = (u, v, across) => { // not into the pool, the railing of the dividers or a lamp post
-  const r = Math.hypot(u, v);
-  if (r < RING) { const a = r < 0.5 ? 0.6 : Math.atan2(v, u); return [Math.cos(a) * RING, Math.sin(a) * RING]; }
-  if (across) return [u, v];
-  const beside = (q, line) => (Math.abs(q - line) < 2.4 ? line + (q < line ? -2.4 : 2.4) : q);
-  for (const [u0, u1, line] of DIVIDERS) if (u > u0 && u < u1) return [u, beside(v, line)];
-  if (Math.abs(v) > 39) return [beside(u, v < 0 ? -2.2 + (v + 39) * 0.038 : 0.3), v];
-  return [u, v];
-};
+const offPool = (u, v) => { const r = Math.hypot(u, v); if (r >= RING) return [u, v]; const a = r < 0.5 ? 0.6 : Math.atan2(v, u); return [Math.cos(a) * RING, Math.sin(a) * RING]; };
+const partOf = (u, v) => Object.entries(PARTS).map(([part, f]) => { const [a, b] = f(u, v); return { part, u: a, v: b, off: Math.hypot(a - u, b - v) }; }).reduce((p, q) => (q.off < p.off - 0.01 ? q : p));
+let ground = null; // the walking map
 export const STREET = {
   AREAS: [[[-135, -11], [240, -11.4], [240, 7.2], [-135, 8.2]], [[-10.8, 8], [9.2, 8], [10.2, 145], [-9, 145]], [[-15, -145], [2.3, -145], [6.6, -11], [-10.8, -11]]], // the same roads, for colouring
   eye: 1.7, off: offStreet, 
-  wall(x, y, z) { // for the camera behind you: the shop fronts, and the railings in the middle of the roads
-    if (offStreet(x, z) > 0.4) return true;
-    if (y > 1.5) return false;
-    const [u, v] = local(x, z);
-    return DIVIDERS.some(([u0, u1, line]) => u > u0 && u < u1 && Math.abs(v - line) < 0.5) || (Math.abs(v) > 39 && Math.abs(u - (v < 0 ? -2.2 + (v + 39) * 0.038 : 0.3)) < 0.5);
-  },
+  wall: (x, y, z) => (ground ? ground.solid(x, y, z) : offStreet(x, z) > 0.4), // for the camera behind you
+  floor: (x, z) => ground?.height(x, z) ?? 0,
+  get walk() { return ground; },
   // Lines along both sides of the roads where people stroll, just off the kerb and clear of the traffic: [u, v, u, v]
   LANES: [[34, -10.3, 238, -10.5], [34, 7.6, 238, 6.2], [-34, -10.1, -134, -10.3], [-34, 7.4, -134, 7.2], [5.7, -34, 1.4, -142], [-9.9, -34, -14, -142], [8.3, 34, 9.3, 142], [-8.5, 34, -8.2, 142]],
   local: (x, z) => local(x, z).map((c) => c / (0.246 ** 2 + 0.969 ** 2)), // the axis is rounded, so this makes it the exact inverse of world()
   world: (u, v) => [MIDDLE[0] + 0.246 * u + 0.969 * v, -(MIDDLE[1] + 0.969 * u - 0.246 * v)],
   STANDS: { hawa: { u: 95, v: 6, turn: facing(0.1, -1), tilt: 104 }, bazaar: { u: 126, v: 5.4, turn: facing(1, innerWidth < innerHeight ? 0.42 : 0.3), tilt: 93 } },
-  nearest(u, v, across = false) { // across: may be on a divider, on the way over it
-    let best = null;
-    for (const [part, f] of Object.entries(PARTS)) { const [a, b] = f(u, v), off = Math.hypot(a - u, b - v); if (!best || off < best.off - 0.01) best = { u: a, v: b, off, part }; }
-    const [a, b] = aside(best.u, best.v, across);
-    return { ...best, u: a, v: b };
+  nearest(u, v) {
+    if (ground) { const n = ground.nearest(...this.world(u, v)), [a, b] = this.local(n.x, n.z); return { u: a, v: b, off: n.off }; }
+    const best = partOf(u, v), [a, b] = offPool(best.u, best.v);
+    return { u: a, v: b, off: best.off };
   },
   // The turn that looks along the road, whichever way is nearer to the given one
   along(u, v, turn) {
-    const [a, b] = this.nearest(u, v).part === 'cross' ? [facing(0, 1), facing(0, -1)] : [facing(1, 0), facing(-1, 0)], away = (t) => Math.abs(((t - turn) % 360 + 540) % 360 - 180);
+    const [a, b] = partOf(u, v).part === 'cross' ? [facing(0, 1), facing(0, -1)] : [facing(1, 0), facing(-1, 0)], away = (t) => Math.abs(((t - turn) % 360 + 540) % 360 - 180);
     return away(a) < away(b) ? a : b;
   },
-  // The way on foot from a to b, as [u, v, metres so far]. Corners go over the square, and round the pool.
-  path([u0, v0], [u1, v1]) {
-    const part = (u, v) => (Math.hypot(u, v) < 31 ? 'square' : this.nearest(u, v).part), a = part(u0, v0), b = part(u1, v1), corners = [[u0, v0]];
-    if (a !== b) for (const [p, u, v] of [[a, u0, v0], [b, u1, v1]]) if (p !== 'square') corners.push(p === 'main' ? [Math.sign(u) * 27, v] : [u, Math.sign(v) * 27]);
-    corners.push([u1, v1]);
-    const points = [];
-    for (let i = 1; i < corners.length; i++) {
-      const [p, q] = [corners[i - 1], corners[i]], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.5));
-      for (let k = i === 1 ? 0 : 1; k <= n; k++) { let u = p[0] + (q[0] - p[0]) * k / n, v = p[1] + (q[1] - p[1]) * k / n; const r = Math.hypot(u, v); if (r < RING && r > 0.01) { u *= RING / r; v *= RING / r; } const l = points.at(-1); points.push([u, v, l ? l[2] + Math.hypot(u - l[0], v - l[1]) : 0]); }
-    }
-    return points;
-  },
+  // The way on foot from a to b, as [u, v, metres so far], or null if there is none
+  path(a, b) { const line = ground?.route(this.world(...a), this.world(...b)); return line ? measured(line.map((p) => this.local(...p))) : null; },
 };
 
 // Closed loops of [u, v], traffic keeping left and going round Badi Chaupar clockwise.
 const LOOPS = [
-  [[-138, -8.2], [-40, -8], [-27, -15], [-12, -25], [8, -27], [26, -15], [40, -8], [242, -8.2], [246, -2], [242, 4.4], [40, 5.6], [26, 14], [10, 25.5], [-12, 25], [-27, 14], [-40, 5.4], [-138, 5], [-141, -2]],
-  [[-138, -5], [-40, -4.9], [-24, -12], [-9, -22.5], [8, -23.5], [23, -12], [40, -5], [242, -5.2], [248, -2], [242, 1.2], [40, 2.4], [23, 11], [9, 22.5], [-11, 22], [-23, 11], [-40, 2.2], [-138, 2.2], [-144, -2]],
-  [[-0.5, -148], [3.6, -42], [13, -27], [25, -14], [28, 0], [23, 16], [12, 27], [6.2, 42], [7, 148], [1, 151], [-5, 148], [-5.8, 42], [-13, 26], [-25, 13], [-28, 0], [-24, -15], [-14, -26], [-7.6, -42], [-11.6, -148], [-6, -151]],
+  [[-128, -8.2], [-40, -8], [-27, -15], [-12, -25], [8, -27], [26, -15], [40, -8], [230, -8.2], [234.5, -2], [230, 4.4], [40, 5.6], [26, 14], [10, 25.5], [-12, 25], [-27, 14], [-40, 5.4], [-128, 5], [-132.5, -2]],
+  [[-128, -5], [-40, -4.9], [-24, -12], [-9, -22.5], [8, -23.5], [23, -12], [40, -5], [230, -5.2], [236.5, -2], [230, 1.2], [40, 2.4], [23, 11], [9, 22.5], [-11, 22], [-23, 11], [-40, 2.2], [-128, 2.2], [-134.5, -2]],
+  [[-0.5, -138], [3.6, -42], [13, -27], [25, -14], [28, 0], [23, 16], [12, 27], [6.2, 42], [7, 138], [1, 142], [-5, 138], [-5.8, 42], [-13, 26], [-25, 13], [-28, 0], [-24, -15], [-14, -26], [-7.6, -42], [-11.6, -138], [-6, -142]],
 ];
 const SPEED = [6.2, 5, 5.4];
 
@@ -148,6 +129,10 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       for (const m of meshes) m.userData.middle = m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld);
       const [c, s] = [Math.cos(TURN), Math.sin(TURN)];
       people = data.people.map(([need, x, z]) => [need, MIDDLE[0] + x * c + z * s, -MIDDLE[1] - x * s + z * c]);
+      ground = createGround(data.map, (x, z) => { const [u, v] = STREET.local(x, z); return [v, -u]; }, (x, z) => STREET.world(-z, x));
+      ground.setThings([...data.things, ...PARKED.map(([u, v, t]) => { const a = Math.sin(t), b = Math.cos(t); return [v - b, -u - a, v + b, -u + a, 0.7, 0, 'crowd']; })]);
+      ground.setLife(life);
+      memory.bytes += ground.bytes;
       timing = data.ms;
       ready = true;
       onReady(data.bulbs, group.matrixWorld);
@@ -224,6 +209,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   }
   function setLife(next) {
     life = next;
+    ground?.setLife(next);
     for (const m of meshes) if (m.userData.steps) crowded(m);
     for (const m of moving) { m.count = Math.round(m.userData.full * next.traffic); m.userData.triangles = m.geometry.index.count / 3 * m.count; }
     if (ready || moving.length) placeTraffic(0);
@@ -274,7 +260,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       let seen = 0;
       for (const m of meshes) {
         const { name, layer, middle, triangles } = m.userData, far = middle.distanceTo(camera.position), rough = far > (phone ? 420 : 700) * trim;
-        m.visible = /hoto/.test(layer) ? (name !== 'hawa' || front) && (layer === 'photo' ? !rough || name !== 'hawa' : rough) : layer === 'small' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
+        m.visible = /hoto/.test(layer) ? (name !== 'hawa' || front) && (layer === 'photo' ? !rough || name !== 'hawa' : rough) : layer === 'small' || layer === 'bars' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
         if (m.visible) { ball.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); if (frustum.intersectsSphere(ball)) seen += triangles; }
       }
       const near = this.near(camera), close = waiting.filter((w) => w.at.distanceTo(camera.position) < (phone ? 130 : 400));
