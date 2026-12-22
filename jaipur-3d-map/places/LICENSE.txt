@@ -52,8 +52,9 @@ jantar-mantar/stone-2048.avif, jantar-mantar/stone-1024.avif, jantar-mantar/ston
 Shape of Jantar Mantar
   Outline, paths, lawns and the places of most instruments from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0
   The Small Sundial, the hanging discs and the western lawns are placed by eye from photos. Sizes are read from photos and are
-  estimates. The sundials' angles are worked out from the latitude, and their shadows give the sun's time to about a minute.
-  The lines in the bowls are simplified. The ground and the bowls' platforms are level, which they are not in Jaipur.
+  estimates. The big sundial's proportions, its court and its doors are worked out from three photos, and the court's depth is a
+  guess. The sundials' angles are worked out from the latitude, and their shadows give the sun's time to about a minute.
+  The lines in the bowls are simplified. Apart from the court the ground is level, which it is not in Jaipur.
   Trees, benches, railings, boards and people are drawn to look typical and do not show what is there.
 
 Hours, prices and tips in places.json
