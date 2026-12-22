@@ -14,6 +14,11 @@ export function openNow(place, ms = Date.now()) {
   return place.open.some(([a, b]) => minute >= a && minute < b);
 }
 
+// Google Maps with its traffic layer, in a tab of its own. A plain link: nothing is asked of Google until it is clicked.
+export const trafficUrl = (lat, lon) => `https://www.google.com/maps/@?api=1&map_action=map&center=${lat.toFixed(5)}%2C${lon.toFixed(5)}&zoom=16&layer=traffic`;
+// Map metres (UTM 43N, counted from 75.805 E, 26.905 N) to latitude and longitude, good to a few metres over the whole map
+export const latLon = (x, y) => [26.905 + 9.02782e-6 * y - 5.7395e-8 * x, 75.805 + (1.006966e-5 + 8.0226e-13 * y) * x + 6.4017e-8 * y];
+
 // onGo(place, how): the visitor chose a place. how: 'list', 'pin', 'step' or 'url'.
 export function createPlaces({ data, camera, canvas, phone, onGo, onOverview }) {
   const places = data.places, byId = new Map(places.map((p) => [p.id, p])), at = new Vector3();
@@ -77,6 +82,7 @@ export function createPlaces({ data, camera, canvas, phone, onGo, onOverview }) 
     const price = p.entry ?? (p.indian === p.international ? p.indian : p.indian ? `Indian visitors ${p.indian}, foreign visitors ${p.international}` : null);
     const guide = make('a', { href: SITE + p.source, textContent: 'Read the guide', target: '_blank', rel: 'noopener' });
     const road = make('a', { href: `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`, textContent: 'Directions', target: '_blank', rel: 'noopener' });
+    const traffic = make('a', { href: trafficUrl(p.lat, p.lon), textContent: 'See live traffic on Google Maps ↗', target: '_blank', rel: 'noopener' });
     card.replaceChildren(
       make('header', {},
         make('h2', { textContent: p.name, tabIndex: -1 }),
@@ -88,7 +94,7 @@ export function createPlaces({ data, camera, canvas, phone, onGo, onOverview }) 
         price && line('Price', price),
         p.tip && line('Tip', p.tip),
       ].filter(Boolean),
-      make('p', { className: 'links' }, guide, road),
+      make('p', { className: 'links' }, guide, road, traffic),
       make('p', { className: 'steps' },
         make('button', { type: 'button', textContent: `← ${prev.name}`, onclick: () => onGo(prev, 'step') }),
         make('button', { type: 'button', textContent: `${next.name} →`, onclick: () => onGo(next, 'step') })),

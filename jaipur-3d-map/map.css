@@ -48,6 +48,7 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
 #stats summary::-webkit-details-marker { display: none; }
 #stats > div { position: relative; z-index: 1; margin-top: 6px; padding: 12px 14px; max-height: calc(100vh - 130px); overflow: auto; border-radius: 12px; background: rgb(42 17 24 / .93); }
 #stats dl { margin: 0 0 10px; }
+#live { display: inline-block; padding: 11px 0; font-weight: 600; }
 #stats dt { font-weight: 600; }
 #stats dd { margin: 0 0 6px; }
 #stats p { margin: 0 0 8px; }
@@ -94,7 +95,7 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
 #card .shut { position: absolute; top: -4px; right: -6px; width: 44px; height: 44px; border: 0; border-radius: 22px; background: none; font-size: 18px; }
 #card .open { color: #1F6B3A; font-weight: 600; }
 #card .closed { color: #A3182B; font-weight: 600; }
-#card .links { display: flex; gap: 16px; margin: 8px 0; }
+#card .links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
 #card .links a { font-weight: 600; color: var(--rose); }
 #card .steps { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
 #card .steps button { min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--sand); font-size: 13px; font-weight: 600; }

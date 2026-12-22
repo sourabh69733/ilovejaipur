@@ -7,7 +7,7 @@ import { sunAt, sunTimes, clock, hourAt } from './sun.js';
 import { createReadout } from './readout.js';
 import { createNav } from './nav.js';
 import { createWorld } from './world.js';
-import { createPlaces } from './places.js';
+import { createPlaces, latLon, trafficUrl } from './places.js';
 import { createCrowd } from './people/crowd.js';
 import { createSelf, createPad, outfit, pov } from './people/self.js';
 
@@ -729,6 +729,10 @@ async function create({ tapped, watch, params }) {
   });
   for (const type of ['keydown', 'pointerdown']) addEventListener(type, () => document.documentElement.classList.toggle('keys', type === 'keydown'), true);
   $('#stats').addEventListener('toggle', () => readout.rest());
+  // The link to Google's live traffic, for the spot in view at the moment it is used
+  const liveLink = $('#live'), aimLive = () => { liveLink.href = trafficUrl(...latLon(nav.target.x, -nav.target.z)); };
+  for (const type of ['pointerenter', 'pointerdown', 'focus', 'click', 'auxclick', 'contextmenu']) liveLink.addEventListener(type, aimLive);
+  aimLive();
   if (params.has('debug')) window.jaipur = Object.assign(api, { scene, camera, renderer });
 
   // Day with shadows, day without and night each need their own shaders. The one needed now is made first, the others
