@@ -253,14 +253,15 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     get people() { return people; }, // [how busy it must be, x, z] on the map
     get timing() { return timing; },
     drive(seconds, at) { walker = at && local(at.x, at.z); if (ready) placeTraffic(seconds); },
-    near: (camera) => group.position.distanceTo(camera.position) < (phone ? 420 : 700),
+    // On foot at another place the roofs between hide the traffic
+    near: (camera) => group.position.distanceTo(camera.position) < (camera.position.y < 12 ? 270 : phone ? 420 : 700),
     // Detail by distance. Returns the triangles in view, so the rest of the city can take less.
     detail(camera, frustum, trim) {
       if (!ready) return 0;
       let seen = 0;
       for (const m of meshes) {
         const { name, layer, middle, triangles } = m.userData, far = middle.distanceTo(camera.position), rough = far > (phone ? 420 : 700) * trim;
-        m.visible = /hoto/.test(layer) ? (name !== 'hawa' || front) && (layer === 'photo' ? !rough || name !== 'hawa' : rough) : layer === 'small' || layer === 'bars' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
+        m.visible = /hoto/.test(layer) ? (name !== 'hawa' || front) && (layer === 'photo' ? !rough || name !== 'hawa' : rough) : layer === 'bikes' ? far < (phone ? 100 : 300) * trim : layer === 'farBikes' ? far >= (phone ? 100 : 300) * trim && far < (phone ? 230 : 380) * trim : layer === 'small' || layer === 'bars' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
         if (m.visible) { ball.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); if (frustum.intersectsSphere(ball)) seen += triangles; }
       }
       const near = this.near(camera), close = waiting.filter((w) => w.at.distanceTo(camera.position) < (phone ? 130 : 400));
@@ -279,7 +280,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       let cost = 0;
       for (const m of meshes) {
         if (m.userData.layer.startsWith('rough')) continue;
-        m.castShadow = half < 420 && m.visible && spot.copy(m.userData.middle).distanceTo(middle) < half * 1.42 + m.geometry.boundingSphere.radius && (m.userData.layer !== 'small' || (!phone && half < 200));
+        m.castShadow = half < 420 && m.visible && spot.copy(m.userData.middle).distanceTo(middle) < half * 1.42 + m.geometry.boundingSphere.radius && (!/^(small|bikes|farBikes)$/.test(m.userData.layer) || (!phone && half < 200));
         if (m.castShadow) cost += m.userData.triangles;
       }
       if (parked) { parked.castShadow = !phone && half < 200 && parked.visible; if (parked.castShadow) cost += parked.userData.triangles; }

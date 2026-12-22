@@ -5,7 +5,7 @@
 importScripts('paint.js', 'kit.js', 'walkmap.js');
 
 const areas = {};
-const area = (name) => (areas[name] ??= { solid: new Kit(), holes: new Kit(), small: new Kit(), bars: new Kit(), rough: new Kit(), roughHoles: new Kit(), photo: new Kit() });
+const area = (name) => (areas[name] ??= { solid: new Kit(), holes: new Kit(), small: new Kit(), bars: new Kit(), bikes: new Kit(), farBikes: new Kit(), rough: new Kit(), roughHoles: new Kit(), photo: new Kit() });
 const things = []; // carts and goods that come and go: [x0, z0, x1, z1, half their width, how busy it must be, 'crowd' or 'open']
 let walked = [];
 const areaOf = (x, z) => (Math.abs(x) < 64 && Math.abs(z) < 62 ? 'middle' : z < -60 ? 'north' : z > 60 ? 'south' : x < 0 ? 'west' : 'east');
@@ -243,7 +243,7 @@ const wheel = (K, f, s, d, r, t) => {
   }
   for (let k = 0; k < 8; k++) K.quad(p(k, d - t), p(k + 1, d - t), p(k + 1, d + t), p(k, d + t), PLAIN, BLACK);
 };
-const HUB = solid('#8C8E90');
+const HUB = solid('#5C5E61');
 // Side outline pushed out to a width. Points run clockwise seen from the driver's right, bottom left first.
 function hull(K, f, outline, d0, d1, tint, glass = []) {
   const mx = outline.reduce((t, p) => t + p[0], 0) / outline.length, my = outline.reduce((t, p) => t + p[1], 0) / outline.length;
@@ -254,12 +254,43 @@ function hull(K, f, outline, d0, d1, tint, glass = []) {
   });
 }
 const underneath = (K, f, l, w) => K.quad(f(-l, 0.03, w), f(l, 0.03, w), f(l, 0.03, -w), f(-l, 0.03, -w), PLAIN, solid('#2A2723'), { normal: [0, 1, 0] });
-// Rounded figures with smooth shading, about 170 triangles each.
+// A parked scooter as seen from far off
+function farScooter(K, f, paint) {
+  underneath(K, f, 0.85, 0.26); for (const s of [-0.62, 0.64]) box(K, f, s - 0.2, s + 0.2, 0.04, 0.46, -0.05, 0.05, BLACK, { faces: 'flrb' });
+  hull(K, f, [[-0.88, 0.5], [-0.78, 0.74], [-0.05, 0.72], [0.02, 0.36]], -0.16, 0.16, paint); box(K, f, -0.75, 0.02, 0.74, 0.84, -0.13, 0.13, BLACK, { faces: 'flrbt' });
+  hull(K, f, [[0.38, 0.3], [0.32, 1.08], [0.44, 1.06], [0.54, 0.34]], -0.16, 0.16, paint); box(K, f, 0.34, 0.38, 1.0, 1.06, -0.33, 0.33, BLACK, { faces: 'flrbt' });
+}
+// A scooter in rounded parts, about 380 triangles. A parked one leans on its stand.
 function scooter(K, f, paint, rider) {
-  underneath(K, f, 0.85, 0.26); wheel(K, f, -0.62, 0, 0.24, 0.05); wheel(K, f, 0.64, 0, 0.24, 0.05);
-  hull(K, f, [[-0.85, 0.42], [-0.78, 0.74], [-0.05, 0.72], [0.02, 0.36]], -0.16, 0.16, paint); box(K, f, -0.75, 0.02, 0.74, 0.84, -0.14, 0.14, BLACK, { faces: 'flrbt' });
-  hull(K, f, [[0.36, 0.3], [0.44, 1.0], [0.54, 1.0], [0.62, 0.34]], -0.17, 0.17, paint); box(K, f, 0.4, 0.46, 1.0, 1.06, -0.32, 0.32, BLACK, { faces: 'flrbt' }); box(K, f, 0, 0.4, 0.3, 0.36, -0.14, 0.14, BLACK, { faces: 'fbt' });
-  if (rider) { const c = pick(CLOTH); post(K, f, -0.3, 0, 0.84, 1.42, 0.19, 0.2, 5, c); post(K, f, -0.27, 0, 1.46, 1.76, 0.13, 0.13, 6, pick(PAINT)); for (const e of [-1, 1]) { box(K, f, -0.25, 0.22, 0.72, 0.9, e * 0.16 - 0.07, e * 0.16 + 0.07, pick([CLOTH[11], CLOTH[4]]), { faces: 'flrbt' }); box(K, f, -0.1, 0.42, 1.08, 1.18, e * 0.24 - 0.04, e * 0.24 + 0.04, c, { faces: 'flrbt' }); } }
+  const o = f(0, 0, 0), lean = rider ? 0 : 0.09, g = (s, y, d) => f(s, y, d + y * lean), long = (s, y, d) => g(y, -s, d); // long: a lathe lying along the scooter
+  const grey = solid('#8F9296'), all = (n, c) => Array(n).fill(c);
+  underneath(K, f, 0.85, 0.26);
+  for (const s of [-0.62, 0.66]) { // tyre and hub
+    const side = (x, y, z) => g(s + x, 0.25 + z, y);
+    lathe(K, side, [[-0.05, 0.15, 0.15], [-0.045, 0.23, 0.23], [0, 0.25, 0.25], [0.045, 0.23, 0.23], [0.05, 0.15, 0.15]], 8, all(4, BLACK));
+    for (const e of [-1, 1]) K.quad(...[0, 1, 2, 3].map((k) => { const t = Math.PI / 4 + e * k * Math.PI / 2; return g(s + Math.cos(t) * 0.21, 0.25 + Math.sin(t) * 0.21, e * 0.04); }), PLAIN, HUB, { normal: g(0, 0, e).map((v, j) => v - o[j]) });
+  }
+  lathe(K, long, [[-0.93, 0.03, 0.05, -0.66], [-0.84, 0.13, 0.12, -0.62], [-0.4, 0.21, 0.175, -0.55], [0.02, 0.1, 0.12, -0.5]], 8, all(3, paint)); // the body over the engine
+  lathe(K, long, [[-0.82, 0.01, 0.05, -0.78], [-0.68, 0.065, 0.14, -0.785], [-0.06, 0.055, 0.12, -0.755], [0.04, 0.01, 0.05, -0.73]], 6, all(3, BLACK)); // the seat
+  box(K, g, -0.04, 0.42, 0.27, 0.34, -0.15, 0.15, BLACK, { faces: 'fbt' });
+  lathe(K, g, [[0.27, 0.05, 0.12, 0.45], [0.45, 0.07, 0.19, 0.47], [0.75, 0.065, 0.18, 0.43], [0.93, 0.06, 0.1, 0.39]], 8, all(3, paint)); // the shield before the knees
+  lathe(K, g, [[0.92, 0.07, 0.09, 0.38], [1.0, 0.1, 0.15, 0.39], [1.08, 0.07, 0.12, 0.37], [1.1, 0.01, 0.03, 0.36]], 6, all(3, paint)); // the head
+  lathe(K, long, [[0.47, 0.055, 0.075, -1.0], [0.515, 0.002, 0.002, -1.0]], 6, [PALE]); // its lamp
+  lathe(K, g, [[0.42, 0.24, 0.075, 0.65], [0.5, 0.17, 0.07, 0.63], [0.54, 0.03, 0.03, 0.62]], 6, all(2, paint)); // over the front wheel
+  box(K, g, 0.34, 0.38, 1.01, 1.05, -0.33, 0.33, BLACK, { faces: 'flrbt' });
+  for (const e of [-1, 1]) { box(K, g, 0.35, 0.36, 1.05, 1.17, e * 0.2 - 0.008, e * 0.2 + 0.008, BLACK, { faces: 'lr' }); box(K, g, 0.345, 0.365, 1.15, 1.23, e * 0.24 - 0.05, e * 0.24 + 0.05, BLACK, { faces: 'lr' }); }
+  box(K, g, -0.95, -0.9, 0.62, 0.7, -0.06, 0.06, solid('#A3201E'), { faces: 'ltfb' }); box(K, g, -0.94, -0.93, 0.44, 0.54, -0.1, 0.1, PALE, { faces: 'l' });
+  lathe(K, long, [[-0.86, 0.045, 0.045, -0.27], [-0.25, 0.03, 0.03, -0.24]], 4, [grey], { d: 0.16 });
+  if (!rider) return;
+  const c = pick(CLOTH), helmet = pick(PAINT), legs = [pick([CLOTH[11], CLOTH[4]]), pick([CLOTH[11], CLOTH[4]])][0], skin = solid('#8A5A3C');
+  lathe(K, f, [[0.82, 0.13, 0.17, -0.3], [1.0, 0.12, 0.16, -0.28], [1.25, 0.12, 0.2, -0.24], [1.38, 0.09, 0.18, -0.21], [1.45, 0.05, 0.06, -0.19]], 8, all(4, c));
+  lathe(K, f, [[1.42, 0.05, 0.05, -0.18], [1.5, 0.09, 0.08, -0.16], [1.56, 0.13, 0.12, -0.17]], 8, [skin, skin]);
+  lathe(K, f, [[1.55, 0.135, 0.12, -0.17], [1.66, 0.14, 0.125, -0.18], [1.75, 0.09, 0.085, -0.18], [1.78, 0.01, 0.01, -0.18]], 8, all(3, helmet));
+  const limb = (from, to, r0, r1, tint) => { const l = Math.hypot(to[0] - from[0], to[1] - from[1]), cs = (to[1] - from[1]) / l, sn = (to[0] - from[0]) / l; lathe(K, (s, y, d) => f(from[0] + s * cs + y * sn, from[1] - s * sn + y * cs, from[2] + d + (to[2] - from[2]) * y / l), [[0, r0, r0], [l, r1, r1]], 6, [tint]); };
+  for (const e of [-1, 1]) {
+    limb([-0.28, 0.86, e * 0.1], [0.16, 0.8, e * 0.17], 0.09, 0.07, legs); limb([0.16, 0.84, e * 0.17], [0.1, 0.36, e * 0.13], 0.07, 0.05, legs); box(K, f, 0.04, 0.27, 0.34, 0.41, e * 0.13 - 0.045, e * 0.13 + 0.045, BLACK, { faces: 'flrbt' });
+    limb([-0.21, 1.36, e * 0.19], [-0.02, 1.12, e * 0.27], 0.055, 0.045, c); limb([-0.02, 1.13, e * 0.27], [0.33, 1.05, e * 0.28], 0.045, 0.035, skin);
+  }
 }
 function auto(K, f) {
   const green = solid('#2E6B43'), yellow = solid('#E0B62C'); underneath(K, f, 1.35, 0.7);
@@ -345,7 +376,7 @@ function life() {
   seed = 991;
   const at = (u, v, turn) => frame(v, -u, Math.cos(turn), Math.sin(turn)), small = (u, v) => area(areaOf(v, -u)).small;
   // Rows of parked two-wheelers, nose to the kerb
-  for (const [u0, u1, v0, v1, face] of [[116, 240, -13, -12.9, 0], [58, 238, 10.2, 8.8, Math.PI], [-134, -60, -12.8, -12.8, 0], [-134, -58, 9.9, 9.8, Math.PI]]) for (let u = u0; u < u1; u += 0.95) { if ((u > 126 && u < 136 && v0 < 0) || rnd() < 0.5 + 0.35 * Math.sin(u * 0.13)) continue; scooter(small(u, v0), at(u, v0 + (v1 - v0) * (u - u0) / (u1 - u0), face + between(-0.2, 0.2)), pick(PAINT), false); }
+  for (const [u0, u1, v0, v1, face] of [[116, 240, -13, -12.9, 0], [58, 238, 10.2, 8.8, Math.PI], [-134, -60, -12.8, -12.8, 0], [-134, -58, 9.9, 9.8, Math.PI]]) for (let u = u0; u < u1; u += 0.95) { if ((u > 126 && u < 136 && v0 < 0) || rnd() < 0.5 + 0.35 * Math.sin(u * 0.13)) continue; const A = area(areaOf(v0, -u)), f = at(u, v0 + (v1 - v0) * (u - u0) / (u1 - u0), face + between(-0.2, 0.2)), paint = pick(PAINT); scooter(A.bikes, f, paint, false); farScooter(A.farBikes, f, paint); }
   for (const [u, v, t] of [[150, 9.8, 1.55], [158, 9.8, 1.6], [205, -13.6, 1.57], [-95, 10.2, 1.57], [-118, -13.1, 1.6], [8.5, 12 + 60, 0], [-13.4, 92, 0.02], [9, -98, -0.05], [40, 34, 0.8], [-44, 34, 2.3]]) car(small(u, v), at(u, v, t), pick(PAINT));
   for (const [u, v, t] of [[38, -40, 0.4], [40, -44, 0.6], [36, -47, 0.2], [-37, -44, 1], [42, 44, 2], [-24, 40, 2]]) rickshaw(small(u, v), at(u, v, t), false);
   // Carts are drawn last in their area, sorted by how busy the street must be for them to be there, so the page shows fewer of
@@ -359,7 +390,7 @@ function life() {
   for (const [u, v, s] of [[66, 12.4, 10], [128, 11.8, 11], [139, 11.4, 9], [171, 10.8, 10.5], [188, 10.6, 9], [214, 10.2, 11], [232, 9.8, 9.5], [68, -15.8, 8], [121, -15.4, 9.5], [147, -15.2, 11.5], [160, -15, 10], [174, -15.2, 11], [190, -15, 12], [206, -14.8, 10.5], [222, -14.8, 11.5], [238, -14.6, 10], [46, -50, 12], [38, -56, 10], [47, 40, 11], [-46, 37, 12.5], [-38, 42, 10], [-47, -48, 11], [-76, 10.6, 7], [-110, 10.8, 7.5], [-92, -13.6, 7], [10.6, -80, 7.5], [13.6, 84, 8], [13.8, 120, 8], [9.2, -120, 7]]) tree(area(areaOf(v, -u)), v, -u, s);
   seed = 4242;
   // What is always there, for the walking map. Goods and carts come and go, so they are in the list of things instead.
-  walked = Object.values(areas).flatMap(({ solid, holes, small, photo }) => [solid, holes, photo, { p: [...small.p], i: small.i.filter((_, k) => small.c[small.i[k - k % 3] * 4 + 3] === 255), thin: [[0, 1e9]] }]);
+  walked = Object.values(areas).flatMap(({ solid, holes, small, photo, bikes }) => [solid, holes, photo, { p: bikes.p, i: bikes.i, thin: [[0, 1e9]] }, { p: [...small.p], i: small.i.filter((_, k) => small.c[small.i[k - k % 3] * 4 + 3] === 255), thin: [[0, 1e9]] }]);
   crowd.sort((a, b) => a[0] - b[0]);
   for (const [, K] of crowd) K.fixed ??= K.i.length;
   for (const [need, K, draw] of crowd) { draw(); (K.steps ??= []).push(need, K.i.length); }
