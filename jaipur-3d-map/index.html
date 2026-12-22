@@ -22,7 +22,7 @@
 
   <div id="map" hidden>
     <canvas id="view" tabindex="0" role="application" aria-label="3D map of Jaipur" aria-describedby="keys"></canvas>
-    <p id="keys" class="sr">From above, arrow keys move, plus and minus zoom, Shift with arrow keys turns and tilts, and Enter goes down to the street. In the street, up and down arrows walk, left and right turn, and minus goes back up. Escape leaves the map view.</p>
+    <p id="keys" class="sr">From above, arrow keys move, plus and minus zoom, Shift with arrow keys turns and tilts, and Enter goes down to the street. On foot, W and S or the up and down arrows walk, A and D step sideways, left and right arrows turn, Shift runs, V changes the point of view, and minus moves the camera back until you leave the ground. Escape leaves the map view.</p>
     <button type="button" id="pin" hidden><b>Hawa Mahal</b> Walk here</button>
     <div id="pins" hidden></div>
 
@@ -49,21 +49,24 @@
     <p id="hint" class="hint" role="status"></p>
     <div class="panel bottom" role="group" aria-label="Go to">
       <button type="button" id="walk" class="go" hidden>Walk the street</button>
+      <button type="button" id="me" aria-expanded="false" aria-controls="self" hidden>My character</button>
       <button type="button" id="places" aria-expanded="false" aria-controls="list" hidden>Places</button>
       <span id="spots"></span>
     </div>
     <nav id="list" class="sheet" aria-label="Places" hidden><header><h2>Places</h2><button type="button" class="shut" aria-label="Close the list">✕</button></header><ol></ol></nav>
+    <section id="self" class="sheet" aria-label="My character" hidden></section>
+    <div id="pad" aria-hidden="true"><i></i></div>
     <section id="card" class="sheet" aria-label="About this place" hidden></section>
 
     <details id="stats">
       <summary>More</summary>
       <div>
-        <p id="life" hidden><button type="button" id="traffic" aria-pressed="true">Moving traffic</button></p>
+        <p id="life" hidden><button type="button" id="traffic" aria-pressed="true">Moving traffic and people</button></p>
         <p><button type="button" id="bench">Run test (1 min)</button> <button type="button" id="copy">Copy</button></p>
         <dl>
           <dt>From above</dt><dd>Drag to move. Scroll or pinch to zoom. Right-drag, or twist two fingers, to turn. Click a street near Hawa Mahal, the ground inside Jantar Mantar, or the promenade at Jal Mahal, to walk there. Places shows all ten.</dd>
-          <dt>In the street</dt><dd>Click or tap the road to walk there. Drag to look around. Scroll in to walk on, scroll or pinch out to go back up.</dd>
-          <dt>Keys</dt><dd>Arrows or WASD move, + and − zoom, Shift and arrows turn, Enter goes down to the street.</dd>
+          <dt>On foot</dt><dd>Click or tap the ground to walk there, or push the round pad on a touch screen, to its edge to run. Drag to look around. Scroll or pinch to move the camera: all the way in is your own eyes, all the way out goes back up. My character changes your clothes, point of view and field of view.</dd>
+          <dt>Keys</dt><dd>From above: arrows or WASD move, + and − zoom, Shift and arrows turn, Enter goes down to the street. On foot: WASD walk, Shift runs, left and right arrows turn, Page Up and Page Down look up and down, V changes the point of view.</dd>
         </dl>
         <pre id="readout"></pre>
       </div>

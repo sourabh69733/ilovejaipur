@@ -34,7 +34,15 @@ const aside = (u, v, across) => { // not into the pool, the railing of the divid
 };
 export const STREET = {
   AREAS: [[[-135, -11], [240, -11.4], [240, 7.2], [-135, 8.2]], [[-10.8, 8], [9.2, 8], [10.2, 145], [-9, 145]], [[-15, -145], [2.3, -145], [6.6, -11], [-10.8, -11]]], // the same roads, for colouring
-  eye: 1.7, off: offStreet,
+  eye: 1.7, off: offStreet, 
+  wall(x, y, z) { // for the camera behind you: the shop fronts, and the railings in the middle of the roads
+    if (offStreet(x, z) > 0.4) return true;
+    if (y > 1.5) return false;
+    const [u, v] = local(x, z);
+    return DIVIDERS.some(([u0, u1, line]) => u > u0 && u < u1 && Math.abs(v - line) < 0.5) || (Math.abs(v) > 39 && Math.abs(u - (v < 0 ? -2.2 + (v + 39) * 0.038 : 0.3)) < 0.5);
+  },
+  // Lines along both sides of the roads where people stroll, just off the kerb and clear of the traffic: [u, v, u, v]
+  LANES: [[34, -10.3, 238, -10.5], [34, 7.6, 238, 6.2], [-34, -10.1, -134, -10.3], [-34, 7.4, -134, 7.2], [5.7, -34, 1.4, -142], [-9.9, -34, -14, -142], [8.3, 34, 9.3, 142], [-8.5, 34, -8.2, 142]],
   local: (x, z) => local(x, z).map((c) => c / (0.246 ** 2 + 0.969 ** 2)), // the axis is rounded, so this makes it the exact inverse of world()
   world: (u, v) => [MIDDLE[0] + 0.246 * u + 0.969 * v, -(MIDDLE[1] + 0.969 * u - 0.246 * v)],
   STANDS: { hawa: { u: 95, v: 6, turn: facing(0.1, -1), tilt: 104 }, bazaar: { u: 126, v: 5.4, turn: facing(1, innerWidth < innerHeight ? 0.42 : 0.3), tilt: 93 } },
@@ -91,7 +99,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   group.rotation.y = TURN;
   const materials = { solid: stretchMaterial(), holes: stretchMaterial(true), small: stretchMaterial(false, true), hawa: monumentMaterial(), flat: pavedMaterial(), photo: photoMaterial(), front: photoMaterial(true), auto: photoMaterial() };
   const meshes = [], moving = [], memory = { bytes: 0 };
-  let ready = false, timing = null, front = false, parked = null, riding = null, life = { crowd: 1, open: 1, traffic: 1 };
+  let ready = false, people = null, timing = null, front = false, parked = null, riding = null, life = { crowd: 1, open: 1, traffic: 1 };
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -138,6 +146,8 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       setLife(life);
       group.updateMatrixWorld(true);
       for (const m of meshes) m.userData.middle = m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld);
+      const [c, s] = [Math.cos(TURN), Math.sin(TURN)];
+      people = data.people.map(([need, x, z]) => [need, MIDDLE[0] + x * c + z * s, -MIDDLE[1] - x * s + z * c]);
       timing = data.ms;
       ready = true;
       onReady(data.bulbs, group.matrixWorld);
@@ -204,7 +214,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   });
   const matrix = new Matrix4();
   let clock = 0, walker = null;
-  // Draws only the people and carts that need no more than today's crowd (they are sorted that way), and fewer vehicles.
+  // Draws only the carts that need no more than today's crowd (they are sorted that way), and fewer vehicles.
   function crowded(mesh) {
     const steps = mesh.userData.steps;
     let end = steps[1];
@@ -254,6 +264,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       return true;
     },
     get ready() { return ready; },
+    get people() { return people; }, // [how busy it must be, x, z] on the map
     get timing() { return timing; },
     drive(seconds, at) { walker = at && local(at.x, at.z); if (ready) placeTraffic(seconds); },
     near: (camera) => group.position.distanceTo(camera.position) < (phone ? 420 : 700),

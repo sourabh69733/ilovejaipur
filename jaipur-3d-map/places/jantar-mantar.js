@@ -102,9 +102,9 @@ function stoneMaterial(shared) {
 export function createPlace({ renderer, phone, world, look, onChange }) {
   const group = new Group(), mirror = new Group();
   group.position.set(MIDDLE[0], 0, -MIDDLE[1]);
-  const materials = { stone: stoneMaterial(look.shared), solid: look.stretchMaterial(), holes: look.stretchMaterial(true), small: look.stretchMaterial(false, true) };
+  const materials = { stone: stoneMaterial(look.shared), solid: look.stretchMaterial(), holes: look.stretchMaterial(true), };
   const meshes = [], memory = { bytes: 0, download: 0, gz: 0 };
-  let walk = null, crowd = null, life = { crowd: 1, hour: 12 }, disposed = false, timing = 0, picture = null, built = false;
+  let walk = null, people = null, disposed = false, timing = 0, picture = null, built = false;
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -123,13 +123,6 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
     group.add(m); meshes.push(m);
     return m;
   };
-  function crowded() { // nobody is inside when the gate is shut
-    if (!crowd) return;
-    const steps = crowd.userData.steps, busy = life.hour >= OPEN[0] && life.hour < OPEN[1] ? life.crowd : 0;
-    let end = steps[1];
-    for (let k = 2; k < steps.length && steps[k] <= busy; k += 2) end = steps[k + 1];
-    crowd.geometry.setDrawRange(0, end);
-  }
   async function photo() {
     for (const name of [phone ? 'stone-1024.avif' : 'stone-2048.avif', 'stone-1024.webp']) { // the second for browsers that cannot read AVIF
       try {
@@ -148,7 +141,7 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
 
   const ready = (async () => {
     const t0 = performance.now(), pictures = photo();
-    const { parts, map, stands, site, pits } = await new Promise((done, fail) => {
+    const { parts, map, stands, site, pits, people: list, walls } = await new Promise((done, fail) => {
       const worker = new Worker(new URL('./jantar-mantar-worker.js', import.meta.url));
       worker.onmessage = ({ data }) => { worker.terminate(); if (data.error) fail(new Error(data.error)); else done(data); };
       worker.onerror = (e) => { worker.terminate(); fail(new Error(e.message)); };
@@ -159,11 +152,9 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
     add(parts.stone, materials.stone, true);
     add(parts.solid, materials.solid, true);
     add(parts.holes, materials.holes, true);
-    crowd = add(parts.small, materials.small, !phone);
-    crowd.userData.steps = parts.small.steps;
-    crowded();
     world.setPits(pits.map(([x0, n0, x1, n1]) => [MIDDLE[0] + x0, -MIDDLE[1] - n1, MIDDLE[0] + x1, -MIDDLE[1] - n0]));
-    walk = grounds(map, stands, site);
+    walk = grounds(map, stands, site, walls);
+    people = { list: list.map(([need, x, n, turn]) => [need, MIDDLE[0] + x, -MIDDLE[1] - n, turn]), y: walk.ground, roam: 0.6, hours: OPEN };
     group.updateMatrixWorld(true);
     timing = performance.now() - t0;
     built = true;
@@ -173,13 +164,13 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
   /* ---------- walking the site ---------- */
   // u: metres east of the middle, v: metres north. The worker's grid says which half-metre squares are free, and for each
   // other square which free one is nearest.
-  function grounds({ x0, n0, w, h, cell, from }, stands, site) {
+  function grounds({ x0, n0, w, h, cell, from }, stands, site, walls) {
     const at = (u, v) => [Math.min(w - 1, Math.max(0, Math.floor((u - x0) / cell))), Math.min(h - 1, Math.max(0, Math.floor((v - n0) / cell)))];
     const free = (i, j) => i >= 0 && j >= 0 && i < w && j < h && from[j * w + i] === j * w + i;
     const mid = (k) => [x0 + (k % w + 0.5) * cell, n0 + (Math.floor(k / w) + 0.5) * cell];
     const cellOf = (u, v) => { const [i, j] = at(u, v); return from[j * w + i]; };
     const nearest = (u, v) => {
-      const k = cellOf(u, v), [a, b] = mid(k), e = cell / 2, s = Math.min(a + e, Math.max(a - e, u)), t = Math.min(b + e, Math.max(b - e, v));
+      const k = cellOf(u, v), [a, b] = mid(k), e = cell / 2 - 0.01, s = Math.min(a + e, Math.max(a - e, u)), t = Math.min(b + e, Math.max(b - e, v));
       return { u: s, v: t, off: Math.hypot(s - u, t - v), part: 'main' };
     };
     const clear = (a, b) => { // a straight line over free squares only
@@ -222,6 +213,7 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
       world: (u, v) => [MIDDLE[0] + u, -MIDDLE[1] - v],
       AREAS: paths.map(([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]].map(([x, y]) => [x - MIDDLE[0], y - MIDDLE[1]])),
       LANDMARK: new Box3(new Vector3(1940, 0, -2193), new Vector3(1983, 24, -2148)),
+      wall(x, y, z) { const [i, j] = at(x - MIDDLE[0], -z - MIDDLE[1]); return y < 3 && !!(walls[j * w + i] & (y < 1.55 ? 1 : 2)); }, // for the camera behind you
       off(x, z) { // how far from open ground, so the view keeps above the walls. Over the big sundial it counts as far.
         const u = x - MIDDLE[0], v = -z - MIDDLE[1], out = Math.hypot(Math.max(0, box[0] - u, u - box[2]), Math.max(0, box[1] - v, v - box[3]));
         return out || (u > 19 && u < 64 && v > -48 && v < 0 ? 12 : 0);
@@ -249,10 +241,10 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
   return {
     id: 'jantar-mantar', group, mirror, ready, memory,
     get walk() { return walk; },
+    get people() { return people; },
     get timing() { return timing; },
     get built() { return built; },
     distanceTo: (p) => spot.distanceTo(p),
-    setLife(next) { life = next; crowded(); },
     triangles() {
       let t = 0;
       for (const m of meshes) if (m.visible) t += Math.min(m.geometry.index.count, m.geometry.drawRange.count) / 3;

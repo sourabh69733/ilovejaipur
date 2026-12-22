@@ -2,7 +2,7 @@
 // Axes: metres, x east, y up, z south, from the middle of the palace at the water's surface.
 // The outline is OpenStreetMap's. Heights are read from the two photos (LICENSE.txt), which show about 10 m of wall above the
 // water: treat them as good to about a metre. Domes, pavilions, trees, the railing and people are drawn to look typical.
-/* global CELLS, seed, rnd, between, pick, linear, solid, STONE, PALE, CLOTH, IRON, Kit, frame, PLAIN, box, post, dome, bangla, person, tree */
+/* global CELLS, seed, rnd, between, pick, linear, solid, STONE, PALE, CLOTH, IRON, Kit, frame, PLAIN, box, post, dome, bangla, tree */
 importScripts('../real/paint.js', '../real/kit.js');
 
 const MIDDLE = [4049.46, 5392.94]; // map metres, the middle of the palace
@@ -108,19 +108,21 @@ function promenade(K, H, S) {
     box(K, f, 0, len, DECK - 1.6, DECK + 0.15, -WIDE - 0.3, -WIDE, STONE, { faces: 'fbt', low: 0.7 });
     for (let s = (13 - L[k] % 26 + 26) % 26; s < len; s += 26) { post(K, f, s, -WIDE + 0.6, DECK, DECK + 6.5, 0.1, 0.06, 6, IRON, { cap: false }); box(K, f, s - 0.2, s + 0.2, DECK + 6.4, DECK + 6.65, -WIDE + 0.4, -WIDE + 1.6, PALE, { faces: 'flrbtu' }); lamps.push(...f(s, DECK + 6.5, -WIDE + 1.2)); }
   });
-  // People strolling, and a few carts, drawn last and sorted by how busy it must be for them to be there
+  // Where people stroll and stand (the main thread draws them), and a few carts, drawn last and sorted by how busy it must be for them to be there
   seed = 2027;
-  const crowd = [];
-  for (let n = 0; n < 46; n++) {
+  const crowd = [], people = [];
+  for (let n = 0; n < 84; n++) {
     const k = Math.floor(rnd() * (SHORE.length - 1)), a = SHORE[k], b = SHORE[k + 1], len = L[k + 1] - L[k], s = rnd() * len, t = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], f = frame(a[0], a[1], t[0], t[1]);
     const d = n % 6 === 0 ? -1.2 : -between(2, WIDE - 1.5);
-    crowd.push([n % 9 === 0 ? 0.2 + rnd() * 0.8 : rnd(), () => { if (n % 9 === 0) { cart(S, f.sub(s, d - 0.8, 0.1)); person(S, f, s + 1.2, d - 0.2, DECK); } else person(S, f, s, d, DECK); }]);
+    const sells = n < 46 && n % 9 === 0, need = sells ? 0.2 + rnd() * 0.8 : rnd(), [x, , z] = sells ? f(s + 1.2, 0, d - 0.2) : f(s, 0, d);
+    people.push([need, x, z, sells ? undefined : n % 6 === 0 ? Math.atan2(-t[1], t[0]) : undefined, sells]);
+    if (sells) crowd.push([need, () => cart(S, f.sub(s, d - 0.8, 0.1))]);
   }
   crowd.sort((x, y) => x[0] - y[0]);
   S.fixed = S.i.length;
   S.steps = [];
   for (const [need, draw] of crowd) { draw(); S.steps.push(need, S.i.length); }
-  return L.at(-1);
+  return [L.at(-1), people];
 }
 // A food cart on the deck
 function cart(S, f) {
@@ -133,7 +135,7 @@ onmessage = ({ data }) => {
   try {
     const t0 = performance.now(), { front, body, holes } = palace(), S = new Kit(), K = new Kit(), H = new Kit();
     // The promenade's own pieces join the palace's
-    const length = promenade(K, H, S);
+    const [length, people] = promenade(K, H, S);
     const join = (into, kit) => { const o = into.p.length / 3; into.p.push(...kit.p); into.n.push(...kit.n); into.t.push(...kit.t); into.c.push(...kit.c); into.i.push(...kit.i.map((v) => v + o)); };
     join(body, K); join(holes, H);
     // Trees round the lake, not mirrored in it
@@ -147,6 +149,6 @@ onmessage = ({ data }) => {
     const parts = { trunks: trunks.out(), leaves: leaves.out(), front: front.out(), solid: body.out(), holes: holes.out(), small: S.out() };
     const flat = { position: new Float32Array(paved.p), pic: new Float32Array(paved.t), tint: new Uint8Array(paved.c), index: new Uint16Array(paved.i) }, bulbs = new Float32Array(lamps);
     const buffers = [...Object.values(parts), flat].flatMap((p) => Object.values(p).filter(ArrayBuffer.isView).map((a) => a.buffer));
-    postMessage({ parts, flat, bulbs, shore: SHORE, length, wide: WIDE, deck: DECK, ms: performance.now() - t0 }, [...buffers, bulbs.buffer]);
+    postMessage({ parts, flat, bulbs, shore: SHORE, length, wide: WIDE, deck: DECK, people, ms: performance.now() - t0 }, [...buffers, bulbs.buffer]);
   } catch (error) { postMessage({ error: String(error.stack ?? error) }); }
 };

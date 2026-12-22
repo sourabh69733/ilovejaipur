@@ -15,7 +15,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
   const materials = { solid: look.stretchMaterial(), holes: look.stretchMaterial(true), small: look.stretchMaterial(false, true), front: look.photoMaterial(true), flat: look.pavedMaterial() };
   materials.flat.depthWrite = true; // the water must not show through the deck where the lake's bed is left out
   const meshes = [], memory = { bytes: 0, download: 0, gz: 0 }; // gz: the ground file, which the page's own list of files leaves out
-  let walk = null, crowd = null, life = { crowd: 1 }, disposed = false, timing = 0, picture = null, built = false;
+  let walk = null, people = null, crowd = null, life = { crowd: 1 }, disposed = false, timing = 0, picture = null, built = false;
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -35,7 +35,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
     if (reflect) { const r = new Mesh(geometry, material); r.userData.mirror = true; mirror.add(r); meshes.push(r); }
     return m;
   };
-  function crowded() { // people need a busy enough hour, as in the old city
+  function crowded() { // carts need a busy enough hour, as in the old city
     if (!crowd) return;
     const steps = crowd.userData.steps;
     let end = steps[1];
@@ -94,6 +94,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
     add(shape(parts.trunks), materials.solid, { shadow: false });
     add(shape(parts.leaves), materials.holes, { shadow: false });
     walk = promenade(shore, length, wide, level + deck);
+    people = { list: made.people.map(([need, x, z, turn]) => [need, MIDDLE[0] + x, z - MIDDLE[1], turn]), y: level + deck, roam: 0.7 };
     group.updateMatrixWorld(true);
     mirror.updateMatrixWorld(true);
     timing = performance.now() - t0;
@@ -167,6 +168,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
       AREAS: [ring],
       LANDMARK: new Box3(new Vector3(MIDDLE[0] - 40, level - 1, -MIDDLE[1] - 40), new Vector3(MIDDLE[0] + 40, level + 18, -MIDDLE[1] + 40)),
       off: (x, z) => { const [u, v] = local(x, z); return Math.hypot(Math.max(0, -u, u - length), Math.max(0, Math.abs(v) - half)); },
+      wall: (x, y, z) => { const [u, v] = local(x, z); return u < -2 || u > length + 2 || v < -half - 2.5; }, // for the camera behind you
       along(u, v, turn) {
         const s = segAt(u), a = turnTo(s.t[0], s.t[1]), b = turnTo(-s.t[0], -s.t[1]), away = (t) => Math.abs(((t - turn) % 360 + 540) % 360 - 180);
         return away(a) < away(b) ? a : b;
@@ -183,6 +185,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
   return {
     id: 'jal-mahal', group, mirror, ready, memory,
     get walk() { return walk; },
+    get people() { return people; },
     get timing() { return timing; },
     get built() { return built; },
     distanceTo: (p) => spot.distanceTo(p),

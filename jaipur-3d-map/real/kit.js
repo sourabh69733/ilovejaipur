@@ -1,4 +1,4 @@
-// Shapes shared by the workers that build detailed places: a kit of quads, and the boxes, posts, domes, people and trees
+// Shapes shared by the workers that build detailed places: a kit of quads, and the boxes, posts, domes and trees
 // made from it. A classic script, loaded with importScripts after paint.js. Its names are global in the worker.
 /* global CELLS */
 /* eslint-disable no-unused-vars */
@@ -98,23 +98,6 @@ function bangla(kit, f, s, d0, d1, y, w, rise, tint, steps = 6) {
   }
 }
 
-const HAIR = solid('#1E1815');
-function person(K, f, s, d, y = 0) {
-  const g = f.sub(s, d, rnd() * 6.3), T = between(0.92, 1.05), woman = rnd() < 0.45, sari = woman && rnd() < 0.8, h = (v) => y + v * T;
-  const top = pick(CLOTH), low = pick([CLOTH[11], CLOTH[4], CLOTH[6], BLACK, CONCRETE, CLOTH[10]]), skin = solid(pick(['#8A5A3C', '#9C6B4A', '#744A32', '#A87452'])), stride = between(0.02, 0.12), lean = between(-0.03, 0.03);
-  if (sari) lathe(K, g, [[h(0.01), 0.25, 0.2], [h(0.45), 0.21, 0.165], [h(0.9), 0.165, 0.125]], 7, [top, top]);
-  else for (const e of [-1, 1]) lathe(K, g, [[h(0), 0.055, 0.07, 0, e * stride + 0.02], [h(0.47), 0.06, 0.066, 0, e * stride * 0.5], [h(0.88), 0.085, 0.09]], 5, [low, low], { s: e * 0.09 });
-  const blouse = sari ? pick(CLOTH) : top, hem = woman ? (sari ? 0.86 : 0.6) : rnd() < 0.3 ? 0.62 : 0.84;
-  lathe(K, g, [[h(hem), hem < 0.7 ? 0.2 : 0.165, 0.13], [h(1.02), 0.145, 0.105], [h(1.24), woman ? 0.165 : 0.18, 0.115, 0, lean], [h(1.4), 0.2, 0.1, 0, lean], [h(1.47), 0.065, 0.06, 0, lean]], 6, [top, blouse, blouse, blouse]);
-  for (const e of [-1, 1]) {
-    const swing = between(-0.07, 0.07) * e;
-    lathe(K, g, [[h(0.76), 0.03, 0.032, 0, 0.07 + swing], [h(1.1), 0.045, 0.048, e * 0.02, 0.03 + swing * 0.5], [h(1.37), 0.055, 0.06, 0, lean]], 4, [sari ? skin : top, sari ? blouse : top], { s: e * 0.215 });
-  }
-  const hair = HAIR, covered = sari && rnd() < 0.4 ? top : hair;
-  lathe(K, g, [[h(1.44), 0.045, 0.05, 0, lean], [h(1.52), 0.07, 0.08, 0, lean], [h(1.61), 0.083, 0.095, 0, lean], [h(1.69), 0.075, 0.087, 0, lean], [h(1.735), 0.012, 0.012, 0, lean]], 5, [skin, skin, woman ? covered : skin, covered]);
-  const patch = (k, r = 0.32) => g(Math.cos(k * Math.PI / 4) * r, y + 0.02, Math.sin(k * Math.PI / 4) * r * 0.85); // a soft-edged shade on the ground
-  for (let k = 0; k < 8; k += 2) K.quad(g(0, y + 0.02, 0), patch(k + 2), patch(k + 1), patch(k), PLAIN, solid('#5A534A'), { normal: [0, 1, 0] });
-}
 function tree(A, x, z, size) {
   const f = frame(x, z, 1, 0), bark = solid('#5E4A3A'), up = size * 0.42;
   post(A.solid, f, 0, 0, 0, up, size * 0.045, size * 0.03, 6, bark, { cap: false, low: 0.7 });

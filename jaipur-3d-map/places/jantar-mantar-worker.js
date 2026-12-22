@@ -12,7 +12,7 @@ const at = (mx, my) => [mx - MIDDLE[0], my - MIDDLE[1]]; // map metres to [x, n]
 // Pictures on the stone sheet (tools/3d-tiles/jantar-photos.py), and plain finishes made in the shader from 12 up
 const CREAM = 0, WARM = 1, ORANGE = 2, RED = 3, PALEBLOCK = 4, ROUGH = 5, MARBLE = 6, SCALE = 7, DIAL = 8, DOOR = 9, BRONZE = 10, WHITE = 12, GRASS = 13, HEDGE = 14, DARK = 15, PAVING = 16, CEMENT = 17, ENGRAVED = 18;
 
-const S = new Kit(), T = new Kit(), H = new Kit(), C = new Kit(); // stone, coloured parts, parts with holes, people
+const S = new Kit(), T = new Kit(), H = new Kit(); // stone, coloured parts, parts with holes
 const blocks = []; // what nobody can walk through: { ring } or { x, n, r }, in [x, n]
 const BUFF = [1, 0.93, 0.76]; // warms the pale stone
 const ONE = [0.8, 0.8, 0.8]; // tint that leaves a picture as it is
@@ -525,41 +525,6 @@ function bench(x, n, az) {
   for (const d of [-0.7, 0.7]) box(T, f, -0.28, 0.24, 0, 0.62, d - 0.03, d + 0.03, G, { faces: 'flrb' });
   footprint(f, -0.3, 0.3, -0.8, 0.8);
 }
-// A visitor on foot, seen from close by. fine: rounder, for laptops.
-const SKINS = ['#8A5A3C', '#9C6B4A', '#744A32', '#A87452', '#7F523A'].map(solid), KIT = ['#C9CDD2', '#E9E4DA', '#2C3A57', '#5F7FA3', '#7A2E35', '#4C5A46', '#D8C7A6', '#8A8F98', '#B7553F', '#33363D', '#E3D9C9', '#9DB3C4'].map(solid), SARI = ['#B3273A', '#D9822B', '#1F7A6D', '#8A2A6D', '#D45B8A', '#E0B12E', '#2F5B9C', '#B8462E'].map(solid), LOWER = ['#27304A', '#33363D', '#4A5A78', '#8B7D66', '#1F2126', '#5E6570'].map(solid), LOCKS = ['#1E1815', '#14100E', '#2B201A', '#6B6660'].map(solid), SHOE = ['#2A211C', '#D9D5CC', '#5A3B28'].map(solid);
-function visitor(K, x, n, fine) {
-  const any = (l) => l[Math.floor(rnd() * l.length)], f = frame(x, -n, 1, 0).sub(0, 0, rnd() * 6.3), woman = rnd() < 0.48, sari = woman && rnd() < 0.45, kurta = !sari && rnd() < (woman ? 0.6 : 0.2), T = (woman ? 0.94 : 1.01) * between(0.95, 1.05), wide = between(0.92, 1.14), h = (v) => 0.04 + v * T;
-  const skin = any(SKINS), hair = any(LOCKS), top = any(woman ? [...SARI, ...KIT] : KIT), low = sari ? top : any(LOWER), blouse = sari ? any(SARI) : top, N = fine ? 9 : 6, M = fine ? 6 : 4, lean = between(-0.015, 0.03), walk = rnd() < 0.5 ? between(0.05, 0.16) : 0.02;
-  if (sari) lathe(K, f, [[h(0.02), 0.2, 0.17], [h(0.35), 0.165, 0.145], [h(0.72), 0.17, 0.14], [h(0.95), 0.165 * wide, 0.125]], N, [low, low, low]);
-  const shoe = any(SHOE);
-  if (!sari) for (const e of [-1, 1]) { // legs, knees a little bent, and shoes
-    lathe(K, f, [[h(0.05), 0.043, 0.05, 0, e * walk], [h(0.27), 0.055, 0.062, 0, e * walk * 0.65 - 0.01], [h(0.5), 0.057, 0.062, 0, e * walk * 0.45 + 0.015], [h(0.72), 0.075, 0.083, 0, e * walk * 0.2], [h(0.93), 0.088, 0.1]], M, [low, low, low, low], { s: e * 0.085 * wide });
-    const z = e * walk; box(K, f, e * 0.085 * wide - 0.042, e * 0.085 * wide + 0.042, 0.045, 0.045 + 0.075, z - 0.07, z + 0.17, shoe, { faces: 'flrbt' });
-  }
-  const hem = kurta ? 0.52 : sari ? 0.92 : 0.86, skirt = kurta ? 0.19 : 0.16;
-  lathe(K, f, [[h(hem), skirt * wide, 0.125 * wide], ...(kurta ? [[h(0.8), 0.17 * wide, 0.12 * wide]] : []), [h(1.0), (woman ? 0.135 : 0.15) * wide, 0.1 * wide], [h(1.2), 0.162 * wide, 0.115 * wide, 0, lean], [h(1.34), 0.178 * wide, 0.1, 0, lean], [h(1.41), 0.13, 0.075, 0, lean], [h(1.455), 0.06, 0.058, 0, lean]], N, Array(kurta ? 6 : 5).fill(blouse));
-  const pose = rnd(); // both arms down, one hand raised to a phone, or arms folded in front
-  for (const e of [-1, 1]) {
-    const up = pose < 0.22 ? 1 : pose < 0.36 ? (e > 0 ? 1.4 : 0) : 0, sw = e * walk * 0.9, sx = e * 0.182 * wide, sleeve = sari || rnd() < 0.6 ? skin : blouse;
-    const elbow = [h(1.08), sx + e * 0.045, sw * 0.4 + up * 0.05], hand = up ? [h(1.02 + up * 0.24), sx - e * 0.11, 0.3] : [h(0.8), sx + e * 0.045, 0.06 + sw];
-    const limb = (a, b, ra, rb, tint) => { // a round piece between two points: [y, s, d]
-      const v = b.map((q, k) => q - a[k]), l = Math.hypot(...v), t = v.map((q) => q / l), u = Math.abs(t[0]) > 0.9 ? [0, 1, 0] : [1, 0, 0], c = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]], cl = Math.hypot(...c), A = c.map((q) => q / cl), B = [t[1] * A[2] - t[2] * A[1], t[2] * A[0] - t[0] * A[2], t[0] * A[1] - t[1] * A[0]], o = f(0, 0, 0);
-      const p = (q, k, z) => { const w = k / M * Math.PI * 2, m = [0, 1, 2].map((i) => A[i] * Math.cos(w) + B[i] * Math.sin(w)), g = f(q[1] + m[1] * z, q[0] + m[0] * z, q[2] + m[2] * z), nn = f(m[1], m[0], m[2]); return [g, nn.map((i, j) => i - o[j])]; };
-      for (let k = 0; k < M; k++) { const [q0, n0] = p(a, k, ra), [q1, n1] = p(a, k + 1, ra), [q2, n2] = p(b, k + 1, rb), [q3, n3] = p(b, k, rb); K.quad(q0, q1, q2, q3, PLAIN, tint, { area: [0.1, 0.1, 0.3, 0.9], normals: [n0, n1, n2, n3] }); }
-    };
-    const shoulder = [h(1.36), sx - e * 0.012, lean], mid = shoulder.map((q, k) => q + (elbow[k] - q) * 0.62);
-    limb(shoulder, mid, 0.052, 0.046, blouse); limb(mid, elbow, 0.042, 0.038, sleeve); limb(elbow, hand, 0.037, 0.026, sleeve); limb(hand, hand.map((q, k) => q + (up ? [0.09, 0, 0.02] : [-0.13, 0, 0.02])[k]), 0.034, 0.022, skin);
-    if (pose >= 0.22 && pose < 0.36 && e > 0) box(K, f, hand[1] - 0.04, hand[1] + 0.04, hand[0] + 0.06, hand[0] + 0.21, 0.32, 0.335, BLACK);
-  }
-  const hd = lean + 0.01; // neck, face, hair
-  lathe(K, f, [[h(1.42), 0.05, 0.052, 0, lean], [h(1.5), 0.046, 0.05, 0, lean + 0.005], [h(1.525), 0.055, 0.066, 0, hd + 0.012], [h(1.57), 0.068, 0.083, 0, hd + 0.008], [h(1.63), 0.074, 0.09, 0, hd], [h(1.69), 0.066, 0.08, 0, hd]], N, [skin, skin, skin, skin, skin]);
-  const veil = sari && rnd() < 0.35, cap = veil ? top : hair, back = -0.018;
-  lathe(K, f, [[h(woman ? 1.44 : 1.565), woman ? 0.06 : 0.066, woman ? 0.045 : 0.07, 0, hd - (woman ? 0.062 : 0.034)], [h(1.61), 0.08, 0.082, 0, hd + back - 0.008], [h(1.675), 0.081, 0.09, 0, hd + back + 0.008], [h(1.725), 0.06, 0.068, 0, hd + back + 0.008], [h(1.75), 0.01, 0.01, 0, hd + back]], N, [cap, cap, cap, cap]);
-  if (sari) { const q = (s, y, d) => f(s, h(y), d); K.quad(q(0.15, 0.93, 0.135), q(-0.02, 0.93, 0.15), q(-0.19, 1.38, 0.1), q(-0.09, 1.42, 0.115), PLAIN, top); K.quad(q(-0.09, 1.42, -0.1), q(-0.2, 1.38, -0.09), q(-0.22, 0.72, -0.17), q(-0.03, 0.72, -0.18), PLAIN, top); K.quad(q(-0.09, 1.42, 0.115), q(-0.2, 1.38, 0.1), q(-0.2, 1.38, -0.09), q(-0.09, 1.42, -0.1), PLAIN, top); }
-  else if (rnd() < 0.3) lathe(K, f, [[h(0.95), 0.11, 0.05, 0, -0.17], [h(1.05), 0.14, 0.075, 0, -0.17], [h(1.28), 0.13, 0.07, 0, -0.165], [h(1.38), 0.08, 0.03, 0, -0.14]], M, [any(KIT), any(KIT), any(KIT)]);
-  const patch = (k, q = 0.3) => f(Math.cos(k * Math.PI / 4) * q, 0.055, Math.sin(k * Math.PI / 4) * q * 0.85);
-  for (let k = 0; k < 8; k += 2) K.quad(f(0, 0.055, 0), patch(k + 2), patch(k + 1), patch(k), PLAIN, solid('#5A4038'), { normal: [0, 1, 0] });
-}
 // A full, round tree: a dark heart that stops one seeing through it, and many small sprays of leaves around several lobes
 function fullTree(x, z, size, fine) {
   const f = frame(x, z, 1, 0), bark = solid('#5A4838'), up = size * 0.3, lobes = [[0, size * 0.62, 0, size * 0.27]], DARKLEAF = solid('#2B3E17');
@@ -694,6 +659,24 @@ function walkable(home) {
   return { x0, n0, w, h, cell: STEP, from, reached };
 }
 
+// What a camera behind a visitor would run into, on the same grid: 1 where something stands at the height of the chest, 2 at
+// the height of the head and just above.
+function solids({ x0, n0, w, h }) {
+  const out = new Uint8Array(w * h);
+  for (const { p, i } of [S, T]) for (let k = 0; k < i.length; k += 3) {
+    const [a, b, c] = [i[k] * 3, i[k + 1] * 3, i[k + 2] * 3], lo = Math.min(p[a + 1], p[b + 1], p[c + 1]), hi = Math.max(p[a + 1], p[b + 1], p[c + 1]);
+    if (hi < 0.5 || lo > 3) continue;
+    const u = [0, 1, 2].map((e) => p[b + e] - p[a + e]), v = [0, 1, 2].map((e) => p[c + e] - p[a + e]), nu = Math.ceil(Math.hypot(...u) / 0.3), nv = Math.ceil(Math.hypot(...v) / 0.3);
+    for (let r = 0; r <= nu; r++) for (let q = 0; q <= nv * (1 - r / nu) + 0.01; q++) {
+      const y = p[a + 1] + u[1] * r / nu + v[1] * q / nv;
+      if (y < 0.5 || y > 3) continue;
+      const I = Math.floor((p[a] + u[0] * r / nu + v[0] * q / nv - x0) / STEP), J = Math.floor((-(p[a + 2] + u[2] * r / nu + v[2] * q / nv) - n0) / STEP);
+      if (I >= 0 && J >= 0 && I < w && J < h) out[J * w + I] |= y < 1.55 ? 1 : 2;
+    }
+  }
+  return out;
+}
+
 const STANDS = { // [map x, map y, looks at x, y, tilt]
   sundial: [1916.8, 2193, 1959, 2177, 97], bowls: [1906.2, 2205.95, 1906.2, 2199, 52], zodiac: [1908.5, 2183.6, 1906, 2164, 92],
   dials: [1905.2, 2211.6, 1906.1, 2217.4, 95], small: [1893.6, 2214.4, 1884, 2221, 96], rama: [1856.6, 2190.6, 1866, 2189.2, 97], foot: [1961.4, 2142.4, 1961.4, 2165, 103],
@@ -715,19 +698,17 @@ onmessage = ({ data } = {}) => {
     hangingDiscs(); altitudeRing(); meridianWall(); smaller(); outerWall(); ground(); green(fine);
     const stands = Object.fromEntries(Object.entries(STANDS).map(([k, [a, b, c, d, tilt]]) => { const p = at(a, b), q = at(c, d); return [k, { p, to: [q[0] - p[0], q[1] - p[1]], tilt }]; }));
     const map = walkable(stands.sundial.p);
-    // Visitors, drawn last and sorted by how busy it must be for them to be there. Most stand about near an instrument.
+    // Where visitors stand, near an instrument and facing it. The main thread draws them and walks them about.
     seed = 1734;
-    const people = [], spots = [[1916, 2189], [1906, 2184], [1905, 2210], [1893, 2216], [1900, 2210], [1960, 2143], [1878, 2193], [1873, 2203], [1911, 2170], [1900, 2163], [1955, 2207], [1922, 2246], [1945, 2246], [1861, 2181.8], [1853, 2196], [1985.5, 2190]].map((p) => at(...p));
-    for (let k = 0; people.length < (fine ? 70 : 48) && k < 4000; k++) {
-      const c = spots[Math.floor(rnd() * spots.length)], r = 1 + rnd() * 7, t = rnd() * 6.3, x = c[0] + Math.cos(t) * r, n = c[1] + Math.sin(t) * r, i = Math.floor((x - map.x0) / STEP), j = Math.floor((n - map.n0) / STEP), g = j * map.w + i;
+    const people = [], spots = [[1916, 2189, 1955, 2177], [1906, 2184, 1906, 2166], [1905, 2210, 1906, 2218], [1893, 2216, 1884, 2219], [1900, 2210, 1905, 2200], [1960, 2143, 1961, 2170], [1878, 2193, 1882, 2200], [1873, 2203, 1882, 2200], [1911, 2170, 1909, 2164], [1900, 2163, 1908, 2168], [1955, 2207, 1961, 2180], [1922, 2246, 1935, 2247], [1945, 2246, 1935, 2247], [1861, 2181.8, 1866, 2190], [1853, 2196, 1843, 2190], [1985.5, 2190, 1965, 2180]];
+    for (let k = 0; people.length < (fine ? 84 : 56) && k < 4000; k++) {
+      const [mx, my, tx, ty] = spots[Math.floor(rnd() * spots.length)], c = at(mx, my), q = at(tx, ty), r = 1 + rnd() * 7, t = rnd() * 6.3, x = c[0] + Math.cos(t) * r, n = c[1] + Math.sin(t) * r, i = Math.floor((x - map.x0) / STEP), j = Math.floor((n - map.n0) / STEP), g = j * map.w + i;
       if (map.from[g] !== g || Object.values(stands).some((s) => Math.hypot(s.p[0] - x, s.p[1] - n) < 2.4) || people.some((p) => Math.hypot(p[1] - x, p[2] - n) < 0.7)) continue;
-      people.push([rnd() * 0.95, x, n]);
+      people.push([rnd() * 0.95, x, n, Math.atan2(q[0] - x, n - q[1]) + between(-0.5, 0.5)]);
     }
-    people.sort((a, b) => a[0] - b[0]);
-    C.fixed = 0; C.steps = [];
-    for (const [need, x, n] of people) { visitor(C, x, n, fine); C.steps.push(need, C.i.length); }
-    const parts = { stone: lean(S.out()), solid: lean(T.out()), holes: H.out(), small: C.out() };
+    const walls = solids(map);
+    const parts = { stone: lean(S.out()), solid: lean(T.out()), holes: H.out() };
     const buffers = Object.values(parts).flatMap((p) => Object.values(p).filter(ArrayBuffer.isView).map((a) => a.buffer));
-    postMessage({ parts, map, stands, site: SITE, pits: PITS, ms: performance.now() - t0 }, [...buffers, map.from.buffer]);
+    postMessage({ parts, map, stands, site: SITE, pits: PITS, people, walls, ms: performance.now() - t0 }, [...buffers, map.from.buffer, walls.buffer]);
   } catch (error) { postMessage({ error: String(error.stack ?? error) }); }
 };
