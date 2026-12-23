@@ -1,12 +1,13 @@
 // Materials, sky and light for the real look. The pictures are painted in code by paint.js.
 import {
-  Color, Mesh, MeshLambertMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, Texture, DataTexture,
+  Color, Vector3, Mesh, MeshLambertMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, Texture, DataTexture,
   BackSide, DoubleSide, AdditiveBlending, SRGBColorSpace, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping,
 } from '../vendor/three-0.187.0.min.js';
 
 const atlas = new Texture(), mask = new Texture(), noise = new DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1);
 export const shared = {
   uNight: { value: 0 }, uLow: { value: 0 }, uOpen: { value: 1 }, uPixel: { value: 1 }, uAtlas: { value: atlas }, uMask: { value: mask }, uNoise: { value: noise },
+  uSelf: { value: new Vector3() }, uUp: { value: new Vector3() }, // your chest and the way up, as the camera sees them
 };
 
 // The atlas arrives from the worker. Until then nothing that needs it is on screen.
@@ -139,10 +140,11 @@ export function makeGround() {
   return ground;
 }
 
+const clear = []; // the same two materials, seen through where they stand in your way
 // The detailed stretch: atlas pictures by corner, with a colour for the parts that take one. holes: railings, leaves, parapet teeth.
 // Shop fronts show shutters when the share of shops open (uOpen) is below what they need. near: people and small things fade
-// out close to the eye, so nobody fills the screen when you walk through them.
-export function stretchMaterial(holes = false, near = false) {
+// out close to the eye, so nobody fills the screen when you walk through them. see: what stands between the camera and you fades out.
+export function stretchMaterial(holes = false, near = false, see = false) {
   const material = new MeshLambertMaterial({ side: DoubleSide, alphaTest: holes ? 0.42 : 0 });
   material.alphaToCoverage = false;
   material.onBeforeCompile = (shader) => {
@@ -151,9 +153,14 @@ export function stretchMaterial(holes = false, near = false) {
       .replace('#include <common>', '#include <common>\nattribute vec4 tint;\nattribute vec4 pic;\nuniform float uOpen;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;\nvarying float vShut;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvTint = tint;\nvPic = pic;\nvAt = position;\nvSide = 1. - abs(normal.y);\nfloat when = floor(tint.a * 255. + .5);\nvShut = when > 128.5 && when < 254.5 && (when - 130.) / 118. > uOpen ? 1. : 0.;${near ? '\nif (vShut > .5) transformed = vec3(0.); // goods put away' : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;\nvarying float vShut;\n${PICTURES}`)
+      .replace('#include <common>', `#include <common>\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;\nvarying float vShut;\n${see ? 'uniform vec3 uSelf, uUp;\n' : ''}${PICTURES}`)
       .replace('#include <color_fragment>', /* glsl */`
         ${near ? 'vec2 cell = mod(floor(gl_FragCoord.xy), 4.); float order = (mod(cell.x + cell.y * 2., 4.) * 4. + mod(cell.y + cell.x * 2., 4.) + .5) / 16.;\n        if (order > smoothstep(.7, 1.9, length(vViewPosition))) discard;' : ''}
+        ${see ? `vec2 cell = mod(floor(gl_FragCoord.xy), 4.); float order = (mod(cell.x + cell.y * 2., 4.) * 4. + mod(cell.y + cell.x * 2., 4.) + .5) / 16.;
+        float along = clamp(-dot(vViewPosition, uSelf) / dot(uSelf, uSelf), 0., 1.), wide = mix(1.2, .4, along);
+        vec3 off = -vViewPosition - uSelf * along; float high = dot(-vViewPosition - uSelf, uUp);
+        if (vSide > .7 && high > -.2) off -= uUp * dot(off, uUp); // a post goes to its very top, a roof only where it touches the line
+        if (along < .88 && order > smoothstep(wide * .55, wide, length(off))) discard;` : ''}
         vec2 at = vShut > .5 ? (vec2(3., 1.) + fract(vPic.xy * vec2(8., 4.))) / vec2(8., 4.) : vPic.xy; // the shuttered cell
         vec4 art = texture2D(uAtlas, at);
         ${holes ? 'diffuseColor.a = art.a; art.rgb /= max(art.a, .3);' : ''}
@@ -167,12 +174,15 @@ export function stretchMaterial(holes = false, near = false) {
       .replace('#include <alphatest_fragment>', holes ? '#include <alphatest_fragment>' : '');
   };
   if (near) material.customProgramCacheKey = () => 'near';
+  if (see) material.customProgramCacheKey = () => 'see' + holes;
+  else if (!near) material.userData.clear = () => clear[+holes] ??= stretchMaterial(holes, false, true);
   return material;
 }
 
 // Floodlight on Hawa Mahal: warm, from below.
 export function monumentMaterial() {
   const material = stretchMaterial();
+  material.userData.clear = null;
   const inner = material.onBeforeCompile;
   material.onBeforeCompile = (shader) => {
     inner(shader);

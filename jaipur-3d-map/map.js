@@ -445,6 +445,31 @@ async function create({ tapped, watch, params }) {
     if (t.middle.distanceTo(nav.target) < shadowHalf + ROUND) shadowStale = true;
   }
 
+  // A lamp post or a trunk between the camera and you fades out. Only then are the materials that can do it used: they cost more to draw.
+  const clearing = { on: false, ready: false, swapped: [] };
+  function seeThrough() {
+    const { me, street } = nav, c = camera.position;
+    let on = false;
+    if (nav.foot && me.body && street?.walk && street.wall) {
+      const dx = me.x - c.x, dz = me.z - c.z, n = Math.ceil(Math.hypot(dx, dz) / 0.3);
+      for (let k = 0; k < n && !on; k++) on = street.walk.room(c.x + dx * k / n, c.z + dz * k / n) < 0.75;
+      for (let k = 0; k < 8 && on; k++) if (street.wall(c.x + Math.cos(k * 0.785) * 0.9, c.y, c.z + Math.sin(k * 0.785) * 0.9)) on = false; // beside a wall it would show the inside
+      if (on) { shared.uSelf.value.set(me.x, me.y + 1.2, me.z).applyMatrix4(camera.matrixWorldInverse); shared.uUp.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); }
+    }
+    if (on === clearing.on) return;
+    if (on && !clearing.ready) { // made ready in the background the first time
+      if (clearing.ready === null) return;
+      clearing.ready = null;
+      const group = new Group(), made = new Set();
+      scene.traverse((m) => { if (m.isMesh && m.material.userData?.clear && !made.has(m.material)) { made.add(m.material); const t = new Mesh(m.geometry, m.material.userData.clear()); t.receiveShadow = m.receiveShadow; group.add(t); } });
+      renderer.compileAsync(group, camera, scene).then(() => { clearing.ready = true; invalidate(); }, () => {});
+      return;
+    }
+    clearing.on = on;
+    if (on) scene.traverse((m) => { if (m.isMesh && m.material.userData?.clear) { clearing.swapped.push([m, m.material]); m.material = m.material.userData.clear(); } });
+    else for (const [m, was] of clearing.swapped.splice(0)) m.material = was;
+  }
+
   // Less detail far away: only the first, larger buildings of each tile are drawn.
   // If the view would still draw too many triangles, the farthest tiles give up detail first.
   const BUDGET = phone ? { view: 100e3, shadow: 60e3 } : { view: 450e3, shadow: 350e3 };
@@ -452,6 +477,7 @@ async function create({ tapped, watch, params }) {
     const reach = LEVELS[level].reach * (phone ? 1 : 1.7), seen = [];
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    if (real) seeThrough();
     stretchCost = stretch ? stretch.detail(camera, frustum, LEVELS[level].reach) : 0;
     let placeCost = crowd?.triangles ?? 0;
     for (const p of live.values()) p.made?.detail?.(camera);
