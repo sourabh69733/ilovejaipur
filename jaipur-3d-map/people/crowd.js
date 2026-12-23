@@ -18,12 +18,14 @@ export function createCrowd({ shared, phone, outfit }) {
   me.on = me.body = false;
 
   // people: [how busy it must be, x, z, turn] each. roam: how many of them stroll. lanes: [x0, z0, x1, z1] lines to walk along,
-  // with so many people each. walk: the place's ways, for finding a path.
+  // with so many people each. A fifth value { pose, y } is for someone who keeps their place, such as a cook or an eater on a
+  // stool: they are not moved to open ground and never leave. walk: the place's ways, for finding a path.
   function add(id, { people, y, walk, roam = 0, lanes = [], perLane = 0, seed = 7 }) {
     let s = seed;
     const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    const list = people.map(([need, x, z, turn], k) => {
+    const list = people.map(([need, x, z, turn, fixed]) => {
       const p = new Person(dressed(rnd), rnd());
+      if (fixed) return Object.assign(p, { need, x, z, y: fixed.y, home: [x, z], turn, face: turn, fixed: true, pose: fixed.pose, glance: rnd() * 6 });
       const n = walk?.walk?.nearest(x, z); // not inside a stall or a wall
       if (n && n.off < 2) { x = n.x; z = n.z; }
       Object.assign(p, { need: n && n.off >= 2 ? 9 : need, x, z, y: walk?.floor?.(x, z) ?? y, home: [x, z], turn: turn ?? rnd() * TAU, pace: 0.95 + rnd() * 0.45, walks: rnd() < roam, wait: rnd() * 9, path: null, i: 0, stuck: 0, pose: IDLE[Math.floor(rnd() * IDLE.length)], glance: rnd() * 6 });
@@ -37,7 +39,7 @@ export function createCrowd({ shared, phone, outfit }) {
       p.turn = Math.atan2((x1 - x0) * p.dir, (z1 - z0) * p.dir);
       list.push(p);
     }
-    places.set(id, { list, walk, y, spots: people.map((p) => [p[1], p[2]]), rnd, open: true });
+    places.set(id, { list, walk, y, spots: people.filter((p) => !p[4]).map((p) => [p[1], p[2]]), rnd, open: true });
   }
   const remove = (id) => places.delete(id);
 
@@ -58,6 +60,7 @@ export function createCrowd({ shared, phone, outfit }) {
   }
 
   function step(p, dt, place, others) {
+    if (p.fixed) { look(p, dt, place, 0); return; }
     let wx = 0, wz = 0, pace = p.pace;
     if (p.lane) {
       const [x0, z0, x1, z1] = p.lane, l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, s = (p.x - x0) * ux + (p.z - z0) * uz, d = -(p.x - x0) * uz + (p.z - z0) * ux;
@@ -115,7 +118,10 @@ export function createCrowd({ shared, phone, outfit }) {
     if (place.walk?.floor && (p.vx || p.vz)) p.y += (place.walk.floor(nx, nz) - p.y) * Math.min(1, dt * 12); // up and down kerbs
     const v = Math.hypot(p.vx, p.vz), to = v > 0.25 ? Math.atan2(p.vx, p.vz) : p.face ?? p.turn;
     p.turn += clamp(shortest(to - p.turn) * Math.min(1, dt * 6), -4 * dt, 4 * dt);
-    // Eyes: at you when you come close, else here and there
+    look(p, dt, place, v);
+  }
+  // Eyes: at you when you come close, else here and there
+  function look(p, dt, place, v) {
     const mx = me.x - p.x, mz = me.z - p.z, md = Math.hypot(mx, mz), at = shortest(Math.atan2(mx, mz) - p.turn);
     p.startled = Math.max(0, (p.startled ?? 0) - dt);
     p.glance -= dt;

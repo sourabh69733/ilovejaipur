@@ -30,6 +30,7 @@ const POSE = /* glsl */`
       bend(p, n, .92, .0, leg.x * smoothstep(.99, .85, y0));
     } else if (move == 4.) {
       float low = smoothstep(1., .62, y0), a = mix(legs.z, legs.x, smoothstep(-.12, .12, p.x)), ahead = max(legs.x, legs.z), behind = min(legs.x, legs.z);
+      bend(p, n, .49, .0, -max(0., min(legs.y, legs.w) - .4) * smoothstep(.6, .4, y0)); // seated: the skirt falls from the knee
       a = mix(a, p.z > 0. ? ahead : behind, .55 * smoothstep(.02, .10, abs(p.z)));
       bend(p, n, .94, .0, a * low * more.y);
     }

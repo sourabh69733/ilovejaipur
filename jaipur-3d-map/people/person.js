@@ -34,6 +34,7 @@ const LEG = 0.88;
 const POSES = {
   easy: [0.02, 0.16, 0.02, 0.16, 0], photo: [1.08, 0.95, 1.08, 0.95, -0.12, 'phone'], text: [0.05, 0.2, 0.42, 1.55, 0.42, 'phone'],
   behind: [-0.42, 0.42, -0.42, 0.42, -0.03], hips: [0.0, 0.18, 0.28, 1.5, 0], point: [0.02, 0.16, 1.5, 0.08, -0.1], talk: [0.28, 1.25, 0.5, 1.15, 0.02],
+  sit: [0.5, 1.05, 0.55, 1.1, -0.16], cook: [0.5, 0.95, 0.62, 0.85, -0.22],
 };
 
 export class Person {
@@ -61,12 +62,15 @@ export class Person {
     this.look = ease(this.look, this.lookTo, 5, dt);
     this.lean = ease(this.lean, 0.02 + this.run * 0.13 + Math.min(1, walk / 1.3) * 0.035, 6, dt);
     this.breath = breath;
+    if (this.pose === 'sit') { const bite = Math.max(0, Math.sin(this.age * 0.9)) ** 6; this.arms[2] += (0.95 - this.arms[2]) * bite * 0.3; this.arms[3] += (2.35 - this.arms[3]) * bite * 0.3; } // a hand to the mouth now and then
+    if (this.pose === 'cook') { this.arms[2] += Math.sin(this.age * 3.1) * 0.012; this.arms[3] += Math.cos(this.age * 3.1) * 0.02; } // stirring
     this.holds = p[5] && rest > 0.5 ? bits(p[5]) : 0;
   }
   // Writes this person into a row of the table. ox, oz: the point the table's places are measured from.
   write(table, row, ox, oz) {
     const s = Math.sin(this.step), c = Math.cos(this.step), A = this.swing, R = this.run, knee = A * (1.55 + R * 0.75), bent = 0.05 + R * 0.2, o = row * WIDE * 4, swingArm = A * (0.8 - R * 0.22), idle = 1 - Math.min(1, A / 0.2), shift = Math.sin(this.age * 0.4) * 0.02 * idle;
     const hop = -LEG * (1 - Math.cos(A * s)) * (1 - R) + R * (0.05 * (s * s) - 0.045), [d0, d1, d2, d3, d4, d5] = this.dyes, w = this.outfit;
+    if (this.pose === 'sit') { this.sit(table, o, ox, oz); return; }
     table.set([
       this.x - ox, this.y, this.z - oz, this.turn,
       A * s + bent * 0.5, bent + knee * Math.max(0, c), -A * s + bent * 0.5, bent + knee * Math.max(0, -c),
@@ -76,6 +80,13 @@ export class Person {
       d4, d5, this.extras + this.holds, this.scale,
       0.03 + this.breath * 0.4, this.kind === 'sari' ? 0.92 : 0.86, w.broad, hop * this.scale - (this.kind === 'sari' ? 0 : 0.003) + this.up,
       w.sleeves ? 1 : 0, 0, 0, 0,
+    ], o);
+  }
+  sit(table, o, ox, oz) { // on a stool 0.45 m high, whatever their height
+    const [d0, d1, d2, d3, d4, d5] = this.dyes, w = this.outfit, a = this.arms, sari = this.kind === 'sari';
+    table.set([
+      this.x - ox, this.y, this.z - oz, this.turn, 1.42, 1.38, 1.46, 1.5, a[0] + this.breath, a[1], a[2] + this.breath, a[3], 0.1 + this.breath, 0, this.look, this.nod,
+      d0, d1, d2, d3, d4, d5, this.extras, this.scale, 0.04 + this.breath * 0.4, sari ? 0.95 : 0.92, w.broad, 0.53 - 0.93 * this.scale, w.sleeves ? 1 : 0, 0, 0, 0,
     ], o);
   }
 }
