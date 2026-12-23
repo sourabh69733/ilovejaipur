@@ -57,5 +57,22 @@ Shape of Jantar Mantar
   The lines in the bowls are simplified. Apart from the court the ground is level, which it is not in Jaipur.
   Trees, benches, railings, boards and people are drawn to look typical and do not show what is there.
 
+ram-niwas/stone-2048.avif, ram-niwas/stone-1024.avif, ram-niwas/stone-1024.webp
+  Made from two photos of Albert Hall on Wikimedia Commons:
+  "Museum building 10" by Starsera, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Museum_building_10.jpg
+  "Hall10" by Starsera, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Hall10.jpg
+  CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+  Changes made: small pieces of wall, carving, railing and door cut out, straightened, their light and colours evened out. The
+  pieces repeat over many walls. The food signs, menu boards, dishes, tiles and leaves on the same sheet are drawn.
+
+Shape of Albert Hall, Ram Niwas Garden and Masala Chowk
+  Outlines, paths, lawns, the ring road, and Masala Chowk's blocks and tables from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0
+  Albert Hall's front, its sizes and its lights at night are read from photos, by eye, and are estimates. Its sides, back and
+  courtyards are simplified. Doors do not open and there are no rooms.
+  Masala Chowk is an illustration: the stalls, their signs, the food and the people are made up and name no real shop.
+  Trees, benches, lamps, fences, pigeons and people are drawn to look typical and do not show what is there.
+
 Hours, prices and tips in places.json
   From ilovejaipur.in's own guides, checked on the date in the file.

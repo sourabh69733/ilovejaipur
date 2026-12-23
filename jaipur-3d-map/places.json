@@ -24,7 +24,7 @@
       "source": "/jaipur-monument-timings-tickets/"
     },
     {
-      "id": "albert-hall", "name": "Albert Hall Museum", "kind": "Museum", "model": "info",
+      "id": "albert-hall", "name": "Albert Hall Museum", "kind": "Museum", "model": "3d",
       "at": [1432, 759], "lat": 26.91177, "lon": 75.81947,
       "hours": "9 am to 8 pm", "open": [[540, 1200]], "indian": "₹100", "international": "₹600",
       "tip": "See the galleries, then stay for the lights after dark.", "tipSource": "/jaipur-itinerary-3-days/",
@@ -52,7 +52,8 @@
       "source": "/jaipur-monument-timings-tickets/"
     },
     {
-      "id": "masala-chowk", "name": "Masala Chowk", "kind": "Street food court", "model": "info",
+      "id": "masala-chowk", "name": "Masala Chowk", "kind": "Street food court", "model": "3d",
+      "note": "This is an illustration. Its blocks and tables stand where the map has them, but the stalls, signs, food and people are made up.",
       "at": [1544, 597], "lat": 26.9103, "lon": 75.82059,
       "hours": "9 am to 10:30 pm", "open": [[540, 1350]], "entry": "₹10",
       "tip": "An open-air food court in Ram Niwas Garden, close to Albert Hall.",

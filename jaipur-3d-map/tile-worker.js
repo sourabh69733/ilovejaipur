@@ -17,7 +17,9 @@ const REAL = {
   roads: { wide: linear('#4D4D4D'), mid: linear('#67645F'), small: linear('#7C756B') }, tank: linear('#26272A'),
 };
 // Places with a model of their own: the plain buildings inside these outlines are left out. Map metres.
-const OWN = [[[2025.6, 2240.8], [2015, 2193.8], [2000.4, 2129.2], [1820.6, 2171.5], [1837.5, 2247.6], [1905, 2236], [1912.7, 2263], [1919.2, 2266.2]]];
+const OWN = [
+  [[2025.6, 2240.8], [2015, 2193.8], [2000.4, 2129.2], [1820.6, 2171.5], [1837.5, 2247.6], [1905, 2236], [1912.7, 2263], [1919.2, 2266.2]],
+  [[1385, 802], [1476, 783], [1452, 676], [1361, 695]], [[1518, 628], [1572, 618], [1561, 558], [1507, 568]]]; // Albert Hall with its offices, and Masala Chowk
 const TURN = [0.969, 0.246]; // the old city's street grid against north
 const ROADS = { wide: linear('#C7A090'), mid: linear('#D9B59A'), small: linear('#E2C5A3') };
 

@@ -80,13 +80,14 @@ export function createPlaces({ data, camera, canvas, phone, onGo, onOverview }) 
     card.replaceChildren(
       make('header', {},
         make('h2', { textContent: p.name, tabIndex: -1 }),
-        make('p', { className: 'kind', textContent: `${p.kind} · ${p.model === '3d' ? 'In 3D' : 'On the map, not built in 3D yet'}` }),
+        make('p', { className: 'kind', textContent: `${p.kind} · ${p.note ? 'Illustration in 3D' : p.model === '3d' ? 'In 3D' : 'On the map, not built in 3D yet'}` }),
         make('button', { type: 'button', className: 'shut', ariaLabel: 'Close the card', textContent: '✕', onclick: () => { card.hidden = true; $('#places').focus({ preventScroll: true }); } })),
       ...[
         p.hours && line('Hours', p.hours),
         now !== null && make('p', { className: now ? 'open' : 'closed', textContent: `${now ? 'Open now' : 'Closed now'}, by listed hours` }),
         price && line('Price', price),
         p.tip && line('Tip', p.tip),
+        p.note && make('p', { className: 'note', textContent: p.note }), // what is not as it is there
       ].filter(Boolean),
       make('p', { className: 'links' }, guide, road),
       make('p', { className: 'steps' },

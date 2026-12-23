@@ -7,6 +7,7 @@ Run from the repository root. Prints each mismatch and exits with 1 if there is 
 - Food: the name must appear in the food guide's table; Masala Chowk's hours and entry, and Lassiwala's shop number, in its text.
 - Tips: a tip that names its source must share its key words with that page.
 - open: the minutes in "open" must agree with "hours".
+- Masala Chowk is drawn, not modelled on photos, so its card must say "illustration" as long as it is shown in 3D.
 """
 import html, json, re, sys
 
@@ -63,6 +64,8 @@ chowk = next(p for p in data['places'] if p['id'] == 'masala-chowk')
 for fact in (f'open from {chowk["hours"]}', f'entry is {chowk["entry"]}'):
     if fact not in food:
         wrong.append(f'Masala Chowk: the food guide does not say "{fact}"')
+if chowk['model'] == '3d' and 'illustration' not in chowk.get('note', ''):
+    wrong.append('Masala Chowk: its card must say that it is an illustration')
 if 'shop 312' not in food or '312' not in next(p for p in data['places'] if p['id'] == 'lassiwala')['tip']:
     wrong.append('Lassiwala: shop 312 does not match the food guide')
 

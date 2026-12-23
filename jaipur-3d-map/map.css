@@ -91,6 +91,7 @@ h1 { margin: 0 0 12px; font: 600 clamp(34px, 7vw, 56px)/1.08 'Fraunces', Georgia
 #card h2 { margin: 0; font: 600 20px/1.2 'Fraunces', Georgia, serif; color: var(--maroon); outline: none; }
 #card p { margin: 0 0 6px; }
 #card .kind { color: var(--muted); font-size: 13px; }
+#card .note { border-left: 3px solid var(--rose); padding-left: 9px; font-size: 13px; }
 #card .shut { position: absolute; top: -4px; right: -6px; width: 44px; height: 44px; border: 0; border-radius: 22px; background: none; font-size: 18px; }
 #card .open { color: #1F6B3A; font-weight: 600; }
 #card .closed { color: #A3182B; font-weight: 600; }
