@@ -202,7 +202,7 @@ const made = []; // gates that had to be added
 
 const STANDS = { // where to stand [x, n], what to look at [x, n], tilt
   front: [inHall(-1.5, 61), inHall(0, 26), 97], verandah: [inHall(-6.4, 30.5), inHall(1, 24), 96], court: [inHall(-21, 10.6), inHall(-20.2, 2), 95], side: [inHall(-46, 30), inHall(-26, 10), 98],
-  garden: [at(1487.6, 690), at(1477, 640), 93], food: [inChowk(-3.6, 15.4), inChowk(2.4, -8), 92], stalls: [inChowk(-10, 3.5), inChowk(-10.2, -9), 92], tables: [inChowk(8.6, 6.4), inChowk(-4, -6), 91],
+  garden: [at(1487.6, 690), at(1477, 640), 93], food: [inChowk(-3.6, 15.4), inChowk(2.4, -8), 92], stalls: [inChowk(-10, 3.5), inChowk(-10.2, -9), 92], tables: [inChowk(3, 1.4), inChowk(6, -6), 91],
 };
 
 onmessage = ({ data } = {}) => {
