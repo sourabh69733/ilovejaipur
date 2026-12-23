@@ -6,7 +6,7 @@ import {
 
 const atlas = new Texture(), mask = new Texture(), noise = new DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1);
 export const shared = {
-  uNight: { value: 0 }, uOpen: { value: 1 }, uPixel: { value: 1 }, uAtlas: { value: atlas }, uMask: { value: mask }, uNoise: { value: noise },
+  uNight: { value: 0 }, uLow: { value: 0 }, uOpen: { value: 1 }, uPixel: { value: 1 }, uAtlas: { value: atlas }, uMask: { value: mask }, uNoise: { value: noise },
 };
 
 // The atlas arrives from the worker. Until then nothing that needs it is on screen.
@@ -94,10 +94,11 @@ export function buildingMaterial() {
 
 // Roads and ground everywhere. A street's tint alpha says how much lamp light it gets.
 const GROUND = /* glsl */`
+  uniform float uLow;
   vec3 asphalt(vec2 p, vec3 tone) {
     vec4 a = texture2D(uNoise, p * .31), b = texture2D(uNoise, p * .021);
     float worn = smoothstep(.35, .95, b.a);
-    return tone * (.80 + .36 * a.r + .20 * (b.g - .5)) * (1. + .14 * worn);
+    return tone * (.80 + .36 * a.r + .20 * (b.g - .5)) * (1. + .14 * worn) * mix(vec3(1.), vec3(2.05, 1.8, 1.55), uLow); // with a low sun the bright sky lies on it
   }
   vec3 dusty(vec2 p, vec3 tone) {
     vec4 a = texture2D(uNoise, p * .23), b = texture2D(uNoise, p * .013);

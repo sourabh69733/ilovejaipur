@@ -546,6 +546,7 @@ async function create({ tapped, watch, params }) {
     if (!force && s.elevation < -13 && drawnSun?.elevation < -13) return; // full night looks the same all night
     drawnSun = s;
     const l = lightAt(s.elevation), up = s.elevation * Math.PI / 180, az = s.azimuth * Math.PI / 180;
+    if (real) shared.uLow.value = Math.min(1, Math.max(0, (s.elevation + 1) / 4)) * (1 - Math.min(1, Math.max(0, (s.elevation - 12) / 18)));
     sunDir.set(Math.sin(az) * Math.cos(up), Math.sin(up), -Math.cos(az) * Math.cos(up));
     sky.material.uniforms.top.value.copy(l.top);
     sky.material.uniforms.low.value.copy(l.low);
