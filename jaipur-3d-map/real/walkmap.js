@@ -8,14 +8,15 @@ const STEPUP = 0.38, TALL = 1.45, BODY = 0.3, REACH = 0.9; // the highest step, 
 // ground only. rings: outlines that stay shut, as [x, z] points. houses: the same,
 // but as tall as a camera is high, for the city's own buildings. outline: the edge of the place, as [x, z] points. barrier(a, b) is
 // asked to put something there wherever one could walk out over that edge. low: the lowest ground, base: the usual ground.
-function walkmap({ kits, floors = [], rings = [], houses = [], outline, home, barrier, base = 0, low = base - 0.2, cell = 0.25, camera = true }) {
+// high: how far above base the ground can go, and highAt(x, z) the same for one spot, so a table under a roof is not taken for a floor.
+function walkmap({ kits, floors = [], rings = [], houses = [], outline, home, barrier, base = 0, low = base - 0.2, cell = 0.25, camera = true, high = 0.95, highAt = () => high }) {
   const xs = outline.map((p) => p[0]), zs = outline.map((p) => p[1]), x0 = Math.floor(Math.min(...xs)) - 1, z0 = Math.floor(Math.min(...zs)) - 1;
   const w = Math.ceil((Math.max(...xs) + 1 - x0) / cell) + 1, h = Math.ceil((Math.max(...zs) + 1 - z0) / cell) + 1, near = (v, from, most) => Math.min(most, Math.max(0, v - from) / cell);
   const floor = new Float32Array(w * h).fill(NaN), dist = new Float32Array(w * h).fill(REACH), solid = new Uint8Array(w * h);
   const each = (list, f) => {
     for (const { p, i } of list) for (let k = 0; k < i.length; k += 3) {
       const a = i[k] * 3, b = i[k + 1] * 3, c = i[k + 2] * 3, y0 = Math.min(p[a + 1], p[b + 1], p[c + 1]);
-      if (y0 > base + 5 || Math.max(p[a], p[b], p[c]) < x0 || Math.min(p[a], p[b], p[c]) > x0 + w * cell || Math.max(p[a + 2], p[b + 2], p[c + 2]) < z0 || Math.min(p[a + 2], p[b + 2], p[c + 2]) > z0 + h * cell) continue;
+      if (y0 > base + 4.05 + high || Math.max(p[a], p[b], p[c]) < x0 || Math.min(p[a], p[b], p[c]) > x0 + w * cell || Math.max(p[a + 2], p[b + 2], p[c + 2]) < z0 || Math.min(p[a + 2], p[b + 2], p[c + 2]) > z0 + h * cell) continue;
       f([p[a], p[a + 1], p[a + 2]], [p[b], p[b + 1], p[b + 2]], [p[c], p[c + 1], p[c + 2]], y0, Math.max(p[a + 1], p[b + 1], p[c + 1]), k);
     }
   };
@@ -23,7 +24,7 @@ function walkmap({ kits, floors = [], rings = [], houses = [], outline, home, ba
 
   // The ground: the highest level thing low enough to stand on
   each([...floors, ...kits], (a, b, c, y0, y1) => {
-    if (y1 > base + 0.95 || y0 < low - 0.05) return;
+    if (y1 > base + high || y0 < low - 0.05) return;
     const n = normal(a, b, c);
     if (!n || Math.abs(n[1]) < 0.75) return;
     const den = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
@@ -31,6 +32,7 @@ function walkmap({ kits, floors = [], rings = [], houses = [], outline, home, ba
       const x = x0 + i * cell, z = z0 + j * cell, s = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / den, t = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / den;
       if (s < -1e-4 || t < -1e-4 || s + t > 1.0001) continue;
       const y = s * a[1] + t * b[1] + (1 - s - t) * c[1], k = j * w + i;
+      if (y > base + highAt(x, z)) continue;
       if (!(floor[k] >= y)) floor[k] = y;
     }
   });
@@ -68,7 +70,7 @@ function walkmap({ kits, floors = [], rings = [], houses = [], outline, home, ba
     }
   }
   each(kits, (a, b, c, y0, y1) => {
-    if (y1 < low + STEPUP || y0 > base + 0.95 + TALL) return;
+    if (y1 < low + STEPUP || y0 > base + high + TALL) return;
     const n = normal(a, b, c);
     if (!n || Math.abs(n[1]) > 0.94) return;
     const flat = Math.hypot(n[0], n[2]);
@@ -78,7 +80,7 @@ function walkmap({ kits, floors = [], rings = [], houses = [], outline, home, ba
       return;
     }
     let ring = [a, b, c]; // leaning: the outline of the part between the knees and the head
-    for (const [y, way] of [[Math.max(low + STEPUP, y0), 1], [Math.min(base + 0.95 + TALL, y1), -1]]) ring = ring.flatMap((p, k) => { const q = ring[(k + 1) % ring.length], s = (p[1] - y) * way, t = (q[1] - y) * way, cut = s * t < 0 ? [p.map((v, e) => v + (q[e] - v) * s / (s - t))] : []; return s >= 0 ? [p, ...cut] : cut; });
+    for (const [y, way] of [[Math.max(low + STEPUP, y0), 1], [Math.min(base + high + TALL, y1), -1]]) ring = ring.flatMap((p, k) => { const q = ring[(k + 1) % ring.length], s = (p[1] - y) * way, t = (q[1] - y) * way, cut = s * t < 0 ? [p.map((v, e) => v + (q[e] - v) * s / (s - t))] : []; return s >= 0 ? [p, ...cut] : cut; });
     ring.forEach((p, k) => { const q = ring[(k + 1) % ring.length]; edge([p[0], p[2]], [q[0], q[2]], Math.min(p[1], q[1]), Math.max(p[1], q[1]) + 0.01); });
   });
   for (const ring of [...rings, ...houses]) ring.forEach((p, k) => line(...p, ...ring[(k + 1) % ring.length]));
@@ -128,12 +130,13 @@ function walkmap({ kits, floors = [], rings = [], houses = [], outline, home, ba
       const u = [0, 1, 2].map((e) => b[e] - a[e]), v = [0, 1, 2].map((e) => c[e] - a[e]), nu = Math.ceil(Math.hypot(...u) / 0.22), nv = Math.ceil(Math.hypot(...v) / 0.22);
       for (let r = 0; r <= nu; r++) for (let s = 0; s <= nv * (1 - r / nu) + 0.01; s++) {
         const y = a[1] + u[1] * r / nu + v[1] * s / nv - base;
-        if (y < 0.5 || y > 5) continue;
+        if (y < 0.5 || y > 4.05 + high) continue;
         const i = Math.round((a[0] + u[0] * r / nu + v[0] * s / nv - x0) / cell), j = Math.round((a[2] + u[2] * r / nu + v[2] * s / nv - z0) / cell);
         if (i >= 0 && j >= 0 && i < w && j < h) solid[j * w + i] |= y < 1.55 ? 1 : y < 3 ? 2 : 4;
       }
     });
   }
   for (const ring of houses) ring.forEach((p, k) => { const q = ring[(k + 1) % ring.length], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.2); for (let e = 0; e <= n; e++) { const i = Math.round((p[0] + (q[0] - p[0]) * e / n - x0) / cell), j = Math.round((p[1] + (q[1] - p[1]) * e / n - z0) / cell); if (i >= 0 && j >= 0 && i < w && j < h) solid[j * w + i] = 7; } });
-  return { x0, z0, w, h, cell, low, body: BODY, count, gaps, dist: Uint8Array.from(dist, (v, k) => (reached[k] ? Math.floor(v * 200 + 0.001) : Math.min(BODY * 200 - 1, Math.floor(v * 200)))), floor: Uint8Array.from(floor, (v) => (v === v ? Math.min(255, Math.max(0, Math.round((v - low) * 200))) : 0)), solid };
+  const Level = high > 0.95 ? Uint16Array : Uint8Array, top = high > 0.95 ? 65535 : 255; // half centimetres above low
+  return { x0, z0, w, h, cell, low, tall: 4.05 + high, body: BODY, count, gaps, dist: Uint8Array.from(dist, (v, k) => (reached[k] ? Math.floor(v * 200 + 0.001) : Math.min(BODY * 200 - 1, Math.floor(v * 200)))), floor: Level.from(floor, (v) => (v === v ? Math.min(top, Math.max(0, Math.round((v - low) * 200))) : 0)), solid };
 }
