@@ -100,9 +100,9 @@ if f'datetime="{data["checked"]}"' not in raw:
     wrong.append(f'page: does not show {data["checked"]}, the date the hours were checked')
 if 'illustration' not in sections.get('masala-chowk', ''):
     wrong.append('page, Masala Chowk: must say that it is an illustration')
-switch = re.search(r'<html lang="en" data-3d="([^"]*)" data-hide="([^"]*)">', raw)
+switch = re.search(r'<html lang="en" data-3d="([^"]*)" data-hide="([^"]*)" data-kite="(on|off)">', raw)
 if not switch or switch[1] not in ('on', 'off'):
-    wrong.append('page: data-3d on <html> must be "on" or "off"')
+    wrong.append('page: data-3d and data-kite on <html> must be "on" or "off"')
 if switch:
     wrong += [f'page: data-hide names "{i}", which is no place' for i in switch[2].split() if i not in ids]
     print(f'3D is {switch[1]}, hidden: {switch[2] or "none"}')

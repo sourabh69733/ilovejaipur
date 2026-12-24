@@ -1,0 +1,26 @@
+/* The kite game. Loaded with it. */
+#kite { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#kite button { min-height: 48px; padding: 0 16px; border: 0; border-radius: 24px; background: var(--sand); font-size: 15px; font-weight: 600; }
+#kite button.main { background: var(--maroon); color: var(--cream); padding: 0 26px; }
+#kite button[aria-pressed=true] { outline: 3px solid var(--maroon); outline-offset: -3px; }
+.kitecard { position: absolute; left: 50%; bottom: 40px; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 60px); overflow: auto; transform: translateX(-50%); padding: 18px 20px; border-radius: 18px; background: rgb(255 246 233 / .97); box-shadow: 0 4px 20px rgb(42 17 24 / .3); }
+.kitecard h2 { margin: 0 0 8px; font: 600 24px/1.15 'Fraunces', Georgia, serif; color: var(--maroon); outline: none; }
+.kitecard p { margin: 0 0 8px; }
+.kitecard .small { color: var(--muted); font-size: 14px; }
+.kitecard .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 8px; }
+.kitecard a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--maroon); }
+.kiteplay { position: absolute; inset: 0; cursor: pointer; }
+.metres { position: absolute; top: 12px; right: 12px; margin: 0; padding: 6px 16px 8px; border-radius: 16px; background: rgb(255 246 233 / .94); text-align: right; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.metres b { font: 600 32px/1.1 'Fraunces', Georgia, serif; color: var(--maroon); }
+.metres i { display: inline-block; width: 20px; margin-left: 4px; font-style: normal; font-size: 15px; color: var(--maroon); }
+.metres span { display: block; font-size: 14px; }
+#kite .stop { position: absolute; top: 12px; left: 12px; background: rgb(255 246 233 / .94); }
+.passing { width: max-content; margin: 0 auto 8px; padding: 6px 14px; border-radius: 16px; background: rgb(42 17 24 / .86); color: var(--cream); font-weight: 600; opacity: 0; }
+.passing.new { animation: passing 2.6s; }
+@keyframes passing { 0%, 100% { opacity: 0; } 12%, 75% { opacity: 1; } }
+.kitelow { position: absolute; left: 50%; bottom: 40px; width: min(440px, calc(100% - 24px)); transform: translateX(-50%); }
+.kitelow canvas { display: block; width: 100%; height: 64px; border-radius: 14px; background: rgb(255 246 233 / .94); }
+#kite .puller { display: block; width: 100%; min-height: 60px; margin-top: 8px; border-radius: 30px; background: var(--maroon); color: var(--cream); font-size: 17px; outline: none; }
+#kite .puller.on { background: var(--rose); outline: none; }
+.keys #kite .puller:focus { box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--maroon); }
+@media (max-height: 480px) { .kitelow { bottom: 24px; } .kitelow canvas { height: 46px; } #kite .puller { min-height: 48px; margin-top: 5px; } }

@@ -252,6 +252,7 @@ async function create({ tapped, watch, params, onFail }) {
         $('#me').hidden = !on || !self;
         $('#walk').textContent = on ? 'See from above' : current?.button ?? 'Walk the street';
         $('#eyes').hidden = $('#me').hidden;
+        $('#fly').hidden = !on || !KITES || current?.id !== 'jal-mahal';
         $('.bottom').scrollLeft = 0;
         for (const [way, walk, zoom, arrow, sign] of [['in', 'Walk forward', 'Zoom in', '↑', '+'], ['out', 'Walk back', 'Zoom out', '↓', '−']]) { const b = `[data-do=${way}]`; name(b, on ? walk : zoom); $(b).textContent = on ? arrow : sign; }
         say();
@@ -432,6 +433,7 @@ async function create({ tapped, watch, params, onFail }) {
   const urlFor = (id) => { const u = new URL(location.href); if (id) u.searchParams.set('place', id); else u.searchParams.delete('place'); return u.href; };
   // how: 'list', 'pin', 'step', 'url' (back or forward) or 'first'
   function go(p, how) {
+    if (game) { leaving = true; game.leave(); leaving = false; }
     if (how === 'first') history.replaceState(null, '', urlFor(p.id));
     else if (how !== 'url') history.pushState(null, '', urlFor(p.id));
     chosen = p;
@@ -445,6 +447,47 @@ async function create({ tapped, watch, params, onFail }) {
     if (how === 'first') nav.place(arriveOf(p)); else nav.fly(arriveOf(p));
     invalidate();
   }
+  /* ---------- the kite game at Jal Mahal ---------- */
+  const KITES = real && document.documentElement.dataset.kite !== 'off' && !HIDDEN.has('jal-mahal');
+  let game = null, calling = false;
+  async function fly() { // from the promenade or from the place's card
+    if (game || calling) return;
+    calling = true;
+    const until = async (ok) => { for (let k = 0; k < 200 && !ok(); k++) { await new Promise((done) => setTimeout(done, 100)); if (!visible || dead) break; } return ok(); };
+    const from = nav.foot && current?.id === 'jal-mahal' ? { foot: true, back: nav.pov.back, look: nav.look(), at: nav.street.local(nav.me.x, nav.me.z) } : { back: nav.pov.back, look: nav.look() }, button = document.activeElement;
+    try {
+      busy('Getting the kite ready…');
+      const [{ createGame }] = await Promise.all([code('./kite/game.js'), until(() => !nav.flying && current?.id === 'jal-mahal' && !!nav.street && isReady('jal-mahal'))]);
+      if (current?.id !== 'jal-mahal' || !isReady('jal-mahal') || !visible) return;
+      const spot = nav.street.STANDS.promenade;
+      self?.hide(); ui.hide(); unfold(false); $('#stats').open = false;
+      nav.lock(true);
+      $('#map').classList.add('playing');
+      nav.stand(spot);
+      if (!nav.pov.back) nav.setPov({ back: 3.8 });
+      await until(() => nav.foot && !nav.flying && nav.me.speed === 0);
+      game = await createGame({
+        box: $('#kite'), scene, camera, canvas, nav, me: crowd.me, reduced, announce, night: () => night, turn: spot.turn,
+        onLeave() {
+          game = null;
+          nav.lock(false);
+          $('#map').classList.remove('playing');
+          nav.setPov({ back: from.back });
+          if (leaving) return; // to another place, which has its own view
+          if (from.foot) nav.stand({ u: from.at[0], v: from.at[1], turn: from.look.turn, tilt: from.look.tilt }); else nav.fly(from.look);
+          (button?.isConnected && button.offsetParent ? button : canvas).focus({ preventScroll: true });
+          lastMove = performance.now(); invalidate();
+        },
+      });
+      invalidate();
+    } catch (error) {
+      console.error(error);
+      nav.lock(false); $('#map').classList.remove('playing');
+      notice('The kite did not load. Please try again.');
+    } finally { calling = false; busy(''); }
+  }
+  let leaving = false;
+  $('#fly').addEventListener('click', fly);
   let changing = null; // how long the last change of place took, until its detail was in and the flight over
   addEventListener('popstate', () => {
     if (!visible || !ui) return;
@@ -794,7 +837,7 @@ async function create({ tapped, watch, params, onFail }) {
     lastTick = now;
     const dt = Math.min(gap, 50) / 1000;
     if (script) script(now);
-    const changed = nav.frame(now, dt, !!script) || !!script;
+    const played = !!game?.frame(dt), changed = nav.frame(now, dt, !!script) || !!script || played;
     if (changed) { moving = true; lastMove = now; } else if (moving && now - lastMove > 160) { moving = false; dirty = true; }
     if (wasMoving && moving) { adapt(gap); readout.gap(gap); }
     if (moving) travel.copy(nav.target).sub(lastTarget).divideScalar(Math.max(dt, 0.008)).clampLength(0, 900); else travel.set(0, 0, 0);
@@ -806,7 +849,7 @@ async function create({ tapped, watch, params, onFail }) {
 
     // Traffic and people move while the view does and for 8 s after, a minute if you are on foot among them. Then they slow to a
     // stop, and nothing is drawn again.
-    const cars = !!stretch?.ready && stretch.near(camera), coasting = real && drives && (cars || crowd.near(camera)) && firstView && (script || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
+    const cars = !!stretch?.ready && stretch.near(camera), coasting = real && drives && (cars || crowd.near(camera)) && firstView && (script || game || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
     const roll = coasting > 0 && (changed || now - drove > 30);
     const passed = roll ? Math.min(now - drove, 60) / 1000 * coasting : 0;
     if (roll) { if (cars) stretch.drive(passed, nav.foot ? nav.me : null, camera.position); drove = now; } else if (!coasting && drove) { drove = 0; dirty = true; }
@@ -912,7 +955,7 @@ async function create({ tapped, watch, params, onFail }) {
     places: {
       go: (id) => go(ui.byId.get(id), 'list'), overview: () => $('#places').click(), current: () => current?.id ?? null, live: () => [...live.keys()],
       built: (id) => (id === 'hawa-mahal' ? !!stretch?.ready : builtPlace(id)), changing: () => changing, world: () => world,
-      crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
+      kite: () => game, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
     },
   };
   let onClose = () => {}, timer = 0;
@@ -948,7 +991,7 @@ async function create({ tapped, watch, params, onFail }) {
   await prepare(...looks.splice(now1, 1)[0]);
   await breathe();
   const data = await getPlaces, asked = params.get('place');
-  if (data) ui = createPlaces({ data, hidden: HIDDEN, failed: (id) => failed.has(hostOf(id)), camera, canvas, onGo: go, onOverview: () => { chosen = null; history.pushState(null, '', urlFor(null)); nav.fly(VIEWS.all); } });
+  if (data) ui = createPlaces({ data, hidden: HIDDEN, failed: (id) => failed.has(hostOf(id)), camera, canvas, onKite: KITES ? fly : null, onGo: go, onOverview: () => { chosen = null; history.pushState(null, '', urlFor(null)); nav.fly(VIEWS.all); } });
   const first = ui?.byId.get(asked) ?? (HIDDEN.has('hawa-mahal') ? ui?.places.find((p) => isBuilt(p.id)) : null);
   if (first && first.id !== 'hawa-mahal') { await worldLoad; go(first, 'first'); } else nav.place(goTo[params.get('view')] ?? goTo.hawa);
   open();

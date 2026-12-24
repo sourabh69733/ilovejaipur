@@ -145,6 +145,15 @@ put a visitor down. The camera is 3.8 m behind, so look at a new one at both siz
 visitor. Strangers keep out of the way by themselves (`inWay` in `people/crowd.js`), and so does traffic (`dodge` in `real/stretch.js`).
 `up` is the tilt on a phone, for a building whose top would be cut off.
 
+## The kite game
+
+`jaipur-3d-map/kite/` loads only when somebody presses "Fly a kite" at Jal Mahal. `flight.js` is how the kite flies, `sky.js` draws it, `game.js` is the rest.
+
+- Turn it off: `data-kite="off"` on `<html>` in index.html.
+- The festival's date is in one place, `FESTIVAL` at the top of `game.js`. The line goes by itself after the day.
+- Start, finish and share are one function each in `game.js`: `begin`, `finish` and `share`.
+- After changing `flight.js` run `node tools/3d-tiles/kite-players.mjs`. It plays 200 games each for quick, slow and careless players.
+
 ## Test on a phone over Wi-Fi
 
 ```bash

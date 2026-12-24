@@ -86,6 +86,10 @@ export function createCrowd({ shared, phone, outfit }) {
       if (d > 0.25) { wx = dx / d * Math.min(0.8, d); wz = dz / d * Math.min(0.8, d); }
       if (p.walks && p.wait < 0) send(p, place);
     }
+    if (me.space && place.walk) { // you want room round you and behind you, to fly a kite: they walk away from there
+      const dx = p.x - lens[1].x, dz = p.z - lens[1].z, d = Math.hypot(dx, dz) || 0.01;
+      if (d < me.space) { const k = 2.2 * (1 - d / me.space) + 0.4; wx += dx / d * k; wz += dz / d * k; p.startled ||= 0.3; }
+    }
     // Look ahead: step to the side of whoever would be in the way in the next two seconds
     const going = Math.hypot(wx, wz), brisk = me.on ? Math.hypot(me.vx, me.vz) : 0;
     for (const q of others) {

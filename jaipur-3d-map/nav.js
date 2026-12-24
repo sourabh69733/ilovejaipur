@@ -462,6 +462,7 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     letGo,
     pose(on) { posing = on; if (on) { letGo(); walk = null; facing = { turn: view.turn, tilt: 91 }; } invalidate(); }, // you turn to the camera, to be looked at
     steer(x, y) { stick[0] = x; stick[1] = y; if (x || y) glide = null; invalidate(); }, // the thumb pad: right and ahead, 1 at its edge
+    gaze(turn, tilt) { facing = null; turnBy(turn - view.turn, tilt - view.tilt); }, // for a game that looks for you
     get flying() { return !!flight; },
     get locked() { return locked; },
     get span() { return foot ? 62 : view.distance; }, // how much of the city the view takes in, for haze and loading

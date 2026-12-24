@@ -2,8 +2,9 @@
 <!-- Switches, for when something has to go at once. Change them on the next line and deploy. No other file needs a change.
      data-3d="off"                       turns 3D off for everybody and leaves this page
      data-hide="jal-mahal albert-hall"   hides those places everywhere: here, on the drawn map, in the list and in 3D. Ids are in places.json
+     data-kite="off"                     takes the kite game at Jal Mahal away
      After any change run tools/3d-tiles/check-places.py -->
-<html lang="en" data-3d="on" data-hide="">
+<html lang="en" data-3d="on" data-hide="" data-kite="on">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -364,6 +365,7 @@
     <p id="hint" class="hint" role="status"></p>
     <div class="panel bottom" role="group" aria-label="Go to">
       <button type="button" id="walk" class="go" hidden>Walk the street</button>
+      <button type="button" id="fly" class="go" hidden>Fly a kite</button>
       <button type="button" id="eyes" aria-pressed="false" hidden>My eyes</button>
       <button type="button" id="places" aria-expanded="false" aria-controls="list" hidden>Places</button>
       <span id="spots"></span>
@@ -392,6 +394,7 @@
       </div>
     </details>
     <p class="credit">Shops, traffic and people are illustrated. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>. <a href="credits/">All credits</a></p>
+    <section id="kite" aria-label="Fly a kite" hidden></section>
     <section id="result" aria-label="Test result" aria-live="polite" hidden></section>
   </div>
   <script type="module" src="start.js"></script>
