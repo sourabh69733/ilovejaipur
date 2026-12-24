@@ -1,7 +1,7 @@
 // The ten places: their pins over the map, the list, and the card with hours, prices and links. Everything shown comes
 // from places.json, which tools/3d-tiles/check-places.py checks against the site's own guides.
 import { Vector3 } from './vendor/three-0.187.0.c1c8ac9e.min.js';
-import { hourAt } from './sun.js';
+import { hourAt, clock } from './sun.js';
 
 const $ = (s) => document.querySelector(s);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -12,6 +12,9 @@ export function openNow(place, ms = Date.now()) {
   const minute = hourAt(ms) * 60;
   return place.open.some(([a, b]) => minute >= a && minute < b);
 }
+
+// What the card and a screen reader say of it. It names the time it means, as the light shown can be of another
+export const sayOpen = (place, ms = Date.now()) => { const now = openNow(place, ms); return now === null ? '' : `${now ? 'Open now' : 'Closed now'} (${clock(ms)} in Jaipur), by listed hours`; };
 
 // onGo(place, how): the visitor chose a place. how: 'list', 'pin', 'step' or 'url'. hidden: ids of places switched off.
 // failed(id): its 3D could not be loaded.
@@ -85,7 +88,7 @@ export function createPlaces({ data, hidden, failed, camera, canvas, onGo, onOve
         make('button', { type: 'button', className: 'shut', ariaLabel: 'Close the card', textContent: '✕', onclick: () => { card.hidden = true; $('#places').focus({ preventScroll: true }); } })),
       ...[
         line('Hours', p.hours ?? 'Not confirmed. Check before you go.'),
-        now !== null && make('p', { className: now ? 'open' : 'closed', textContent: `${now ? 'Open now' : 'Closed now'}, by listed hours` }),
+        now !== null && make('p', { className: now ? 'open' : 'closed', textContent: sayOpen(p) }),
         price && line('Price', price),
         p.best && line('Best time', p.best),
         p.tip && line('Tip', p.tip),
