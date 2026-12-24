@@ -173,7 +173,8 @@ function hall(f) {
     slab(TERRACE, f, ...at(10.9, 33.2), 6.1, 6.28, 12.8, 17.7, 'fbt');
     rail(f, [[W(16), 17.6], [W(27), 17.6]].sort((a, b) => a[0] - b[0]), 6.28, 0.76);
     steps(TERRACE, f, W(20.63) - 1.5, W(20.63) + 1.5, 0, F, 17.7, 0.3, 8);
-    for (const e of BOTH) slab(REDBASE, f, W(20.63) + e * 1.65 - 0.15, W(20.63) + e * 1.65 + 0.15, 0, F * 0.75, 17.7, 18.7);
+    for (const e of BOTH) cheek(REDBASE, f, W(20.63) + e * 1.65, 17.72, 2.4, 0, F);
+    for (const [a, b] of [[16.93, 17.92], [18.18, 19.27], [21.98, 23.05], [23.31, 24.39], [24.65, 25.65]]) rail(f, [[W(a), 17.52], [W(b), 17.52]].sort((p, r) => p[0] - r[0]), F, 0.8, { gap: 2, ends: false }); // between the columns
     /* the courtyard */
     screen(MARBLE, f, ...at(15, 26.95), F, 6.1, 12.6, 13, [16.7, 18.85, 21, 23.15, 25.3].map((s) => ({ s: W(s), w: 1.82, spring: 3.75, tip: 4.75, free: true })), { back: CREAM, gap: [...at(15.75, 26.25), 3.75], ends: '', mould: 0.2, inner: MARBLE, tint: [0.8, 0.76, 0.68] });
     const back = sub(f, 0, 12.6, Math.PI); // the same arcade seen from the court
@@ -262,7 +263,7 @@ function hall(f) {
     face(REDBASE, f(q * 11.16, 0, 17.7), f(q * 11.16, 0, 33.8), f(q * 11.16, F - 0.06, 33.8), f(q * 11.16, F - 0.06, 17.7), { from: f(0, 0, 20), lit: 0.15 });
     slab(TERRACE, f, ...at(3.85, 11.22), F - 0.08, F + 0.02, 33.5, 33.88, 'ft', GREY, 0.2);
     rail(f, [[q * 4.0, 33.6], [q * 11.02, 33.6], [q * 11.02, 25.2]], F, 0.9, { gap: 1.45, lit: 0.05 });
-    slab(REDBASE, f, ...at(3.88, 4.6), 0, 1.15, 33.8, 36.2, 'flr', GREY, 0.1); slab(TERRACE, f, ...at(3.83, 4.65), 1.15, 1.27, 33.8, 36.26, 'flrt', GREY, 0.2);
+    slab(REDBASE, f, ...at(3.88, 4.6), 0, 1.15, 33.8, 36.2, 'flr', GREY, 0.1); slab(TERRACE, f, ...at(3.83, 4.65), 1.15, 1.27, 33.8, 36.26, 'flrt', GREY, 0.2); rail(f, [[q * 4.24, 33.95], [q * 4.24, 36.1]], 1.27, 0.8, { gap: 2, lit: 0.1 });
   }
   steps(TERRACE, f, -3.88, 3.88, 0, F, 33.8, 0.32, 8);
 }

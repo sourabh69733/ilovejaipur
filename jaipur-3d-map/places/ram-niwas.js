@@ -1,6 +1,6 @@
 // Albert Hall, the garden round it and Masala Chowk on the main thread: their stone, the lamps, and the walk between them.
 // One area for two places on the list: `guest` is what Masala Chowk has of its own.
-import { Group, Mesh, Points, MeshLambertMaterial, BufferGeometry, BufferAttribute, DataTexture, Texture, Box3, Vector3, DoubleSide, SRGBColorSpace, LinearMipmapLinearFilter } from '../vendor/three-0.187.0.min.js';
+import { Group, Mesh, Points, MeshLambertMaterial, BufferGeometry, BufferAttribute, DataTexture, Texture, Box3, Vector2, Vector3, DoubleSide, SRGBColorSpace, LinearMipmapLinearFilter } from '../vendor/three-0.187.0.min.js';
 import { createGround, measured } from '../walk.js';
 
 const MIDDLE = [1480, 690]; // map metres, as in the worker
@@ -19,7 +19,7 @@ function stoneMaterial(shared, own, holes) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint = tint;\nvPic = pic;\nvAt = position;\nvUpright = normal;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D uStone, uNoise; uniform float uNight, uSheet;
+        uniform sampler2D uStone, uNoise; uniform float uNight, uSheet; uniform vec2 uPosts[6];
         varying vec4 vTint; varying vec4 vPic; varying vec3 vAt; varying vec3 vUpright;
         const vec2 HALL = vec2(-45.33, -59.68);
         const vec3 MEANS[16] = vec3[16](${MEANS.map((r) => `vec3(${r.join()})`).join()});
@@ -82,10 +82,11 @@ function stoneMaterial(shared, own, holes) {
         else if (kind == 30) { base = vec3(.80, .745, .62) * (.95 + .1 * n.g); own = base * vec3(1., .80, .52) * .05 * uNight; }
         else base = vec3(.20, .115, .06);
         ${holes ? '' : 'if (kind != 28) '}base *= vTint.rgb * vPic.z * (kind > 15 && kind != 27 ? 1.25 : 1.);
-        vec3 glow;
+        vec3 glow, garden = vec3(0.);                                                         // the garden has only its lamp posts: a pool of light round each
+        if (uNight > 0.) { float pool = .24; for (int k = 0; k < 6; k++) { vec2 to = vAt.xz - uPosts[k]; pool += 1.25 / (1. + dot(to, to) / 26.); } garden = base * vec3(1., .78, .50) * pool; }
         if (vAt.z > 60. && vAt.x > 33.) {                                                      // Masala Chowk: bulbs and tube lights
           bool inside = kind > 8 && kind < 16;
-          glow = base * mix(vec3(.16, .125, .08), vec3(1., .82, .58) * (vPic.w * 1.05 + .12) * (inside ? .62 : kind == 24 ? .5 : 1. - .5 * smoothstep(3., 6., vAt.y)), smoothstep(33., 41., vAt.x));
+          glow = base * mix(garden / max(base, vec3(.001)), vec3(1., .82, .58) * (vPic.w * 1.05 + .12) * (inside ? .62 : kind == 24 ? .5 : 1. - .5 * smoothstep(3., 6., vAt.y)), smoothstep(33., 41., vAt.x));
         } else {
           float s = abs(dot(vAt.xz - HALL, vec2(-.97851, -.2062))), d = dot(vAt.xz - HALL, vec2(.2062, -.97851)), y = vAt.y - 1.14;
           float room = max(step(s, 10.84) * step(17.7, d) * step(d, 24.9), step(10.86, s) * step(s, 27.3) * step(12.62, d) * step(d, 17.4)) * step(1.5, y) * step(y, 6.);
@@ -103,7 +104,7 @@ function stoneMaterial(shared, own, holes) {
           if (s > 26. && y > 6.1 && y < 8.45 && d > 14.) glow *= .1;           // the lamps do not reach under the balcony of the corner towers
           if (kind == 21 && y > 13.6 && s > 26.) glow *= .55;
           glow = mix(glow, base * vec3(1., .88, .62) * .75, room);               // lamps behind the arches
-          if (s > 46. || d < -52.) glow = base * vec3(1., .78, .50) * .16;       // the garden has only its few lamps
+          if (s > 46. || d < -52.) glow = garden;
           else if (kind > 15 && kind < 19) glow += base * vec3(1., .5, .33) * .05;
         }
         glow = glow * uNight + own;`)
@@ -116,7 +117,7 @@ function stoneMaterial(shared, own, holes) {
 export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
   const group = new Group(), mirror = new Group();
   group.position.set(MIDDLE[0], 0, -MIDDLE[1]);
-  const blank = new DataTexture(new Uint8Array([205, 180, 140, 255]), 1, 1), own = { uStone: { value: blank }, uSheet: { value: 0 } };
+  const blank = new DataTexture(new Uint8Array([205, 180, 140, 255]), 1, 1), own = { uStone: { value: blank }, uSheet: { value: 0 }, uPosts: { value: Array.from({ length: 6 }, () => new Vector2(1e4, 1e4)) } };
   blank.needsUpdate = true;
   const materials = { stone: stoneMaterial(look.shared, own, false), rails: stoneMaterial(look.shared, own, true), solid: look.stretchMaterial(), holes: look.stretchMaterial(true) };
   const meshes = [], memory = { bytes: 0, download: 0, gz: 0 };
@@ -177,6 +178,7 @@ export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
     if (parts.birds.index.length) birds = add(parts.birds, materials.solid, false);
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(new Float32Array(data.lamps.filter((_, k) => k % 4 < 3)), 3));
+    data.posts.forEach((p, k) => own.uPosts.value[k].set(...p));
     group.add(lamps = new Points(g, lampMaterial));
     walk = grounds(createGround(data.map, (x, z) => [x - MIDDLE[0], z + MIDDLE[1]], (x, z) => [x + MIDDLE[0], z - MIDDLE[1]]), data);
     memory.bytes += walk.walk.bytes;

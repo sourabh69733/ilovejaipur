@@ -118,6 +118,11 @@ function rail(f, pts, y, h = 0.85, { gap = 1.75, tint = WORN, lit = 0.12, ends =
   }
 }
 
+// The low stepped walls beside a flight of steps, at s, going down from y1 at d to y0 at d + run
+function cheek(kind, f, s, d, run, y0, y1, n = 3) {
+  for (let k = 0; k < n; k++) { const top = y1 - (y1 - y0) * k / n + 0.52; slab(kind, f, s - 0.15, s + 0.15, y0, top, d + run * k / n, d + run * (k + 1) / n, 'flr'); slab(TERRACE, f, s - 0.19, s + 0.19, top, top + 0.07, d + run * k / n, d + run * (k + 1) / n + 0.04, 'flrt'); }
+}
+
 /* ---------- domes ---------- */
 // A ribbed marble dome with petals round its foot, an opened flower on top and a golden spike
 function ribbed(f, s, d, y, r, { ribs = 16, tall = 1.02, petals = true, spike = 0.95, steps = FINE ? 4 : 2, kind = WHITEDOME } = {}) {

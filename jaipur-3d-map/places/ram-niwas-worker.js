@@ -3,7 +3,7 @@
 // Outlines, roads, paths and lawns are OpenStreetMap's. The hall's sizes are read from photos (ram-niwas/hall.js). Masala Chowk
 // is an illustration (ram-niwas/chowk.js). What stands in the garden, and its edges, are drawn to look typical.
 /* global seed:writable, rnd, between, solid, BLACK, IRON, Kit, frame, box, post, lathe, barricades, walkmap, S, T, H, J, blocks, face, area, footprint, towards, fence, fullTree, hedge, lean,
-   FINE:writable, GREY, sub, plain, slab, fit, strip, screen, eave, rail, column, hall, chowk, lampPost, bulbs, lampAt, eaters, queue, BOTH, tone, fronts, steps, CARVED,
+   FINE:writable, GREY, sub, plain, slab, fit, strip, screen, eave, rail, column, cheek, hall, chowk, lampPost, bulbs, lampAt, eaters, queue, BOTH, tone, fronts, steps, CARVED,
    BARRED, BLOCKS, BRICK, MARBLE, PLAZA, TERRACE, REDBASE, GRASS, PATH, COAT, CREAM, LAMP, TILES, EAVE, SOFFIT, SLATE, WHITEDOME, PLAIN, flood:writable */
 importScripts('../real/paint.js', '../real/kit.js', 'ram-niwas/shapes.js', '../real/stone.js', '../real/walkmap.js', 'ram-niwas/hall.js', 'ram-niwas/chowk.js');
 
@@ -40,6 +40,7 @@ function forecourt() {
   flood = 0.06;
   steps(TERRACE, f, -W, W, -UP, 0, D0, 0.42, 6);
   steps(TERRACE, sub(f, -42, 0, -Math.PI / 2), E0, E1, -UP, 0, 0, 0.4, 6);
+  for (const s of [E0 - 0.17, E1 + 0.17]) cheek(REDBASE, sub(f, -42, 0, -Math.PI / 2), s, 0.06, 2.4, -UP, 0);
   for (const q of BOTH) {
     const [a, b] = q > 0 ? [W, 42] : [-42, -W];
     face(REDBASE, g(a, 0, D1), g(b, 0, D1), g(b, UP - 0.1, D1), g(a, UP - 0.1, D1), { from: g(0, 0, 0) }); slab(TERRACE, g, a, b, UP - 0.12, UP + 0.02, D1 - 0.35, D1 + 0.08, 'ft');
@@ -47,6 +48,7 @@ function forecourt() {
     // the cheeks of the steps, and a carved post with five globes on each
     slab(MARBLE, g, q * (W + 0.7) - 0.7, q * (W + 0.7) + 0.7, 0, UP + 0.14, D0 - 0.2, D1 + 0.35, 'flrbt', GREY, 0.04);
     footprint(g, q * (W + 0.7) - 0.7, q * (W + 0.7) + 0.7, D0 - 0.2, D1 + 0.35);
+    rail(f, [[q * (W + 0.12), D1 - 0.1], [q * (W + 0.12), D0 - 0.08], [q * (W + 1.32), D0 - 0.08], [q * (W + 1.32), D1 - 0.16]], 0.14, 0.78, { gap: 1.3 });
     const p = sub(f, q * 7.4, D1 - 0.55), Y = 0.14;
     slab(MARBLE, p, -0.42, 0.42, Y, Y + 0.7, -0.42, 0.42, 'flrbt', GREY, 0.3); for (const [e] of Object.values(fronts(p, -0.42, 0.42, -0.42, 0.42))) face(CARVED, e(0.08, Y + 0.08, 0.01), e(0.76, Y + 0.08, 0.01), e(0.76, Y + 0.62, 0.01), e(0.08, Y + 0.62, 0.01), { from: e(0.4, 1, -1), lit: 0.3 });
     plain(WHITEDOME, () => lathe(S, p, [[Y + 0.7, 0.4, 0.4], [Y + 0.78, 0.36, 0.36], [Y + 0.85, 0.27, 0.27], [Y + 1.2, 0.3, 0.3], [Y + 1.26, 0.34, 0.34], [Y + 1.32, 0.27, 0.27], [Y + 1.7, 0.27, 0.27], [Y + 1.76, 0.33, 0.33], [Y + 1.82, 0.26, 0.26], [Y + 2.2, 0.26, 0.26], [Y + 2.28, 0.34, 0.34], [Y + 2.42, 0.36, 0.36], [Y + 2.5, 0.46, 0.46], [Y + 2.62, 0.48, 0.48], [Y + 2.63, 0.01, 0.01]], 8, Array(14).fill([0.66, 0.57, 0.45])), 0.35);
@@ -61,6 +63,11 @@ function forecourt() {
   for (const [e, l, gapAt] of [[sub(f, 42, D1, Math.PI / 2), D1 + 33, null], [sub(f, -42, -33, -Math.PI / 2), D1 + 33, [E0 + 33, E1 + 33]]]) {
     face(REDBASE, e(0, -UP, 0), e(l, -UP, 0), e(l, -0.1, 0), e(0, -0.1, 0), { from: e(l / 2, 0, -2) }); slab(TERRACE, e, 0, l, -0.12, 0.02, -0.35, 0.06, 'ft');
     for (const [a, b] of gapAt ? [[0.1, gapAt[0]], [gapAt[1], l - 0.1]] : [[0.1, l - 0.1]]) rail(e, [[a, -0.16], [b, -0.16]], 0.02, 0.85);
+  }
+  // and its back, on each side of the hall
+  for (const q of BOTH) {
+    const e = sub(f, 0, -33, Math.PI), [a, b] = q > 0 ? [-42, -33.2] : [33.2, 42];
+    face(REDBASE, e(a, -UP, 0), e(b, -UP, 0), e(b, -0.1, 0), e(a, -0.1, 0), { from: e((a + b) / 2, 0, -2) }); slab(TERRACE, e, a, b, -0.12, 0.02, -0.35, 0.06, 'ft'); rail(e, [[a + 0.16, -0.16], [b, -0.16]], 0.02, 0.85);
   }
   flood = 1;
   // lawns on the terrace, with clipped hedges along the front and the walls
@@ -84,6 +91,7 @@ function lawn(ring, y) {
 }
 
 /* ---------- the garden ---------- */
+const posts = []; // its lamp posts, [x, z]
 const sign = (f) => { // the board by the lane, with the place's own name in plain letters of brick, so as to read from the path
   const L = { M: ['10001', '11011', '10101', '10001', '10001'], A: ['01110', '10001', '11111', '10001', '10001'], S: ['01111', '10000', '01110', '00001', '11110'], L: ['10000', '10000', '10000', '10000', '11111'], C: ['01111', '10000', '10000', '10000', '01111'], H: ['10001', '10001', '11111', '10001', '10001'], O: ['01110', '10001', '10001', '10001', '01110'], W: ['10001', '10001', '10101', '11011', '10001'], K: ['10001', '10010', '11100', '10010', '10001'] };
   for (const s of [-2.3, 2.3]) box(T, f, s - 0.05, s + 0.05, 0, 3.5, -0.05, 0.05, solid('#1F3B2A'));
@@ -133,8 +141,8 @@ function garden() {
   for (const [p, size] of FINE ? more : more.filter((_, k) => k % 3)) { const [x, n] = at(...p); fullTree(x, -n, size, false); }
   for (const t of [0.17, 0.48, 0.8]) { const p = mix(a[0], a[1], t); seat(p[0] + 0.7, p[1], 0.22); }
   for (const [mx, my, az] of [[1478.6, 744, 1.36], [1488, 741.4, 1.36]]) seat(...at(mx, my), az);
-  for (const t of [0.02, 0.32, 0.64, 0.95]) { const p = mix(a[0], a[1], t); lampPost(lift(frame(p[0], -p[1], 1, 0), GROUND), 0, 0, 4.2); }
-  for (const w of [14, 28]) { const p = along(w, -3.2); lampPost(lift(frame(p[0], -p[1], 1, 0), GROUND), 0, 0, 4.2); }
+  for (const t of [0.02, 0.32, 0.64, 0.95]) { const p = mix(a[0], a[1], t); posts.push([p[0], -p[1]]); lampPost(lift(frame(p[0], -p[1], 1, 0), GROUND), 0, 0, 4.2); }
+  for (const w of [14, 28]) { const p = along(w, -3.2); posts.push([p[0], -p[1]]); lampPost(lift(frame(p[0], -p[1], 1, 0), GROUND), 0, 0, 4.2); }
   offices();
   if (FINE) pigeons();
 }
@@ -233,6 +241,6 @@ onmessage = ({ data } = {}) => {
     const both = (kit, [v, i]) => [cut(kit, 0, v, 0, i), cut(kit, v, kit.p.length / 3, i, kit.i.length)], [stone, solidOnes, holes] = [S, T, H].map((k, q) => both(k, halves[q])); // the hall with its garden, and the food court, so what is out of view is not drawn
     const parts = { stone: lean(stone[0]), stone2: lean(stone[1]), rails: J.out(), solid: lean(solidOnes[0]), solid2: lean(solidOnes[1]), holes: holes[0], holes2: holes[1], birds: lean(B.out()) };
     const buffers = Object.values(parts).flatMap((p) => Object.values(p).filter(ArrayBuffer.isView).map((v) => v.buffer)), lamps = new Float32Array(bulbs.flat());
-    postMessage({ parts, map, stands, outline: OUTLINE, red: RED, people: visitors, guests: [...seated, ...guests], lamps, gates: made, counts: { hall: a, garden: b, chowk: c }, ms: performance.now() - t0, split: [t1 - t0, t2 - t1] }, [...buffers, map.dist.buffer, map.floor.buffer, map.solid.buffer, lamps.buffer]);
+    postMessage({ parts, map, stands, outline: OUTLINE, red: RED, people: visitors, guests: [...seated, ...guests], lamps, posts, gates: made, counts: { hall: a, garden: b, chowk: c }, ms: performance.now() - t0, split: [t1 - t0, t2 - t1] }, [...buffers, map.dist.buffer, map.floor.buffer, map.solid.buffer, lamps.buffer]);
   } catch (error) { postMessage({ error: String(error.stack ?? error) }); }
 };
