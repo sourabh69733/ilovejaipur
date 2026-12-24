@@ -9,6 +9,12 @@ const MIDDLE = [4049.46, 5392.94]; // map metres, the middle of the palace
 const E1 = [0.12187, -0.99255], E2 = [-0.99255, -0.12187]; // the palace's own axes on the ground: along its length (about north), across (about west)
 const P = (px, y, py) => [px * E1[0] + py * E2[0], y, px * E1[1] + py * E2[1]];
 const fromMap = (mx, my) => [mx - MIDDLE[0], -(my - MIDDLE[1])];
+// Piece by piece: Safari stops at 65,536 values in one push(...list).
+function join(into, kit) {
+  const first = into.p.length / 3;
+  for (const key of ['p', 'n', 't', 'c']) for (const v of kit[key]) into[key].push(v);
+  for (const v of kit.i) into.i.push(v + first);
+}
 
 const TOP = 10.1, ROOF = 9.4; // parapet and roof, metres above the water
 // The outline anticlockwise, from the north-east corner: [along, across]. It includes the bays that stand out on the north and west.
@@ -71,7 +77,7 @@ function palace() {
   for (const kit of [T, H]) for (let i = 1; i < kit.p.length; i += 3) kit.p[i] += ROOF;
   // Leaves go with the other parts that have holes. Trunks join the solid parts.
   const body = new Kit();
-  for (const kit of [K, T]) { const o = body.p.length / 3; body.p.push(...kit.p); body.n.push(...kit.n); body.t.push(...kit.t); body.c.push(...kit.c); body.i.push(...kit.i.map((v) => v + o)); }
+  join(body, K); join(body, T);
   return { front: F, body, holes: H };
 }
 
@@ -154,7 +160,6 @@ onmessage = ({ data }) => {
       kits: [K, H], floors: [paved], base: DECK, low: DECK - 0.25, outline: [...ends(side(-0.3)), ...ends(side(FAR + 0.3)).reverse()],
       home: [a[0] + (b[0] - a[0]) / len * 40 + (b[1] - a[1]) / len * 4, a[1] + (b[1] - a[1]) / len * 40 - (b[0] - a[0]) / len * 4], barrier: (p, q) => barricades(K, p, q, DECK - 0.1),
     });
-    const join = (into, kit) => { const o = into.p.length / 3; into.p.push(...kit.p); into.n.push(...kit.n); into.t.push(...kit.t); into.c.push(...kit.c); into.i.push(...kit.i.map((v) => v + o)); };
     join(body, K); join(holes, H);
     // Trees round the lake, not mirrored in it
     seed = 99;
