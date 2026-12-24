@@ -216,7 +216,7 @@ h1 { font-size: clamp(34px, 6.4vw, 56px); }
 #map:has(.sheet:not([hidden])) #hint { display: none; }
 .testing :is(#pins, .sheet, #pad) { visibility: hidden; }
 
-@media (max-width: 620px) {
+@media (max-width: 620px), (max-height: 480px) {
   .panel { padding: 5px; }
   .panel button { padding: 0 7px; font-size: 13px; }
   .seg { gap: 0; flex-wrap: nowrap; }
@@ -248,4 +248,9 @@ h1 { font-size: clamp(34px, 6.4vw, 56px); }
   #self { max-height: 46vh; max-height: 46dvh; }
   #list ol { gap: 0; }
   #list button { min-height: 44px; padding: 2px 8px; }
+}
+/* A phone held sideways */
+@media (max-height: 480px) and (min-width: 621px) {
+  .tools { grid-auto-flow: column; }
+  .sheet { right: auto; width: 360px; max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); }
 }
