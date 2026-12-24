@@ -22,6 +22,8 @@ To check locally without logging in: `npx wrangler dev`.
 
 - `index.html`: the homepage
 - `jaipur-monument-timings-tickets/`, `jaipur-itinerary-3-days/`, `best-time-to-visit-jaipur/`, `jaipur-food-guide/`: guide pages
+- `jaipur-3d-map/`: the 3D map, a page of its own with its own styles and code. Its data scripts, checks and off switches are in `tools/3d-tiles/README.md`
+- `_headers`: caching and security headers for the 3D map only
 - `404.html`: not-found page (uses absolute paths)
 - `css/styles.css`: design tokens (palette, type), layout, responsive rules, the day/night scene states
 - `fonts/`: self-hosted DM Sans, Fraunces and Tiro Devanagari Hindi (woff2, split by Unicode range; `@font-face` rules are at the top of `css/styles.css`), with their SIL OFL licences as `OFL-*.txt`. Files come from fonts.gstatic.com, the same ones Google Fonts serves
@@ -32,12 +34,13 @@ To check locally without logging in: `npx wrangler dev`.
 
 The official source for state monuments is https://obms-tourist.rajasthan.gov.in/ (open a monument, then its Prices and Timings tabs). City Palace is on https://citypalace.org/visit.
 
-Ticket prices live in four places. Change them together:
+Ticket prices live in five places. Change them together:
 
 1. `PRICE` and `COMBO` in `js/main.js` (the calculator)
 2. The place cards and FAQ in `index.html` (the FAQ is also in the JSON-LD block)
 3. The tables and FAQ in `jaipur-monument-timings-tickets/index.html`
 4. "What the tickets cost" in `jaipur-itinerary-3-days/index.html`
+5. `jaipur-3d-map/places.json` and the ten sections of `jaipur-3d-map/index.html`. `python3 tools/3d-tiles/check-places.py` finds what does not match
 
 When a page changes, also update its visible date, `dateModified` and the `lastmod` in `sitemap.xml`.
 

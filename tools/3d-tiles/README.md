@@ -12,6 +12,42 @@ export DATA=~/jaipur-3d-data
 ./vendor-three.sh ../../jaipur-3d-map/vendor
 ```
 
+## After any change, before a push
+
+```bash
+python3 tools/3d-tiles/fingerprint.py
+```
+
+```bash
+python3 tools/3d-tiles/fingerprint.py --check && python3 tools/3d-tiles/check-places.py && python3 tools/3d-tiles/check-credits.py
+```
+
+Run them from the repo root.
+
+- `fingerprint.py` puts the first 8 digits of a file's SHA-256 into its name, because `/_headers` lets browsers keep those files for a
+  year. The scripts below write plain names. A plain file replaces the old fingerprinted one. New names go into `files.js` and the pages.
+- `check-places.py` compares `places.json` with the guides, and the page's ten sections with `places.json`.
+- `check-credits.py` fails if a photo, model, picture, font, library or data file has no entry in `jaipur-3d-map/credits/index.html`.
+
+## Turning things off
+
+On the `<html>` line of `jaipur-3d-map/index.html`:
+
+- `data-3d="off"` turns 3D off for everybody. The page with the ten places stays.
+- `data-hide="jal-mahal albert-hall"` hides those places everywhere. Ids are in `places.json`. "Ten" and "five" in the page's text
+  are written by hand, so change them too if a place stays hidden.
+
+Deploy that one file. It is checked on every visit, so it works at once. To take back a whole version, use Rollback in the Cloudflare
+dashboard: Workers, `ilovejaipur`, Deployments.
+
+## The page's pictures
+
+The five in 3D are screenshots of the map, 640 x 480 WebP at quality 70. The other five come from `js/art.js`:
+
+```bash
+node tools/3d-tiles/drawings.mjs && python3 tools/3d-tiles/fingerprint.py
+```
+
 ## Data
 
 - Outlines and streets: Overture Maps, release 2026-12-16.0 (OpenStreetMap, Google Open Buildings, Microsoft).
@@ -100,7 +136,7 @@ python3 tools/3d-tiles/serve.py
 
 Then http://localhost:8377/jaipur-3d-map/. The realistic look is the default, and `?look=old` opens the
 first, illustrated one. Add `?start` to skip the intro, `?time=night` or `?view=city` to pick a view,
-and `?debug` for `window.jaipur` in the console.
+`?debug` for `window.jaipur` in the console, and `?test` for the speed test under "More".
 
 ## Test on a phone over Wi-Fi
 
@@ -112,7 +148,7 @@ Use `/usr/bin/python3`: the macOS firewall may block another Python, or ask firs
 the site would publish, to anyone on the same Wi-Fi, until you press Ctrl+C.
 
 1. On the phone, turn battery saver off and set the screen to stay on for at least 1 minute.
-2. Open the address the command prints, in Chrome, and tap Start.
+2. Open the address the command prints, in Chrome, and tap Start. It ends in `?test`, which shows the speed test.
 3. Tap "More", then "Run test (1 min)", and leave the phone alone until the result card shows. Take a screenshot.
 4. Move around by hand for about 5 minutes, run the test again and take a second screenshot. That shows if heat slows it down.
 

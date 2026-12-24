@@ -12,5 +12,8 @@ node_modules
 # Deploy config
 wrangler.jsonc
 
+# The auto-rickshaw as downloaded. The site uses a lighter one.
+/autorikshaw-*
+
 # Scripts that make the 3D map's data. Not part of the site.
 /tools

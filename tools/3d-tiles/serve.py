@@ -83,7 +83,7 @@ def main():
         host = wifi_address() if wifi else '127.0.0.1'
         http.server.ThreadingHTTPServer.request_queue_size = 128
         server = http.server.ThreadingHTTPServer((host, port), Handler)
-        print(f'http://{host if wifi else "localhost"}:{port}/jaipur-3d-map/', flush=True)
+        print(f'http://{host if wifi else "localhost"}:{port}/jaipur-3d-map/{"?test" if wifi else ""}', flush=True)
         with contextlib.suppress(KeyboardInterrupt):
             server.serve_forever()
 
