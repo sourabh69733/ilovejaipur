@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- Every photo, model, picture, library and data file of the 3D map needs an entry here. data-files names the files it covers,
+     without the fingerprint in their names. tools/3d-tiles/check-credits.py fails if one is missing. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Credits for the 3D Map of Jaipur | I Love Jaipur</title>
+  <meta name="description" content="Who made the photos, the model, the map data and the code in the 3D map of Jaipur, with their licences and what was changed.">
+  <meta name="theme-color" content="#FFF6E9">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://ilovejaipur.in/jaipur-3d-map/credits/">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../../img/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="../../img/icon-180.png">
+  <link rel="stylesheet" href="../map.css">
+</head>
+<body>
+  <div id="page" class="credits">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <a class="logo" href="../../" aria-label="I Love Jaipur, home">I <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500 4.800 4.800 0 0 1 21 8.800C21 12 19 15.500 12 21Z"/></svg> Jaipur</a>
+  </header>
+  <main id="main">
+    <div class="intro">
+      <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../">Jaipur guide</a></li><li><a href="../">Jaipur in 3D</a></li><li aria-current="page">Credits</li></ol></nav>
+      <h1>Credits for the 3D map</h1>
+      <p class="lead">The 3D map stands on other people's work. This is who made it, under which licence, and what was changed.</p>
+    </div>
+
+    <section aria-labelledby="map-data">
+      <h2 id="map-data">Map data</h2>
+      <article data-files="tiles/*.bin.gz tiles/index.json overview.json real/street.json">
+        <h3>Buildings and streets</h3>
+        <ul>
+          <li>Outlines and streets: <a href="https://overturemaps.org">Overture Maps Foundation</a>, release 2026-12-16.0. It includes data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Google Open Buildings (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and Microsoft ML Buildings (ODbL).</li>
+          <li>Building heights: <a href="https://sites.research.google/gr/open-buildings/temporal/">Google Open Buildings 2.5D Temporal</a>, 2023, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
+        </ul>
+        <p>Our files are a database made from these, open to anyone under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License 1.0</a>. The <a href="https://github.com/sourabh69733/ilovejaipur">scripts that make them</a> are public.</p>
+        <p>Changed: outlines simplified, very small ones left out, missing heights set to 3 m, plain blocks added where only the heights show a building, and the street fronts around Hawa Mahal straightened. Heights are estimates, not a survey.</p>
+      </article>
+      <article data-files="places/terrain.bin.gz places/jal-mahal/ground.bin.gz">
+        <h3>Hills and lakes</h3>
+        <p><a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model">Copernicus GLO-30 Digital Elevation Model</a>, tile N26 E075, and its water mask. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+        <p>Changed: thinned, smoothed, the old city and the ground by the Jal Mahal promenade levelled, and each lake set to one level.</p>
+      </article>
+      <article data-files="places.json">
+        <h3>Hours, prices and tips</h3>
+        <p>From our own guides to <a href="../../jaipur-monument-timings-tickets/">timings and tickets</a> and <a href="../../jaipur-food-guide/">food</a>.</p>
+      </article>
+    </section>
+
+    <section aria-labelledby="photos">
+      <h2 id="photos">Photos and shapes</h2>
+      <article data-files="real/photos/hawa-*">
+        <h3>Hawa Mahal</h3>
+        <ul>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Hawa_Mahal,_The_Palace_of_Winds,_Jaipur,_India_(54390513832).jpg">Hawa Mahal, The Palace of Winds, Jaipur, India</a> by Mustang Joe, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></li>
+          <li>Depths measured from the <a href="https://registry.opendata.aws/megascenes/">MegaScenes dataset</a>, scene 178109, Tung et al. 2024, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Only a small table of measurements is used, none of its photos.</li>
+        </ul>
+        <p>Changed: straightened, colours adjusted, and people, plants and sky covered. The foot of the front and parts behind plants are copied from other bays.</p>
+      </article>
+      <article data-files="real/photos/bazaar.*">
+        <h3>Bazaar walls</h3>
+        <p><a href="https://commons.wikimedia.org/wiki/File:Street_in_Jaipur_1.jpg">Street in Jaipur 1</a> and <a href="https://commons.wikimedia.org/wiki/File:Street_in_Jaipur_3.jpg">Street in Jaipur 3</a> by Dudva, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.</p>
+        <p>Changed: straightened, cut into parts, colours adjusted, and people, plants and signs covered. The walls repeat on many buildings, so they do not show what stands at each address.</p>
+      </article>
+      <article data-files="places/jantar-mantar/stone-*">
+        <h3>Jantar Mantar</h3>
+        <ul>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Vrihat_Samrat_Yantra,_Jantar_Mantar,_Jaipur_(54358376655).jpg">Vrihat Samrat Yantra, Jantar Mantar, Jaipur</a> by Mustang Joe, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></li>
+          <li>Jaipur, India, Capital of Rajasthan, photos <a href="https://commons.wikimedia.org/wiki/File:Jaipur,_India,_Capital_of_Rajasthan_-_49124751662.jpg">one</a>, <a href="https://commons.wikimedia.org/wiki/File:Jaipur,_India,_Capital_of_Rajasthan_-_49124072653.jpg">two</a> and <a href="https://commons.wikimedia.org/wiki/File:Jaipur,_India,_Capital_of_Rajasthan_-_49124567116.jpg">three</a> by Ninara, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:India_(Jaipur)_Jantar_Mantar,_is_a_collection_of_architectural_astronomical_instruments_(33812292762).jpg">India (Jaipur) Jantar Mantar, is a collection of architectural astronomical instruments</a> by Güldem Üstün, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Rama_Yantra,_Jantar_Mantar.jpg">Rama Yantra, Jantar Mantar</a> and <a href="https://commons.wikimedia.org/wiki/File:Vrihat_Samrat_Yantra,_Jantar_Mantar_3.jpg">Vrihat Samrat Yantra, Jantar Mantar 3</a> by Srilakshmi1991, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Jaipur-Jantar_Mantar-26-2018-gje.jpg">Jaipur-Jantar Mantar-26-2018-gje</a> by Gerd Eichmann, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+        </ul>
+        <p>Changed: small pieces of wall, stone, marble, dial, door and disc cut out, straightened and evened out in colour. They repeat over many walls. The outline, paths and most positions are from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Sizes are estimates read from photos.</p>
+      </article>
+      <article data-files="places/ram-niwas/stone-*">
+        <h3>Albert Hall and Masala Chowk</h3>
+        <p><a href="https://commons.wikimedia.org/wiki/File:Museum_building_10.jpg">Museum building 10</a> and <a href="https://commons.wikimedia.org/wiki/File:Hall10.jpg">Hall10</a> by Starsera, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.</p>
+        <p>Changed: small pieces of wall, carving, railing and door cut out, straightened and evened out in colour. The food signs, menu boards and dishes on the same picture are our own drawings and name no real shop. Outlines, paths and lawns are from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
+      </article>
+      <article data-files="places/jal-mahal/front-*">
+        <h3>Jal Mahal</h3>
+        <ul>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Jal_Mahal_in_Man_Sagar_Lake,_January_2024.jpg">Jal Mahal in Man Sagar Lake, January 2024</a> by Noon Plastic, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+          <li><a href="https://commons.wikimedia.org/wiki/File:Jal_Mahal,_in_Jaipur_2014.jpg">Jal Mahal, in Jaipur 2014</a> by Utkarsh Goel, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+        </ul>
+        <p>Changed: cut to the palace's fronts, straightened, scaled, and the second photo's colours moved towards the first. The north, east and south fronts all use the second photo, so they do not show those sides as they are. The outline and the promenade are from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
+      </article>
+    </section>
+
+    <section aria-labelledby="models">
+      <h2 id="models">Model</h2>
+      <article data-files="real/models/auto*">
+        <h3>Auto-rickshaw</h3>
+        <p><a href="https://sketchfab.com/3d-models/autorikshaw-indian-tuk-tuk-5775d012693741008acff9dad410e92d">Autorikshaw - Indian Tuk Tuk</a> by bhagathartworks, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+        <p>Changed: scaled to 2.6 m, inner parts removed, simplified from 8,128 triangles to about 2,600 and 1,000, colours baked as flat pictures, and a plain driver and a shade on the ground added.</p>
+      </article>
+    </section>
+
+    <section aria-labelledby="own">
+      <h2 id="own">Pictures, letters and code</h2>
+      <article data-files="pictures/*.webp">
+        <h3>Pictures of the five places in 3D</h3>
+        <p>Taken in our own 3D map, so everything above applies to them.</p>
+      </article>
+      <article data-files="pictures/*.svg">
+        <h3>Drawings of the other five places</h3>
+        <p>Drawn for ilovejaipur.in.</p>
+      </article>
+      <article data-files="vendor/*">
+        <h3>Library</h3>
+        <p><a href="https://threejs.org">three.js</a> r187 © three.js authors, <a href="../vendor/three-LICENSE.txt">MIT licence</a>. Cut down to the parts the map uses.</p>
+      </article>
+      <article data-files="../fonts/fraunces-latin.woff2 ../fonts/dm-sans-latin.woff2">
+        <h3>Fonts</h3>
+        <p>Fraunces © The Fraunces Project Authors, <a href="../../fonts/OFL-Fraunces.txt">SIL Open Font License 1.1</a>. DM Sans © The DM Sans Project Authors, <a href="../../fonts/OFL-DMSans.txt">SIL Open Font License 1.1</a>.</p>
+      </article>
+      <p>Everything else is drawn by our own code: trees, people, traffic, shop signs, lamps, railings and carts. They are made to look typical and do not show what is there.</p>
+    </section>
+  </main>
+  <footer class="end">
+    <nav aria-label="More"><a href="../">Jaipur in 3D</a><a href="../../">Jaipur guide</a></nav>
+    <p>© 2026 ilovejaipur.in</p>
+  </footer>
+  </div>
+</body>
+</html>
