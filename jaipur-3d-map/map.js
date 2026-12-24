@@ -689,9 +689,9 @@ async function create({ tapped, watch, params, onFail }) {
   if (atHour) times[mode] = (t) => t.midnight + (atHour[1] * 60 + +atHour[2]) * 6e4;
   if (!(mode in times)) mode = 'now';
   function setTime(force) {
-    const real = Date.now(), today = sunTimes(real), ms = mode === 'now' ? real : times[mode](today), s = sunAt(ms);
+    const now = Date.now(), today = sunTimes(now), ms = mode === 'now' ? now : times[mode](today), s = sunAt(ms);
     $('#when').textContent = mode !== 'now' ? `Preview: ${mode}, ${clock(ms)} today`
-      : `Jaipur now: ${clock(real)}. ${real < today.rise ? `Sunrise at ${clock(today.rise)}.` : real < today.set ? `Sunset at ${clock(today.set)}.` : 'The sun has set.'}`;
+      : `Jaipur now: ${clock(now)}. ${now < today.rise ? `Sunrise at ${clock(today.rise)}.` : now < today.set ? `Sunset at ${clock(today.set)}.` : 'The sun has set.'}`;
     if (real) { // people, open shops and traffic follow the hour
       life = { ...builder.lifeAt(hourAt(ms)), hour: hourAt(ms) };
       shared.uOpen.value = life.open;

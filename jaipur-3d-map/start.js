@@ -8,7 +8,7 @@ const why = (() => {
   const hidden = (root.dataset.hide ?? '').split(/\s+/), built = [...document.querySelectorAll('.go3d[data-go]')].map((b) => b.dataset.go);
   if (root.dataset['3d'] === 'off' || built.every((id) => hidden.includes(id))) return 'The 3D view is switched off for now. All the places are below.';
   const no = 'This browser cannot show the 3D map. All the places are below.';
-  if (!('DecompressionStream' in window) || !('Worker' in window)) return no;
+  if (!('DecompressionStream' in window) || !('OffscreenCanvas' in window)) return no;
   const gl = document.createElement('canvas').getContext('webgl2');
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
   return gl ? '' : no;
