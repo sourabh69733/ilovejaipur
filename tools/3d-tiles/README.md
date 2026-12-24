@@ -138,6 +138,13 @@ Then http://localhost:8377/jaipur-3d-map/. The realistic look is the default, an
 first, illustrated one. Add `?start` to skip the intro, `?time=night` or `?view=city` to pick a view,
 `?debug` for `window.jaipur` in the console, and `?test` for the speed test under "More".
 
+## Places to stand
+
+`STANDS` in `real/stretch.js`, `places/jantar-mantar-worker.js`, `places/ram-niwas-worker.js` and `places/jal-mahal.js` say where the buttons
+put a visitor down. The camera is 3.8 m behind, so look at a new one at both sizes for a post or trunk near the camera, not only near the
+visitor. Strangers keep out of the way by themselves (`inWay` in `people/crowd.js`), and so does traffic (`dodge` in `real/stretch.js`).
+`up` is the tilt on a phone, for a building whose top would be cut off.
+
 ## Test on a phone over Wi-Fi
 
 ```bash

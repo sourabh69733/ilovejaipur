@@ -16,6 +16,7 @@ export function createCrowd({ shared, phone, outfit }) {
   const me = new Person(outfit), REACH = phone ? [9, 24, 170] : [14, 46, 380], SHADOW = phone ? 26 : 70;
   let life = 1, near = [], lastPaths = 0;
   me.on = me.body = false;
+  const lens = [{ vx: 0, vz: 0 }, { vx: 0, vz: 0 }]; // the camera behind you and the middle of the way there: people walk round those too
 
   // people: [how busy it must be, x, z, turn] each. roam: how many of them stroll. lanes: [x0, z0, x1, z1] lines to walk along,
   // with so many people each. A fifth value { pose, y } is for someone who keeps their place, such as a cook or an eater on a
@@ -39,7 +40,11 @@ export function createCrowd({ shared, phone, outfit }) {
       p.turn = Math.atan2((x1 - x0) * p.dir, (z1 - z0) * p.dir);
       list.push(p);
     }
-    places.set(id, { list, walk, y, spots: people.filter((p) => !p[4]).map((p) => [p[1], p[2]]), rnd, open: true });
+    // Nobody stands just in front of the places you are put down at, or between there and the camera behind you
+    const views = Object.values(walk?.STANDS ?? {}).map(({ u, v, turn }) => [...walk.world(u, v), -Math.sin(turn * Math.PI / 180), -Math.cos(turn * Math.PI / 180)]);
+    const inWay = (x, z) => views.some(([sx, sz, dx, dz]) => { const on = (x - sx) * dx + (z - sz) * dz + 4, off = Math.abs((x - sx) * dz - (z - sz) * dx); return on > -0.5 && on < 8 && off < 0.8 + on * 0.35; });
+    for (const p of list) if (!p.fixed && !p.lane && inWay(p.x, p.z)) p.need = 9;
+    places.set(id, { list, walk, y, spots: people.filter((p) => !p[4] && !inWay(p[1], p[2])).map((p) => [p[1], p[2]]), rnd, open: true });
   }
   const remove = (id) => places.delete(id);
 
@@ -87,7 +92,7 @@ export function createCrowd({ shared, phone, outfit }) {
       if (q === p) continue;
       const dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz;
       if (d2 > 9 || q.y - p.y > 1.5) continue;
-      const d = Math.sqrt(d2) || 0.01, wide = q === me ? 0.85 : 0.68;
+      const d = Math.sqrt(d2) || 0.01, wide = q === me || lens.includes(q) ? 0.85 : 0.68;
       if (going > 0.1) {
         const rx = q.vx - wx, rz = q.vz - wz, v2 = rx * rx + rz * rz, t = v2 > 0.01 ? clamp(-(dx * rx + dz * rz) / v2, 0, 2.2) : 0, cx = dx + rx * t, cz = dz + rz * t, c = Math.hypot(cx, cz);
         if (t > 0 && c < wide) {
@@ -160,8 +165,10 @@ export function createCrowd({ shared, phone, outfit }) {
         const k = key(p.x, p.z);
         if (cells.has(k)) cells.get(k).push(p); else cells.set(k, [p]);
       }
+      const behind = me.on && Math.hypot(cx - me.x, cz - me.z) > 1.2;
+      lens.forEach((q, k) => { const t = k ? 0.5 : 1; q.x = me.x + (cx - me.x) * t; q.z = me.z + (cz - me.z) * t; q.y = me.y; });
       if (dt > 0) for (const [p, place] of all) {
-        const others = me.on ? [me] : [], i = Math.floor(p.x / 3), j = Math.floor(p.z / 3);
+        const others = me.on ? (behind ? [me, ...lens] : [me]) : [], i = Math.floor(p.x / 3), j = Math.floor(p.z / 3);
         for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const c = cells.get(`${i + a},${j + b}`); if (c) others.push(...c); }
         step(p, dt, place, others);
       }
@@ -184,6 +191,7 @@ export function createCrowd({ shared, phone, outfit }) {
       for (const [p] of all) {
         if (row >= most) break;
         const dx = p.x - cx, dy = p.y + 0.9 - cy, dz = p.z - cz;
+        if (behind && Math.hypot(dx, dz) < 0.5) continue; // right at the lens
         if (p.far > 5 && (dx * fx + dy * fy + dz * fz) / p.far < edge - 2.2 / p.far) continue;
         const fine = p.far < REACH[0] && left[2] > 0 ? 2 : p.far < REACH[1] && left[1] > 0 ? 1 : 0;
         left[fine]--;

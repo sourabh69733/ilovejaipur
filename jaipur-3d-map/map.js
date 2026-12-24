@@ -802,7 +802,7 @@ async function create({ tapped, watch, params, onFail }) {
     const cars = !!stretch?.ready && stretch.near(camera), coasting = real && drives && (cars || crowd.near(camera)) && firstView && (script || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
     const roll = coasting > 0 && (changed || now - drove > 30);
     const passed = roll ? Math.min(now - drove, 60) / 1000 * coasting : 0;
-    if (roll) { if (cars) stretch.drive(passed, nav.foot ? nav.me : null); drove = now; } else if (!coasting && drove) { drove = 0; dirty = true; }
+    if (roll) { if (cars) stretch.drive(passed, nav.foot ? nav.me : null, camera.position); drove = now; } else if (!coasting && drove) { drove = 0; dirty = true; }
     const settling = !!crowd && nav.foot && !nav.flying && nav.me.speed === 0 && crowd.me.swing > 0.004; // you put your feet together after a stop
     if (crowd && (dirty || changed || roll || settling)) {
       const { me } = nav, you = crowd.me;

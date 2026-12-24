@@ -38,7 +38,8 @@ export const STREET = {
   LANES: [[34, -10.3, 238, -10.5], [34, 7.6, 238, 6.2], [-34, -10.1, -134, -10.3], [-34, 7.4, -134, 7.2], [5.7, -34, 1.4, -142], [-9.9, -34, -14, -142], [8.3, 34, 9.3, 142], [-8.5, 34, -8.2, 142]],
   local: (x, z) => local(x, z).map((c) => c / (0.246 ** 2 + 0.969 ** 2)), // the axis is rounded, so this makes it the exact inverse of world()
   world: (u, v) => [MIDDLE[0] + 0.246 * u + 0.969 * v, -(MIDDLE[1] + 0.969 * u - 0.246 * v)],
-  STANDS: { hawa: { u: 95, v: 6, turn: facing(0.1, -1), tilt: 104 }, bazaar: { u: 126, v: 5.4, turn: facing(1, innerWidth < innerHeight ? 0.42 : 0.3), tilt: 93 } },
+  // Clear of the lamp posts in the divider and of the trunks. up: the tilt on a phone, to get the top of the building in
+  STANDS: { hawa: { u: 88, v: 6, turn: facing(10, -28), tilt: 103, up: 111 }, bazaar: { u: 142, v: 5.4, turn: facing(1, innerWidth < innerHeight ? 0.42 : 0.3), tilt: 93 } },
   nearest(u, v) {
     if (ground) { const n = ground.nearest(...this.world(u, v)), [a, b] = this.local(n.x, n.z); return { u: a, v: b, off: n.off }; }
     const best = partOf(u, v), [a, b] = offPool(best.u, best.v);
@@ -60,6 +61,15 @@ const LOOPS = [
   [[-0.5, -138], [3.6, -42], [13, -27], [25, -14], [28, 0], [23, 16], [12, 27], [6.2, 42], [7, 138], [1, 142], [-5, 138], [-5.8, 42], [-13, 26], [-25, 13], [-28, 0], [-24, -15], [-14, -26], [-7.6, -42], [-11.6, -138], [-6, -142]],
 ];
 const SPEED = [6.2, 5, 5.4];
+// Middle lines of the carriageways, each from one end to the other, for how far a vehicle may move over
+const WAYS = [[[40, -6.6], [245, -6.9]], [[40, 4], [245, 2.6]], [[-40, -6.4], [-140, -6.6]], [[-40, 3.7], [-140, 3.6]], [[2.6, -42], [-1.9, -150]], [[-6.8, -42], [-11, -150]], [[5.2, 42], [6.2, 150]], [[-5.4, 42], [-5, 150]]];
+function middleOf(u, v) {
+  for (const [a, b] of WAYS) {
+    const du = b[0] - a[0], dv = b[1] - a[1], t = ((u - a[0]) * du + (v - a[1]) * dv) / (du * du + dv * dv), cu = a[0] + du * t, cv = a[1] + dv * t;
+    if (t > 0 && t < 1 && Math.hypot(u - cu, v - cv) < 3.6) return [cu, cv];
+  }
+  return null;
+}
 
 // How busy the bazaar is through the day, by Jaipur hour: people on foot, the share of shops open, and traffic. A guess from
 // how the old city works (shops from about 10 am to 9 or 10 pm, busiest in the evening), not a count.
@@ -197,7 +207,8 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     return { smooth, at, length: at[at.length - 1] };
   });
   const matrix = new Matrix4();
-  let clock = 0, walker = null;
+  let clock = 0, walker = null, lens = null; // where you are, and the camera: [u, v, height]
+  const drivers = []; // how far each vehicle has moved over, how fast it does, on which side it passes you, and if it is left out
   // Draws only the carts that need no more than today's crowd (they are sorted that way), and fewer vehicles.
   function crowded(mesh) {
     const steps = mesh.userData.steps;
@@ -213,6 +224,30 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     for (const m of moving) { m.count = Math.round(m.userData.full * next.traffic); m.userData.triangles = m.geometry.index.count / 3 * m.count; }
     if (ready || moving.length) placeTraffic(0);
   }
+  // How far a vehicle should move over to pass you and the camera behind you, on one side of both. Two rows abreast keep apart.
+  function dodge(d, lane, u, v, fu, fv) {
+    if (!walker) { d.side = 0; return 0; }
+    const ahead = [], across = [];
+    for (const [pu, pv] of [walker, lens]) { ahead.push((pu - u) * fu + (pv - v) * fv); across.push((pv - v) * fu - (pu - u) * fv); }
+    const gap = ahead[0] * ahead[1] < 0 ? 0 : Math.min(...ahead.map(Math.abs)), near = within((19 - gap) / 14, 0, 1);
+    if (!near) { d.side = 0; return 0; }
+    const lo = Math.min(...across), hi = Math.max(...across), c = middleOf(u, v), m = c ? (c[1] - v) * fu - (c[0] - u) * fv : 0, most = c ? 2.9 : 2.6;
+    const left = within(Math.min(0, lo - (lane === 0 ? 4 : 2.3)), m - most, m + most), right = within(Math.max(0, hi + (lane === 1 ? 4 : 2.3)), m - most, m + most), free = [lo - left, right - hi];
+    const now = d.side < 0 ? 0 : 1;
+    if (!d.side || (free[now] < 1.3 && free[1 - now] > free[now] + 0.3 && gap > 5)) d.side = Math.min(...free) > 1.5 ? (-left < right ? -1 : 1) : free[0] > free[1] ? -1 : 1;
+    return (d.side < 0 ? left : right) * near * near * (3 - 2 * near);
+  }
+  // Is it at the camera, across the line from there to you, or did you step right into it? Then it is not drawn.
+  function atLens(shape, u, v, hu, hv, room) {
+    if (!shape.boundingBox) shape.computeBoundingBox();
+    const { min, max } = shape.boundingBox, l = Math.hypot(hu, hv);
+    if (lens[2] > max.y + room || Math.abs(lens[0] - u) + Math.abs(lens[1] - v) > 14) return false;
+    for (const t of walker ? [0, 0.3, 0.6, 1] : [0]) {
+      const du = lens[0] + ((walker?.[0] ?? 0) - lens[0]) * t - u, dv = lens[1] + ((walker?.[1] ?? 0) - lens[1]) * t - v, x = (du * hu + dv * hv) / l, z = Math.abs(du * hv - dv * hu) / l; // they point along x
+      if (Math.hypot(Math.max(min.x - x, x - max.x, 0), Math.max(z - max.z, 0)) < (t ? room / 3 : room)) return true;
+    }
+    return false;
+  }
   function placeTraffic(seconds) {
     clock += seconds;
     let n = 0;
@@ -225,12 +260,16 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         while (k > 0 && at[k] > s) k--;
         while (k < smooth.length - 1 && at[k + 1] < s) k++;
         const a = smooth[k], b = smooth[(k + 1) % smooth.length], t = (s - at[k]) / (at[k + 1] - at[k] || 1), fu = (b[0] - a[0]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1), fv = (b[1] - a[1]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+        const d = drivers[n] ??= { over: 0, rate: 0, side: 0, out: false };
         let u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t;
-        if (walker) { // vehicles steer round the visitor
-          const du = u - walker[0], dv = v - walker[1], along = du * fu + dv * fv, side = dv * fu - du * fv, near = Math.max(0, 1 - Math.abs(along) / 13), room = 2.3 * near * near * (3 - 2 * near);
-          if (Math.abs(side) < room) { const push = (side < 0 ? -room : room) - side; u -= fv * push; v += fu * push; }
+        if (seconds) { // a little at a time, so turning the view never makes one jump sideways
+          d.rate = within(d.rate + ((dodge(d, lane, u, v, fu, fv) - d.over) * 16 - d.rate * 8) * seconds, -4, 4);
+          d.over += d.rate * seconds;
         }
-        matrix.makeRotationY(Math.atan2(b[0] - a[0], b[1] - a[1])).setPosition(v, 0, -u);
+        u -= fv * d.over; v += fu * d.over;
+        const hu = fu * SPEED[lane] - fv * d.rate, hv = fv * SPEED[lane] + fu * d.rate;
+        d.out = !!lens && atLens(mesh.geometry, u, v, hu, hv, d.out ? 0.9 : 0.4);
+        matrix.makeRotationY(Math.atan2(hu, hv)).setPosition(d.out ? 1e4 : v, d.out ? -500 : 0, -u);
         mesh.setMatrixAt(i, matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
@@ -251,7 +290,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     get ready() { return ready; },
     get people() { return people; }, // [how busy it must be, x, z] on the map
     get timing() { return timing; },
-    drive(seconds, at) { walker = at && local(at.x, at.z); if (ready) placeTraffic(seconds); },
+    drive(seconds, at, eye) { walker = at && local(at.x, at.z); lens = [...local(eye.x, eye.z), eye.y]; if (ready) placeTraffic(seconds); },
     // On foot at another place the roofs between hide the traffic
     near: (camera) => group.position.distanceTo(camera.position) < (camera.position.y < 12 ? 270 : phone ? 300 : 700),
     // Detail by distance. Returns the triangles in view, so the rest of the city can take less.

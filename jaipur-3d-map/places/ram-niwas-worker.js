@@ -210,8 +210,8 @@ const made = []; // gates that had to be added
 let WITHOUT = null; // one of the two places, when it is switched off: its ground stays, bare
 
 const STANDS = { // where to stand [x, n], what to look at [x, n], tilt
-  front: [inHall(-1.5, 61), inHall(0, 26), 97], verandah: [inHall(-6.4, 30.5), inHall(1, 24), 96], court: [inHall(-21, 10.6), inHall(-20.2, 2), 95], side: [inHall(-46, 30), inHall(-26, 10), 98],
-  garden: [at(1487.6, 690), at(1477, 640), 93], food: [inChowk(-3.6, 15.4), inChowk(2.4, -8), 92], stalls: [inChowk(-10, 3.5), inChowk(-10.2, -9), 92], tables: [inChowk(3, 1.4), inChowk(6, -6), 91],
+  front: [inHall(-1.5, 61), inHall(0, 26), 97], verandah: [inHall(-6.4, 30.5), inHall(1, 24), 96], court: [inHall(-24, 5), inHall(-18, 14), 97], side: [inHall(-46, 30), inHall(-26, 10), 98],
+  garden: [at(1486.4, 684.4), at(1477, 640), 93], food: [inChowk(-3.6, 15.4), inChowk(2.4, -8), 92], stalls: [inChowk(-10.6, -3), inChowk(-10.9, -9), 92], tables: [inChowk(3, 1.4), inChowk(6, -6), 91],
 };
 
 onmessage = ({ data } = {}) => {
