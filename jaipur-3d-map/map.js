@@ -7,10 +7,11 @@ import { sunAt, sunTimes, clock, hourAt } from './sun.js';
 import { createReadout } from './readout.js';
 import { createNav } from './nav.js';
 import { createWorld } from './world.js';
-import { createPlaces } from './places.js';
+import { createPlaces, openNow } from './places.js';
 import { createCrowd } from './people/crowd.js';
 import { createSelf, createPad, outfit, pov } from './people/self.js';
-import { getJson, urlOf } from './get.js';
+import { getJson, urlOf, code } from './get.js';
+import { createMasses } from './places/masses.js';
 
 // Where Hawa Mahal's front stands, and the way it faces.
 const PLACE = { x: 2159.4, z: -2100.8 };
@@ -34,13 +35,16 @@ const VIEWS = {
   jantar: { target: [1938, 6, -2184], distance: 112, tilt: 71, turn: 292 }, // from the west, over the smaller instruments to the big sundial
 };
 // Places built in 3D, besides Hawa Mahal's street, which comes with the map. They load when chosen or come near.
-const BUILDS = { 'jal-mahal': () => import('./places/jal-mahal.js'), 'jantar-mantar': () => import('./places/jantar-mantar.js'), 'albert-hall': () => import('./places/ram-niwas.js') };
+const BUILDS = { 'jal-mahal': 'places/jal-mahal.js', 'jantar-mantar': 'places/jantar-mantar.js', 'albert-hall': 'places/ram-niwas.js' };
 // Masala Chowk stands in the same garden as Albert Hall and is built with it, as its guest: one can walk from one to the other.
 const HOSTS = { 'masala-chowk': 'albert-hall' }, hostOf = (id) => HOSTS[id] ?? id, guestOf = (id) => Object.keys(HOSTS).find((k) => HOSTS[k] === id);
 // How near the view comes before a place is built unasked, how far before it leaves memory, the height of its pin, and its
 // arrival view. Jantar Mantar is only 260 m from Hawa Mahal, so it waits until the view is over it.
 const NEAR = { 'jal-mahal': { build: 1500, drop: 2500, span: 2000, pin: 26, arrive: 'jal', tall: 190 }, 'jantar-mantar': { build: 170, drop: 900, phone: 260, span: 700, pin: 33, arrive: 'jantar', tall: 150 },
   'albert-hall': { build: 260, drop: 1000, phone: 420, span: 900, pin: 33, arrive: 'albert', tall: 190 }, 'masala-chowk': { pin: 9, arrive: 'chowk', tall: 84 } };
+// Places switched off in index.html: <html data-hide="lmb jal-mahal">
+const HIDDEN = new Set((document.documentElement.dataset.hide ?? '').split(/\s+/).filter(Boolean));
+const isBuilt = (id) => id === 'hawa-mahal' || !!BUILDS[hostOf(id)];
 const AROUND = [-1400, -10400, 7400, 900]; // where the view may go once the hills are in: the ten places and some way round
 
 // Steps down when frames are slow: first resolution, then shadows, then small far buildings.
@@ -56,12 +60,13 @@ export async function openMap(options) {
   return app;
 }
 
-async function create({ tapped, watch, params }) {
+async function create({ tapped, watch, params, onFail }) {
   // ?look=old opens the first, illustrated version. It is also the fallback where a worker cannot paint.
-  const real = params.get('look') !== 'old' && typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype;
+  const real = (params.get('look') !== 'old' || HIDDEN.size > 0) && typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype;
   const [look, builder] = await Promise.all(real ? [import('./real/look.js'), import('./real/stretch.js')] : [import('./look.js'), import('./hawa.js')]);
   const { buildingMaterial, streetMaterial, monumentMaterial, lampMaterial, makeGround, makeSky, lightAt, shared, setup } = look;
-  const getPlaces = real ? getJson('places.json').catch(() => null) : Promise.resolve(null);
+  const getPlaces = real ? getJson('places.json') : Promise.resolve(null);
+  getPlaces.catch(() => {}); // it is awaited below
   const canvas = $('#view');
   const phone = matchMedia('(pointer: coarse)').matches || innerWidth < 820;
   const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
@@ -69,15 +74,81 @@ async function create({ tapped, watch, params }) {
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.info.autoReset = false;
+  // The graphics can be taken away at any time, on phones mostly. three.js fills them again once they are back. That is done
+  // once, the second time the visitor gets the plain page.
+  let lost = false, losses = 0, wake = () => {};
+  canvas.addEventListener('webglcontextlost', () => {
+    lost = true;
+    if (++losses > 1) { giveUp(new Error('Graphics lost twice'), 'The 3D view stopped twice on this device.'); return; }
+    notice('The 3D view stopped. Starting it again…');
+    let left = 8;
+    const wait = setInterval(() => { if (!lost || dead) clearInterval(wait); else if (!document.hidden && --left < 0) { clearInterval(wait); giveUp(new Error('Graphics did not come back'), 'The 3D view stopped and could not start again.'); } }, 1000);
+  });
+  canvas.addEventListener('webglcontextrestored', () => { if (dead) return; lost = false; notice(''); wake(); });
   setup?.(renderer);
   renderer.debug.checkShaderErrors = params.has('debug'); // asking for the error log makes the page wait for the compiler
+
+
+  /* ---------- when something does not load ---------- */
+  let dead = false;
+  function giveUp(error, text = 'The 3D map could not load.') { // back to the plain page, with the reason
+    if (dead) return;
+    dead = true;
+    console.error(error);
+    onFail(text);
+  }
+  // A line at the top, with buttons: [label, what it does]. An empty text takes it away.
+  function notice(text, buttons = []) {
+    const box = $('#notice');
+    box.hidden = !text;
+    box.querySelector('p').textContent = text;
+    box.querySelector('div').replaceChildren(...buttons.map(([label, act]) => Object.assign(document.createElement('button'), { type: 'button', textContent: label, onclick: () => { notice(''); act(); } })));
+  }
+  $('#notice .shut').addEventListener('click', () => { notice(''); canvas.focus({ preventScroll: true }); });
+  const announce = (text) => { $('#said').textContent = text; }; // for screen readers
+  const failed = new Set(); // places whose 3D did not load, by their host's id
+  function sayFailed(p) {
+    if (!p || !ui) return;
+    const id = hostOf(p.id), others = ui.places.filter((q) => isBuilt(q.id) && hostOf(q.id) !== id && !failed.has(hostOf(q.id)));
+    notice(`${p.name} did not load in 3D. Its hours and prices are on its card.`, [['Try again', () => retry(p)], ...others.map((q) => [q.name, () => go(q, 'list')])]);
+  }
+  function retry(p) {
+    if (p.id === 'hawa-mahal') { const u = new URL(urlFor(p.id)); u.searchParams.set('start', ''); location.assign(u); return; } // its street is made with the map
+    failed.delete(hostOf(p.id));
+    go(p, 'list');
+  }
+  let painted = false;
+  const paint = () => builder.loadPictures(renderer, phone).then(() => { painted = true; shadowStale = true; invalidate(); }, giveUp);
+  function streetFailed(error) {
+    console.error(error);
+    paint();
+    failed.add('hawa-mahal');
+    live.delete('hawa-mahal');
+    stretch.group.visible = false;
+    if (ui) { pick(); ui.refresh(); if (!chosen || chosen.id === 'hawa-mahal') sayFailed(ui.byId.get('hawa-mahal')); }
+    invalidate();
+  }
+  const plain = (id) => { if (chosen && hostOf(chosen.id) === id) notice(`Some pictures did not load, so ${chosen.name} looks plainer than it should.`); };
+  let gaps = 0; // tiles of the city that did not load
+  function cityFailed() {
+    notice('Part of the city around here did not load.', [['Try again', askAgain]]);
+  }
+  function askAgain() {
+    gaps = 0;
+    for (const t of tiles.values()) if (t.state === 'failed') Object.assign(t, { state: 'none', tries: 0, again: true });
+    lastStream = 0;
+    invalidate();
+  }
+  addEventListener('online', () => { if (dead || !firstView) return; if (gaps) { askAgain(); notice(''); } if (chosen && failed.has(hostOf(chosen.id)) && chosen.id !== 'hawa-mahal') retry(chosen); });
 
   const scene = new Scene();
   const fog = scene.fog = new Fog('#ffffff', 300, 1200);
   const camera = new PerspectiveCamera(45, 1, 2, 9000);
   const sky = makeSky(), ground = makeGround();
   const hemi = new HemisphereLight(), sun = new DirectionalLight();
-  const stretch = real ? builder.createStretch({ renderer, phone, onReady: stretchReady, onPhoto: () => { shadowStale = true; invalidate(); }, onError: (e) => { console.error(e); trouble('Part of the map could not be built. Please reload the page.'); } }) : null;
+  let open; // the street can be ready, or fail, before the rest of this function has run
+  const opened = new Promise((done) => { open = done; }), later = (f) => (...a) => opened.then(() => f(...a));
+  const stretch = real && !HIDDEN.has('hawa-mahal') ? builder.createStretch({ renderer, phone, onReady: later(stretchReady), onPhoto: later(() => { shadowStale = true; invalidate(); }), onError: later(streetFailed) }) : null;
   if (stretch) scene.add(stretch.group);
   const crowd = real ? createCrowd({ shared, phone, outfit: outfit() }) : null; // everybody on foot, you too
   if (crowd) scene.add(crowd.group);
@@ -121,7 +192,7 @@ async function create({ tapped, watch, params }) {
   const [WIDTH, HEIGHT] = index.size, TILE = index.tile, ROUND = TILE * 0.75; // ROUND: from a tile's middle to past its corner
 
   /* ---------- controls ---------- */
-  const street = real ? builder.STREET : null;
+  const street = stretch ? builder.STREET : null;
   const monumentBox = new Box3(new Vector3(PLACE.x - 10, 0, PLACE.z - 22), new Vector3(PLACE.x + 8, 27, PLACE.z + 14));
   const nav = createNav({
     camera, canvas, keys: $('#map'), size: index.size, street, landmark: monumentBox, reduced, invalidate: () => invalidate(), floor: (x, z) => (world?.ready ? world.heightAt(x, z) : 0),
@@ -142,7 +213,8 @@ async function create({ tapped, watch, params }) {
     nav.setBounds(AROUND, 12000);
     shadowStale = true;
     invalidate();
-  }).catch((error) => console.warn('No hills:', error));
+  });
+  worldLoad?.catch(giveUp); // every place but Hawa Mahal stands on it
 
   let current = null, ui = null; // the place in view, and the places' pins, list and card
 
@@ -172,6 +244,7 @@ async function create({ tapped, watch, params }) {
         clearTimeout(until);
         $('#map').classList.toggle('foot', on);
         if (on) ui?.hide(); else self?.hide();
+        if (firstView) announce(on ? `On foot${current ? ` at ${current.name}` : ''}.` : 'Seen from above.');
         $('#me').hidden = !on || !self;
         $('#walk').textContent = on ? 'See from above' : current?.button ?? 'Walk the street';
         name('[data-do=in]', on ? 'Walk forward' : 'Zoom in'); name('[data-do=out]', on ? 'Walk back' : 'Zoom out');
@@ -181,7 +254,7 @@ async function create({ tapped, watch, params }) {
       touched() { if (!touch) { touch = true; $('#map').classList.add('touch'); } },
       high(on) { if (on !== high) { high = on; if (!foot) say(); } },
       did(what) { if (!foot || done.has(what)) return; done.add(what); say(); },
-      miss() { box.hidden = false; box.textContent = `You can walk only ${current?.missText ?? 'in the places built in 3D'} for now.`; clearTimeout(until); until = setTimeout(say, 5000); },
+      miss() { box.hidden = false; box.textContent = `You can walk only ${current?.missText ?? 'in the places built in 3D'} for now.`; announce(box.textContent); clearTimeout(until); until = setTimeout(say, 5000); },
     };
   })();
   guide.say();
@@ -198,7 +271,7 @@ async function create({ tapped, watch, params }) {
     if (street) scene.add(red);
     let overview = null;
     const overviewParts = {
-      canvas: $('#mini'), size: index.size, walks, marks: [['Hawa Mahal', PLACE.x, -PLACE.z, true], ['Badi Chaupar', 2158, 2004], ['Albert Hall', 1434, 750, true], ['Masala Chowk', 1544, 598]],
+      canvas: $('#mini'), size: index.size, walks, marks: [['Hawa Mahal', PLACE.x, -PLACE.z, true, 'hawa-mahal'], ['Badi Chaupar', 2158, 2004], ['Albert Hall', 1434, 750, true, 'albert-hall'], ['Masala Chowk', 1544, 598, false, 'masala-chowk']].filter((m) => !HIDDEN.has(m[4])),
       onGo(x, y) {
         const near = nav.street === street && street?.nearest(...street.local(x, -y));
         if (near && near.off < (nav.span < 420 ? 12 : 60)) nav.stand({ u: near.u, v: near.v });
@@ -249,10 +322,10 @@ async function create({ tapped, watch, params }) {
     'hawa-mahal': { walkText: 'Hawa Mahal or a red street', nearText: 'a street here to walk in it', missText: 'the red streets around Hawa Mahal', ground: 'road', button: 'Walk the street', spots: [['Hawa Mahal', 'hawa'], ['Bazaar', 'bazaar'], ['Old city', 'city']] },
     'jal-mahal': { walkText: 'Jal Mahal or the promenade', nearText: 'the promenade to walk on it', missText: 'on the promenade here', ground: 'promenade', button: 'Walk the promenade', spots: [['Jal Mahal', 'palace'], ['Promenade', 'promenade']] },
     'jantar-mantar': { walkText: 'Jantar Mantar or a red path', nearText: 'the ground here to walk on it', missText: 'inside Jantar Mantar here', ground: 'ground', button: 'Walk the site', spots: [['Big sundial', 'sundial'], ['Zodiac dials', 'zodiac'], ['Star bowls', 'bowls'], ['Ram Yantra', 'rama']] },
-    'albert-hall': { walkText: 'Albert Hall or a red path', nearText: 'the ground here to walk on it', missText: 'around Albert Hall and Masala Chowk here', ground: 'ground', button: 'Walk the garden', spots: [['Albert Hall', 'front'], ['Verandah', 'verandah'], ['Courtyard', 'court'], ['Garden', 'garden'], ['Masala Chowk', 'food']] },
-    'masala-chowk': { walkText: 'Masala Chowk or a red path', nearText: 'the ground here to walk on it', missText: 'around Masala Chowk and Albert Hall here', ground: 'ground', button: 'Walk the food court', spots: [['Entrance', 'food'], ['Stalls', 'stalls'], ['Tables', 'tables'], ['Garden', 'garden'], ['Albert Hall', 'front']] },
+    'albert-hall': { walkText: 'Albert Hall or a red path', nearText: 'the ground here to walk on it', missText: 'around Albert Hall and Masala Chowk here', ground: 'ground', button: 'Walk the garden', spots: [['Albert Hall', 'front'], ['Verandah', 'verandah'], ['Courtyard', 'court'], ['Garden', 'garden'], ['Masala Chowk', 'food', 'masala-chowk']] },
+    'masala-chowk': { walkText: 'Masala Chowk or a red path', nearText: 'the ground here to walk on it', missText: 'around Masala Chowk and Albert Hall here', ground: 'ground', button: 'Walk the food court', spots: [['Entrance', 'food'], ['Stalls', 'stalls'], ['Tables', 'tables'], ['Garden', 'garden'], ['Albert Hall', 'front', 'albert-hall']] },
   };
-  if (real) live.set('hawa-mahal', { id: 'hawa-mahal', name: 'Hawa Mahal', ...TEXTS['hawa-mahal'], at: new Vector3(PLACE.x, 0, PLACE.z), pinAt: new Vector3(PLACE.x, 34, PLACE.z), street, landmark: monumentBox });
+  if (stretch) live.set('hawa-mahal', { id: 'hawa-mahal', name: 'Hawa Mahal', ...TEXTS['hawa-mahal'], at: new Vector3(PLACE.x, 0, PLACE.z), pinAt: new Vector3(PLACE.x, 34, PLACE.z), street, landmark: monumentBox });
   let chosen = null, life = { crowd: 1, open: 1, traffic: 1, hour: 12 }, lastManage = 0, hawaPhotos = false;
   const heightAt = (x, z) => (world?.ready ? world.heightAt(x, z) : 0);
   const distanceTo = (x, z) => Math.hypot(x - nav.target.x, z - nav.target.z);
@@ -265,20 +338,27 @@ async function create({ tapped, watch, params }) {
     p.counted = m.bytes; p.seen = m.gz;
   };
   const builtPlace = (id) => !!live.get(hostOf(id))?.made?.built;
+  const isReady = (id) => failed.has(hostOf(id)) || (id === 'hawa-mahal' ? !stretch || stretch.ready : !BUILDS[hostOf(id)] || builtPlace(id)); // or will not be
+  const masses = real ? createMasses({ ids: Object.keys(TEXTS).filter((id) => !HIDDEN.has(id)), material: materials.building, floor: (x, z) => heightAt(x, z) }) : null;
+  if (masses) scene.add(masses.group);
+  const busy = (text) => { $('#busy').textContent = text; $('#busy').hidden = !text; };
+  const arrivedAt = (p) => { const now = openNow(p); announce(`${p.name}. ${failed.has(hostOf(p.id)) ? 'Its 3D view did not load.' : isBuilt(p.id) ? 'In 3D.' : 'On the map, not built in 3D yet.'}${now === null ? '' : now ? ' Open now, by listed hours.' : ' Closed now, by listed hours.'}`); };
   function build(any) {
     const id = hostOf(any), guest = guestOf(id);
-    if (live.has(id) || !BUILDS[id] || !world || !ui) return;
-    const entry = (id) => { const info = ui.byId.get(id), [x, y] = info.at, level = heightAt(x, -y); return { id, name: info.name, ...TEXTS[id], at: new Vector3(x, level, -y), pinAt: new Vector3(x, level + NEAR[id].pin, -y), street: null, landmark: null, made: null, counted: 0, seen: 0, asked: performance.now() }; };
+    if (live.has(id) || !BUILDS[id] || !world || !ui || failed.has(id)) return;
+    const entry = (id) => { const info = ui.all.get(id), [x, y] = info.at, level = heightAt(x, -y); return { id, name: info.name, ...TEXTS[id], at: new Vector3(x, level, -y), pinAt: new Vector3(x, level + NEAR[id].pin, -y), street: null, landmark: null, made: null, counted: 0, seen: 0, asked: performance.now() }; };
     const p = entry(id);
     live.set(id, p);
     if (guest) live.set(guest, entry(guest));
-    BUILDS[id]().then(({ createPlace }) => {
+    const without = [id, guest].find((k) => HIDDEN.has(k));
+    code(BUILDS[id]).then(({ createPlace }) => {
       if (live.get(id) !== p) return null;
-      p.made = createPlace({ renderer, phone, world, look, lampMaterial: materials.lamp, onMissing: () => {}, onChange: () => { if (live.get(id) === p) count(p); shadowStale = true; invalidate(); } });
+      p.made = createPlace({ renderer, phone, world, look, lampMaterial: materials.lamp, without, onMissing: () => plain(id), onChange: () => { if (live.get(id) === p) count(p); shadowStale = true; invalidate(); } });
       scene.add(p.made.group, p.made.mirror);
       return p.made.ready.then(() => {
         if (live.get(id) !== p) return;
         const enter = (q, { walk, people }) => {
+          if (HIDDEN.has(q.id)) return;
           q.street = walk; q.landmark = walk.LANDMARK;
           if (people) { crowd.add(q.id, { people: people.list, y: people.y, walk, roam: people.roam, seed: q.id.length }); q.hours = people.hours; }
         };
@@ -287,10 +367,11 @@ async function create({ tapped, watch, params }) {
         p.made.setLife?.(life);
         count(p);
         pick();
+        lastManage = 0;
         shadowStale = true;
         invalidate();
       });
-    }).catch((error) => { console.error(error); drop(p); trouble(`${p.name} could not be built. Please reload the page.`); });
+    }).catch((error) => { console.error(error); if (live.get(id) !== p) return; failed.add(id); drop(p); ui.refresh(); sayFailed(chosen && hostOf(chosen.id) === id ? chosen : ui.byId.get(id) ?? ui.byId.get(guest)); });
   }
   function drop(p) {
     const guest = live.get(guestOf(p.id));
@@ -310,13 +391,14 @@ async function create({ tapped, watch, params }) {
     signs.setPlace(best);
     $('#walk').hidden = !best;
     if (best) $('#walk').textContent = best.button;
-    $('#spots').replaceChildren(...(best?.spots ?? []).map(([label, key]) => {
+    $('#spots').replaceChildren(...(best?.spots ?? []).filter(([, , id]) => !HIDDEN.has(id)).map(([label, key]) => {
       const b = document.createElement('button');
       Object.assign(b, { type: 'button', textContent: label, onclick: () => { const spot = nav.street?.STANDS[key]; if (spot) nav.stand(spot); else nav.fly(goTo[key]); } });
       return b;
     }));
     const info = best && ui?.byId.get(best.id);
-    if (info && chosen !== info) { chosen = info; history.replaceState(null, '', urlFor(info.id)); }
+    const closer = chosen && distanceTo(chosen.at[0], -chosen.at[1]) < near; // the chosen one is not built, still loading or did not load
+    if (info && chosen !== info && !closer) { chosen = info; history.replaceState(null, '', urlFor(info.id)); }
     guide.say();
   }
   // Builds what is near or chosen, lets go of what is far, and hides what cannot be seen
@@ -326,18 +408,20 @@ async function create({ tapped, watch, params }) {
     const { x, z } = nav.target, id = chosen && hostOf(chosen.id), moved = firstView && !nav.flying && !(changing && !changing.ms) && (id !== settled.id || Math.hypot(x - settled.x, z - settled.z) > 1200); // at another place now
     if (moved) settled = { x, z, id };
     if (ui && world) for (const id of Object.keys(BUILDS)) {
-      const all = [id, guestOf(id)].filter(Boolean).map((k) => ui.byId.get(k)), mine = all.includes(chosen), d = Math.min(...all.map((info) => distanceTo(info.at[0], -info.at[1]))), near = NEAR[id];
+      const all = [id, guestOf(id)].map((k) => ui.byId.get(k)).filter(Boolean), mine = all.includes(chosen), d = Math.min(...all.map((info) => distanceTo(info.at[0], -info.at[1]))), near = NEAR[id];
+      if (!all.length) continue; // switched off
       if (!live.has(id) && (mine || (d < near.build && nav.span < near.span))) build(id);
       else if (live.has(id) && !mine && (d > (phone || moved ? near.phone ?? near.drop : near.drop) || nav.span > 3200)) drop(live.get(id));
     }
     if (moved) letGo();
+    if (masses) for (const id of Object.keys(TEXTS)) masses.show(id, nav.span < 3200 && (id === 'hawa-mahal' ? !!stretch && !stretch.ready : !!world.ready && !builtPlace(id)) && !HIDDEN.has(id));
     for (const p of live.values()) {
       const show = nav.span < 3200 && distanceTo(p.at.x, p.at.z) < 2600 + nav.span;
       if (p.made) p.made.group.visible = p.made.mirror.visible = show;
       else if (stretch && p.id === 'hawa-mahal') stretch.group.visible = show;
       crowd?.setOpen(p.id, show && openFor(p));
     }
-    if (!hawaPhotos && firstView && stretch?.ready && distanceTo(PLACE.x, PLACE.z) < 2500) { hawaPhotos = true; stretch.loadPhotos(); }
+    if (!hawaPhotos && firstView && stretch?.ready && distanceTo(PLACE.x, PLACE.z) < 2500) { hawaPhotos = true; stretch.loadPhotos().then((all) => { if (!all) plain('hawa-mahal'); }); }
   }
   const urlFor = (id) => { const u = new URL(location.href); if (id) u.searchParams.set('place', id); else u.searchParams.delete('place'); return u.href; };
   // how: 'list', 'pin', 'step', 'url' (back or forward) or 'first'
@@ -348,6 +432,10 @@ async function create({ tapped, watch, params }) {
     ui.show(p, how === 'list' || how === 'step');
     build(p.id);
     changing = { id: p.id, at: performance.now(), ms: 0 };
+    notice('');
+    if (!isReady(p.id)) busy(`Loading ${p.name} in 3D…`);
+    if (how !== 'first') announce(`Going to ${p.name}.`);
+    if (failed.has(hostOf(p.id))) sayFailed(p);
     if (how === 'first') nav.place(arriveOf(p)); else nav.fly(arriveOf(p));
     invalidate();
   }
@@ -363,30 +451,42 @@ async function create({ tapped, watch, params }) {
     x, y, bytes, state: 'none', tries: 0,
     middle: new Vector3((x + 0.5) * TILE, 5, -(y + 0.5) * TILE), ball: new Sphere(new Vector3((x + 0.5) * TILE, 5, -(y + 0.5) * TILE), ROUND + 20),
   }]));
-  const worker = new Worker(new URL('./tile-worker.js', import.meta.url));
+  let worker = null, workers = 0;
   const arrived = [], totals = { loaded: 0, count: tiles.size, bytes: 0, memory: 0, slowestTile: 0 };
   let inFlight = 0, firstView = 0;
   const FIRST = Math.ceil(4e5 / TILE ** 2);
   const frustum = new Frustum(), matrix = new Matrix4(), lead = new Vector3(), lastTarget = new Vector3(), pointed = new Vector3();
   let hasPointed = false, reachNow = 1000;
 
-  worker.onmessage = ({ data: { id, tile, error } }) => {
+  const tileDone = ({ data: { id, tile, error } }) => {
     inFlight--;
     const t = tiles.get(id);
     if (error) {
-      t.state = ++t.tries < 2 ? 'none' : 'failed';
-      if (t.state === 'failed') console.warn('Tile left out:', error);
+      t.state = ++t.tries < 2 ? 'waiting' : 'failed';
+      if (t.state === 'waiting') setTimeout(() => { t.state = 'none'; lastStream = 0; stream(); invalidate(); }, 700);
+      if (t.state === 'failed') { console.warn('Tile left out:', error); gaps++; cityFailed(); }
     } else arrived.push([t, tile]);
     stream();
     invalidate();
   };
-  worker.onerror = (e) => { console.error(e.message); trouble('The map data could not be read. Please reload the page.'); };
+  (function startWorker() {
+    worker = new Worker(new URL('./tile-worker.js', import.meta.url));
+    worker.onmessage = tileDone;
+    worker.onerror = (e) => {
+      worker.terminate();
+      worker = null;
+      if (++workers > 1) { giveUp(new Error(e.message || 'The tile worker did not start')); return; }
+      for (const t of tiles.values()) if (t.state === 'loading') t.state = 'none';
+      inFlight = 0;
+      setTimeout(() => { startWorker(); stream(); invalidate(); }, 700);
+    };
+  })();
 
   // Ask for the tiles that can be seen, nearest the point of interest first. The pointer and the direction of travel count a little.
   function stream() {
     const distance = nav.span;
     reachNow = distance > 2300 ? distance * 2.2 : clamp(distance * 2 + 750, 900, 4600);
-    if (distance > 2400) return; // from that high the old city's tiles add little: none are asked for
+    if (distance > 2400 || !worker) return; // from that high the old city's tiles add little: none are asked for
     matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(matrix);
     const focus = lead.copy(nav.target);
@@ -401,11 +501,11 @@ async function create({ tapped, watch, params }) {
       wanted.push([near + (seen ? 0 : 600), id, t]);
     }
     wanted.sort((a, b) => a[0] - b[0]);
-    const most = firstView ? 6 : FIRST - totals.loaded; // nothing extra before the first view
+    const most = firstView ? 6 : FIRST - totals.loaded - gaps; // nothing extra before the first view
     for (const [, id, t] of wanted.slice(0, Math.max(0, most - inFlight))) {
       t.state = 'loading';
       inFlight++;
-      worker.postMessage({ id, url: urlOf(`tiles/${id}.bin.gz`), tx: t.x, ty: t.y, size: TILE, cell: index.cell, real });
+      worker.postMessage({ id, url: urlOf(`tiles/${id}.bin.gz`), cache: t.tries || t.again ? 'reload' : 'default', tx: t.x, ty: t.y, size: TILE, cell: index.cell, real });
     }
   }
 
@@ -582,10 +682,10 @@ async function create({ tapped, watch, params }) {
     const real = Date.now(), today = sunTimes(real), ms = mode === 'now' ? real : times[mode](today), s = sunAt(ms);
     $('#when').textContent = mode !== 'now' ? `Preview: ${mode}, ${clock(ms)} today`
       : `Jaipur now: ${clock(real)}. ${real < today.rise ? `Sunrise at ${clock(today.rise)}.` : real < today.set ? `Sunset at ${clock(today.set)}.` : 'The sun has set.'}`;
-    if (stretch) { // people, open shops and traffic follow the hour
+    if (real) { // people, open shops and traffic follow the hour
       life = { ...builder.lifeAt(hourAt(ms)), hour: hourAt(ms) };
       shared.uOpen.value = life.open;
-      if (stretch.setLife(life)) { shadowStale = true; invalidate(); }
+      if (stretch?.setLife(life)) { shadowStale = true; invalidate(); }
       crowd.setLife(life.crowd);
       for (const p of live.values()) p.made?.setLife?.(life);
     }
@@ -639,7 +739,7 @@ async function create({ tapped, watch, params }) {
   let level = phone ? 1 : 0, raf = 0, dirty = true, moving = false, lastMove = 0, lastTick = 0, lastStream = 0, visible = false, res = 0, slow = 0, quick = 0;
   let script = null; // the test moves the camera through this
   const travel = new Vector3();
-  const invalidate = () => { dirty = true; if (!raf && visible && !document.hidden) raf = requestAnimationFrame(tick); };
+  const invalidate = () => { dirty = true; if (!raf && visible && !lost && !document.hidden) raf = requestAnimationFrame(tick); };
 
   function setRes(value) {
     value = Math.min(devicePixelRatio, value);
@@ -666,11 +766,13 @@ async function create({ tapped, watch, params }) {
 
   const t0Ready = () => { // about 0.4 square km in place counts as the first view, or the place asked for in the address
     const p = chosen && chosen.id !== 'hawa-mahal' ? chosen : null;
-    if (p) return !!world?.ready && (!BUILDS[hostOf(p.id)] || builtPlace(p.id));
-    return (!stretch || stretch.ready) && totals.loaded >= FIRST;
+    if (real && !painted && (!stretch || failed.has('hawa-mahal'))) return false;
+    if (p) return !!world?.ready && isReady(p.id);
+    return isReady('hawa-mahal') && totals.loaded + gaps >= FIRST;
   };
   function tick(now) {
     raf = 0;
+    if (lost || dead) return;
     const gap = now - lastTick, wasMoving = moving;
     lastTick = now;
     const dt = Math.min(gap, 50) / 1000;
@@ -683,11 +785,11 @@ async function create({ tapped, watch, params }) {
     for (let k = 0; k < (moving || !firstView ? 1 : 3) && arrived.length; k++) { addTile(arrived.shift()); dirty = true; }
     if (now - lastStream > 120 || !moving) { lastStream = now; camera.updateMatrixWorld(); stream(); }
     if (now - lastManage > 400 || !moving) { lastManage = now; manage(); }
-    if (changing && !changing.ms && !nav.flying && (changing.id === 'hawa-mahal' ? stretch?.ready : !BUILDS[hostOf(changing.id)] || builtPlace(changing.id))) { changing.ms = performance.now() - changing.at; readout.place?.(changing); lastManage = now; manage(); }
+    if (changing && !changing.ms && !nav.flying && isReady(changing.id)) { changing.ms = performance.now() - changing.at; busy(''); arrivedAt(ui.byId.get(changing.id)); readout.place?.(changing); lastManage = now; manage(); }
 
     // Traffic and people move while the view does and for 8 s after, a minute if you are on foot among them. Then they slow to a
     // stop, and nothing is drawn again.
-    const cars = real && stretch.ready && stretch.near(camera), coasting = real && drives && (cars || crowd.near(camera)) && firstView && (script || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
+    const cars = !!stretch?.ready && stretch.near(camera), coasting = real && drives && (cars || crowd.near(camera)) && firstView && (script || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
     const roll = coasting > 0 && (changed || now - drove > 30);
     const passed = roll ? Math.min(now - drove, 60) / 1000 * coasting : 0;
     if (roll) { if (cars) stretch.drive(passed, nav.foot ? nav.me : null); drove = now; } else if (!coasting && drove) { drove = 0; dirty = true; }
@@ -725,7 +827,7 @@ async function create({ tapped, watch, params }) {
       const before = performance.now();
       renderer.render(scene, camera);
       readout.frame(performance.now() - before, renderer.info.render, renderer.shadowMap.needsUpdate);
-      if (!firstView && t0Ready()) { firstView = performance.now() - tapped; lastMove = now; readout.first(firstView); signs.load(); manage(); }
+      if (!firstView && t0Ready()) { firstView = performance.now() - tapped; lastMove = now; readout.first(firstView); if (!changing || changing.ms) busy(''); if (!changing) announce('The 3D map is open.'); signs.load(); manage(); if (failed.has('hawa-mahal') && (!chosen || chosen.id === 'hawa-mahal')) sayFailed(ui?.byId.get('hawa-mahal')); }
     }
     readout.state({ level, res, shadows: sun.castShadow, moving, totals, inFlight });
     if (moving || coasting || arrived.length || dirty || settling || script || nav.flying) raf ||= requestAnimationFrame(tick);
@@ -733,10 +835,9 @@ async function create({ tapped, watch, params }) {
   }
 
   /* ---------- buttons ---------- */
-  function trouble(text) { const t = $('#trouble'); t.textContent = text; t.hidden = false; }
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); visible = false; trouble('The 3D view stopped. Please reload the page to open it again.'); });
+  wake = () => { shadowStale = true; lastMove = performance.now(); if (visible) resize(); }; // the graphics are back
   const goTo = { ...VIEWS, ...(real ? builder.VIEWS : {}) };
-  $('#home').addEventListener('click', () => nav.fly(current ? arriveOf(current) : chosen ? arriveOf(chosen) : goTo.hawa));
+  $('#home').addEventListener('click', () => nav.fly(current ? arriveOf(current) : chosen ? arriveOf(chosen) : HIDDEN.has('hawa-mahal') ? goTo.all : goTo.hawa));
   $('#walk').hidden = true;
   $('#places').hidden = !real;
   $('#places').addEventListener('click', () => self?.hide(), true);
@@ -763,11 +864,24 @@ async function create({ tapped, watch, params }) {
     for (const name of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(name, stop);
     b.addEventListener('click', () => { if (holding) holding = null; else nav.step(b.dataset.do); });
   }
+  // Every way to move, as buttons, for people who cannot drag or use a keyboard. A press keeps going, a click takes a step.
+  for (const b of document.querySelectorAll('[data-move]')) {
+    const keysOf = () => ({ ahead: ['ArrowUp'], back: ['ArrowDown'], left: ['a'], right: ['d'], up: nav.foot ? ['PageUp'] : ['Shift', 'ArrowDown'], down: nav.foot ? ['PageDown'] : ['Shift', 'ArrowUp'] })[b.dataset.move];
+    let keys = [], timer = 0;
+    const hold = (on) => { clearTimeout(timer); for (const k of keys) nav.hold(k, on); if (!on) keys = []; };
+    b.addEventListener('pointerdown', () => { hold(false); keys = keysOf(); hold(true); });
+    for (const name of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(name, () => { if (keys.length) timer = setTimeout(() => hold(false), 140); }); // so that a quick tap still moves
+    b.addEventListener('click', (e) => { if (e.detail) return; hold(false); keys = keysOf(); hold(true); timer = setTimeout(() => hold(false), 400); }); // from the keyboard or a screen reader
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  $('#movers').addEventListener('click', (e) => { const on = $('#moves').hidden; $('#moves').hidden = !on; e.currentTarget.setAttribute('aria-pressed', String(on)); if (on) { $('#stats').open = false; $('#moves button').focus({ preventScroll: true }); } });
+  $('#tests').hidden = !params.has('test') && !params.has('debug'); // the speed test and its numbers, for us
   new ResizeObserver(() => { if (visible) resize(); }).observe(canvas);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTime(); invalidate(); } });
 
   const readout = createReadout({ renderer, totals, watch });
   const api = {
+    get dead() { return dead; }, failed,
     place: nav.place, look: nav.look, fly: nav.fly, nav, VIEWS: goTo, invalidate, setTime: (m) => { mode = m; markTime(); setTime(true); },
     script: (f) => { script = f; invalidate(); }, settled: () => !raf && !inFlight && !arrived.length,
     mode: () => mode, lock: (on) => { nav.lock(on); lastMove = performance.now(); invalidate(); }, resetQuality: () => { level = phone ? 1 : 0; slow = quick = 0; },
@@ -805,18 +919,22 @@ async function create({ tapped, watch, params }) {
   setTime(true);
   sun.visible = sunUp;
   sun.castShadow = sunUp && LEVELS[level].shadows;
-  const first = looks.findIndex(([lit, shadows]) => lit === sun.visible && shadows === sun.castShadow);
+  const now1 = looks.findIndex(([lit, shadows]) => lit === sun.visible && shadows === sun.castShadow);
   const breathe = () => new Promise((done) => setTimeout(done)); // lets the page react between the larger jobs
   await breathe();
-  await prepare(...looks.splice(first, 1)[0]);
+  await prepare(...looks.splice(now1, 1)[0]);
   await breathe();
   const data = await getPlaces, asked = params.get('place');
-  if (data) ui = createPlaces({ data, camera, canvas, phone, onGo: go, onOverview: () => { chosen = null; history.pushState(null, '', urlFor(null)); nav.fly(VIEWS.all); } });
-  if (asked && asked !== 'hawa-mahal' && ui?.byId.has(asked)) { await worldLoad; go(ui.byId.get(asked), 'first'); } else nav.place(goTo[params.get('view')] ?? goTo.hawa);
+  if (data) ui = createPlaces({ data, hidden: HIDDEN, failed: (id) => failed.has(hostOf(id)), camera, canvas, onGo: go, onOverview: () => { chosen = null; history.pushState(null, '', urlFor(null)); nav.fly(VIEWS.all); } });
+  const first = ui?.byId.get(asked) ?? (HIDDEN.has('hawa-mahal') ? ui?.places.find((p) => isBuilt(p.id)) : null);
+  if (first && first.id !== 'hawa-mahal') { await worldLoad; go(first, 'first'); } else nav.place(goTo[params.get('view')] ?? goTo.hawa);
+  open();
+  if (real && !stretch) paint();
   setMonument();
   await breathe();
   (async () => {
-    while (!firstView) await new Promise((done) => setTimeout(done, 200));
+    while (!firstView && !dead) await new Promise((done) => setTimeout(done, 200));
+    if (dead) return;
     for (const look of looks) await prepare(...look);
     for (const m of warm.children) m.geometry.dispose();
   })();

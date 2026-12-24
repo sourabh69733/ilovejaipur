@@ -23,9 +23,9 @@ const OWN = [
 const TURN = [0.969, 0.246]; // the old city's street grid against north
 const ROADS = { wide: linear('#C7A090'), mid: linear('#D9B59A'), small: linear('#E2C5A3') };
 
-onmessage = async ({ data: { id, url, tx, ty, size, cell, real } }) => {
+onmessage = async ({ data: { id, url, cache, tx, ty, size, cell, real } }) => {
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { cache });
     if (!response.ok) throw new Error(`${response.status} for ${url}`);
     const blob = await response.blob();
     const buffer = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

@@ -1,11 +1,12 @@
 {
-  "about": "The ten places of the 3D map. Hours, prices and tips are copied from the guide pages named in source and tipSource (source when there is none), which stay the reference: tools/3d-tiles/check-places.py compares the two and must pass before a push. at: map metres east and north of 75.805 E, 26.905 N (UTM 43N). open: minutes after midnight, Jaipur time. model: 3d (built) or info (a pin and this card only).",
+  "about": "The ten places of the 3D map. Hours, prices and tips are copied from the pages of this site named in source, bestSource and tipSource (source when there is none), which stay the reference: tools/3d-tiles/check-places.py compares the two and must pass before a push. at: map metres east and north of 75.805 E, 26.905 N (UTM 43N). open: minutes after midnight, Jaipur time. model: 3d (built) or info (a pin and this card only). To hide a place, see the switches at the top of index.html.",
   "checked": "2026-12-16",
   "places": [
     {
       "id": "hawa-mahal", "name": "Hawa Mahal", "kind": "Monument", "model": "3d",
       "at": [2159, 2101], "lat": 26.92394, "lon": 75.82671,
       "hours": "9 am to 6:30 pm", "open": [[540, 1110]], "indian": "₹100", "international": "₹600",
+      "best": "Sunrise, from across the road", "bestSource": "/",
       "tip": "Take your photos from across the road at sunrise, while the street is quiet.", "tipSource": "/jaipur-itinerary-3-days/",
       "source": "/jaipur-monument-timings-tickets/"
     },
@@ -13,6 +14,7 @@
       "id": "city-palace", "name": "City Palace", "kind": "Palace and museum", "model": "info",
       "at": [1857, 2375], "lat": 26.92633, "lon": 75.82386,
       "hours": "9:30 am to 6:30 pm, last ticket 6 pm", "open": [[570, 1110]], "indian": "₹400", "international": "₹1,200",
+      "best": "At opening, 9:30 am", "bestSource": "/jaipur-itinerary-3-days/",
       "tip": "See it with Jantar Mantar. The entrances are a few minutes apart on foot.",
       "source": "/jaipur-monument-timings-tickets/"
     },
@@ -20,6 +22,7 @@
       "id": "jantar-mantar", "name": "Jantar Mantar", "kind": "Observatory", "model": "3d",
       "at": [1931, 2229], "lat": 26.92501, "lon": 75.82459,
       "hours": "9 am to 7 pm", "open": [[540, 1140]], "indian": "₹100", "international": "₹600",
+      "best": "Late morning, when the shadows are sharp", "bestSource": "/",
       "tip": "Hire a guide here, as the instruments make little sense without one.", "tipSource": "/jaipur-itinerary-3-days/",
       "source": "/jaipur-monument-timings-tickets/"
     },
@@ -27,6 +30,7 @@
       "id": "albert-hall", "name": "Albert Hall Museum", "kind": "Museum", "model": "3d",
       "at": [1432, 759], "lat": 26.91177, "lon": 75.81947,
       "hours": "9 am to 8 pm", "open": [[540, 1200]], "indian": "₹100", "international": "₹600",
+      "best": "Dusk, to see the building light up", "bestSource": "/",
       "tip": "See the galleries, then stay for the lights after dark.", "tipSource": "/jaipur-itinerary-3-days/",
       "source": "/jaipur-monument-timings-tickets/"
     },
@@ -34,6 +38,7 @@
       "id": "amer-fort", "name": "Amer Fort", "kind": "Fort and palace", "model": "info",
       "at": [4560, 9060], "lat": 26.98672, "lon": 75.85136,
       "hours": "7 am to 8 pm", "open": [[420, 1200]], "indian": "₹200", "international": "₹1,000",
+      "best": "8 to 10 am", "bestSource": "/",
       "tip": "Arrive when it opens. Tour buses build up from about 10 am.",
       "source": "/jaipur-monument-timings-tickets/"
     },
@@ -41,6 +46,7 @@
       "id": "nahargarh-fort", "name": "Nahargarh Fort", "kind": "Fort", "model": "info",
       "at": [1047, 3595], "lat": 26.9373, "lon": 75.8155,
       "hours": "10 am to 10 pm", "open": [[600, 1320]], "indian": "₹100", "international": "₹600",
+      "best": "An hour before sunset", "bestSource": "/jaipur-itinerary-3-days/",
       "tip": "The road up takes longer than it looks. Aim to be there an hour before sunset.", "tipSource": "/jaipur-itinerary-3-days/",
       "source": "/jaipur-monument-timings-tickets/"
     },
@@ -48,6 +54,7 @@
       "id": "jal-mahal", "name": "Jal Mahal", "kind": "Palace in a lake", "model": "3d",
       "at": [4049, 5393], "lat": 26.95354, "lon": 75.84620,
       "hours": "Any time, from the shore", "open": [[0, 1440]], "indian": "Free", "international": "Free",
+      "best": "Sunset", "bestSource": "/",
       "tip": "View the palace from the promenade. There is no public boat or entry.", "tipSource": "/jaipur-itinerary-3-days/",
       "source": "/jaipur-monument-timings-tickets/"
     },
@@ -56,6 +63,7 @@
       "note": "This is an illustration. Its blocks and tables stand where the map has them, but the stalls, signs, food and people are made up.",
       "at": [1544, 597], "lat": 26.9103, "lon": 75.82059,
       "hours": "9 am to 10:30 pm", "open": [[540, 1350]], "entry": "₹10",
+      "best": "Evening, for snacks", "bestSource": "/jaipur-food-guide/",
       "tip": "An open-air food court in Ram Niwas Garden, close to Albert Hall.",
       "source": "/jaipur-food-guide/"
     },
@@ -63,6 +71,7 @@
       "id": "lmb", "name": "LMB, Johari Bazaar", "kind": "Sweets and thali", "model": "info",
       "at": [2025, 1634], "lat": 26.91963, "lon": 75.8255,
       "hours": null, "open": null,
+      "best": "Lunch, for a thali", "bestSource": "/jaipur-food-guide/",
       "tip": "Ghewar, and a Rajasthani thali for lunch.",
       "source": "/jaipur-food-guide/"
     },
@@ -70,6 +79,7 @@
       "id": "lassiwala", "name": "Lassiwala, MI Road", "kind": "Lassi", "model": "info",
       "at": [608, 1277], "lat": 26.91649, "lon": 75.8112,
       "hours": null, "open": null,
+      "best": "Mid-morning", "bestSource": "/jaipur-food-guide/",
       "tip": "The original is shop 312. Go before mid-afternoon, as it often sells out. Several neighbours use a similar name.",
       "source": "/jaipur-food-guide/"
     }

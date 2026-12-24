@@ -1,30 +1,343 @@
 <!doctype html>
-<html lang="en">
+<!-- Switches, for when something has to go at once. Change them on the next line and deploy. No other file needs a change.
+     data-3d="off"                       turns 3D off for everybody and leaves this page
+     data-hide="jal-mahal albert-hall"   hides those places everywhere: here, on the drawn map, in the list and in 3D. Ids are in places.json
+     After any change run tools/3d-tiles/check-places.py -->
+<html lang="en" data-3d="on" data-hide="">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jaipur's old city in 3D (prototype)</title>
+  <title>Jaipur in 3D: Walk Around the Pink City | I Love Jaipur</title>
+  <meta name="description" content="A 3D map of Jaipur you can walk around in. Hawa Mahal, Jantar Mantar, Albert Hall, Masala Chowk and Jal Mahal, in the light of Jaipur right now.">
+  <meta name="theme-color" content="#FFF6E9">
   <meta name="robots" content="noindex">
-  <meta name="description" content="A 3D map of Jaipur's old city you can move around in, with real streets and building outlines in the light of Jaipur right now.">
+  <link rel="canonical" href="https://ilovejaipur.in/jaipur-3d-map/">
+  <meta property="og:title" content="Jaipur in 3D: walk around the Pink City">
+  <meta property="og:description" content="A 3D map of Jaipur you can walk around in. Hawa Mahal, Jantar Mantar, Albert Hall, Masala Chowk and Jal Mahal, in the light of Jaipur right now.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ilovejaipur.in/jaipur-3d-map/">
+  <meta property="og:site_name" content="I Love Jaipur">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:image" content="https://ilovejaipur.in/img/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="I Love Jaipur: a golden heart inside a Pink City ogee arch">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../img/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="../img/icon-180.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://ilovejaipur.in/jaipur-3d-map/#page",
+   "url": "https://ilovejaipur.in/jaipur-3d-map/",
+   "name": "Jaipur in 3D: walk around the Pink City",
+   "description": "A 3D map of Jaipur you can walk around in. Hawa Mahal, Jantar Mantar, Albert Hall, Masala Chowk and Jal Mahal, in the light of Jaipur right now.",
+   "inLanguage": "en-IN",
+   "isPartOf": {
+    "@id": "https://ilovejaipur.in/#website"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "@id": "https://ilovejaipur.in/#org",
+    "name": "I Love Jaipur",
+    "url": "https://ilovejaipur.in/"
+   },
+   "about": {
+    "@type": "TouristDestination",
+    "name": "Jaipur"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Jaipur guide",
+     "item": "https://ilovejaipur.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Jaipur in 3D",
+     "item": "https://ilovejaipur.in/jaipur-3d-map/"
+    }
+   ]
+  }
+ ]
+}
+  </script>
   <link rel="preload" href="../fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="map.css">
 </head>
 <body>
-  <main id="intro">
-    <p class="eyebrow">Prototype</p>
-    <h1>Jaipur's old city in 3D</h1>
-    <p>Real streets and more than 43,000 real building outlines, in the light of Jaipur right now. Building heights are estimates. Around Hawa Mahal the street is drawn in detail, with made-up shops, traffic and people. Jantar Mantar, with its giant sundials, and Jal Mahal, on its lake below the hills, are built in 3D too. Seven more places are on the map with their hours and prices.</p>
-    <p id="startline"><button id="start" type="button">Start exploring</button></p>
-    <p class="small" id="startnote">Downloads about 1 MB, up to 1.8 MB if you look at the whole old city.</p>
-    <p class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>. Outlines and heights: <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a>, Microsoft. Photos: Mustang Joe and Dudva, Wikimedia Commons. Shape of Hawa Mahal: MegaScenes. Jal Mahal photos: Noon Plastic and Utkarsh Goel, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed. Jantar Mantar photos: Mustang Joe, Ninara, Güldem Üstün, Srilakshmi1991 and Gerd Eichmann, <a href="places/LICENSE.txt">licences</a>, changed. Hills: Copernicus GLO-30, © DLR e.V. and © Airbus Defence and Space GmbH, provided under COPERNICUS by the European Union and ESA. Auto-rickshaw: <a href="https://sketchfab.com/3d-models/autorikshaw-indian-tuk-tuk-5775d012693741008acff9dad410e92d">bhagathartworks</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed. <a href="real/photos/LICENSE.txt">Photo credits</a>, <a href="real/models/LICENSE.txt">model credits</a>, <a href="places/LICENSE.txt">places and hills</a>.</p>
+  <div id="page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <a class="logo" href="../" aria-label="I Love Jaipur, home">I <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500 4.800 4.800 0 0 1 21 8.800C21 12 19 15.500 12 21Z"/></svg> Jaipur</a>
+    <nav aria-label="Guides"><a href="../jaipur-monument-timings-tickets/">Tickets</a><a href="../jaipur-itinerary-3-days/">3-day plan</a><a href="../jaipur-food-guide/">Food</a></nav>
+  </header>
+
+  <main id="main">
+    <section class="intro">
+      <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../">Jaipur guide</a></li><li aria-current="page">Jaipur in 3D</li></ol></nav>
+      <h1>Walk around Jaipur in 3D</h1>
+      <p class="lead">Five famous places you can fly over and walk through, in the light of Jaipur right now. Five more are on the map with their hours and prices.</p>
+      <p id="message" role="status" hidden></p>
+      <p><button id="start" class="go3d" type="button" hidden>Start exploring</button></p>
+      <p class="small" id="startnote" hidden>Downloads about half a megabyte to start, and up to 3 MB if you visit all five.</p>
+      <noscript><p id="noscript">The 3D view needs JavaScript. Everything else on this page works without it.</p></noscript>
+    </section>
+
+    <section class="where" aria-labelledby="where">
+      <h2 id="where">Where the ten places are</h2>
+      <div class="both">
+        <svg id="drawn" viewBox="0 0 360 470" role="img" aria-label="Drawn map of Jaipur, not to scale. Amer Fort is at the top, Jal Mahal and Nahargarh Fort below it, the walled old city in the middle, Ram Niwas Garden and MI Road at the bottom. North is up.">
+          <rect class="land" width="360" height="470" rx="18"/>
+          <path class="hill" d="M18 226C30 170 54 150 82 140 104 96 128 104 146 72 164 40 196 26 226 22 246 36 244 60 222 84 206 112 190 122 176 150 160 176 140 180 128 210 92 232 50 238 18 226Z"/>
+          <path class="hill" d="M290 30C322 22 342 40 340 70 336 116 344 150 330 182 312 176 306 150 308 118 306 86 286 66 290 30Z"/>
+          <path class="lake" d="M232 140C256 126 296 134 300 160 304 190 274 200 248 194 226 188 216 156 232 140Z"/>
+          <path class="road" d="M204 344V230C208 204 216 196 214 170 212 120 236 90 256 66"/>
+          <path class="road" d="M52 384C98 372 150 356 204 344V312M60 312H300"/>
+          <path class="wall" d="M64 236H296V340H64Z"/>
+          <path class="green" d="M130 386H222V456H130Z"/>
+          <text x="284" y="256" class="area left">Old city</text><text x="150" y="380" class="area">Ram Niwas Garden</text><text x="30" y="372" class="area">MI Road</text>
+          <path class="north" d="M30 52V24M24 32 30 22 36 32"/><text x="30" y="68" class="num dark">N</text>
+          <g data-place="hawa-mahal"><circle cx="204" cy="286" r="11" class="b"/><text x="204" y="290.5" class="num">1</text><text x="220" y="290.5">Hawa Mahal</text></g>
+          <g data-place="jantar-mantar"><circle cx="158" cy="290" r="11" class="b"/><text x="158" y="294.5" class="num">2</text><text x="142" y="294.5" class="left">Jantar Mantar</text></g>
+          <g data-place="albert-hall"><circle cx="164" cy="410" r="11" class="b"/><text x="164" y="414.5" class="num">3</text><text x="180" y="414.5">Albert Hall</text></g>
+          <g data-place="masala-chowk"><circle cx="186" cy="438" r="11" class="b"/><text x="186" y="442.5" class="num">4</text><text x="202" y="442.5">Masala Chowk</text></g>
+          <g data-place="jal-mahal"><circle cx="262" cy="168" r="11" class="b"/><text x="262" y="172.5" class="num">5</text><text x="278" y="172.5">Jal Mahal</text></g>
+          <g data-place="amer-fort"><circle cx="268" cy="52" r="11" class="n"/><text x="268" y="56.5" class="num dark">6</text><text x="284" y="56.5">Amer Fort</text></g>
+          <g data-place="city-palace"><circle cx="150" cy="262" r="11" class="n"/><text x="150" y="266.5" class="num dark">7</text><text x="134" y="266.5" class="left">City Palace</text></g>
+          <g data-place="nahargarh-fort"><circle cx="96" cy="196" r="11" class="n"/><text x="96" y="200.5" class="num dark">8</text><text x="112" y="200.5">Nahargarh Fort</text></g>
+          <g data-place="lmb"><circle cx="198" cy="326" r="11" class="n"/><text x="198" y="330.5" class="num dark">9</text><text x="214" y="330.5">LMB</text></g>
+          <g data-place="lassiwala"><circle cx="72" cy="392" r="11" class="n"/><text x="72" y="396.5" class="num dark">10</text><text x="88" y="396.5">Lassiwala</text></g>
+        </svg>
+        <ol class="ten">
+          <li data-place="hawa-mahal"><a href="#hawa-mahal"><span class="no">1</span><span><b>Hawa Mahal</b><small>Distances are from here</small></span></a></li>
+          <li data-place="jantar-mantar"><a href="#jantar-mantar"><span class="no">2</span><span><b>Jantar Mantar</b><small>0.2 km from Hawa Mahal</small></span></a></li>
+          <li data-place="albert-hall"><a href="#albert-hall"><span class="no">3</span><span><b>Albert Hall Museum</b><small>1.5 km from Hawa Mahal</small></span></a></li>
+          <li data-place="masala-chowk"><a href="#masala-chowk"><span class="no">4</span><span><b>Masala Chowk</b><small>1.6 km from Hawa Mahal</small></span></a></li>
+          <li data-place="jal-mahal"><a href="#jal-mahal"><span class="no">5</span><span><b>Jal Mahal</b><small>3.8 km from Hawa Mahal</small></span></a></li>
+          <li data-place="amer-fort"><a href="#amer-fort"><span class="no n">6</span><span><b>Amer Fort</b><small>7.3 km from Hawa Mahal. Not in 3D yet</small></span></a></li>
+          <li data-place="city-palace"><a href="#city-palace"><span class="no n">7</span><span><b>City Palace</b><small>0.4 km from Hawa Mahal. Not in 3D yet</small></span></a></li>
+          <li data-place="nahargarh-fort"><a href="#nahargarh-fort"><span class="no n">8</span><span><b>Nahargarh Fort</b><small>1.9 km from Hawa Mahal. Not in 3D yet</small></span></a></li>
+          <li data-place="lmb"><a href="#lmb"><span class="no n">9</span><span><b>LMB, Johari Bazaar</b><small>0.5 km from Hawa Mahal. Not in 3D yet</small></span></a></li>
+          <li data-place="lassiwala"><a href="#lassiwala"><span class="no n">10</span><span><b>Lassiwala, MI Road</b><small>1.7 km from Hawa Mahal. Not in 3D yet</small></span></a></li>
+        </ol>
+      </div>
+      <p class="small">Drawn, not to scale. Distances are in a straight line. Red places are built in 3D.</p>
+    </section>
+
+    <section aria-labelledby="built">
+      <h2 id="built">Places built in 3D</h2>
+      <article class="place" id="hawa-mahal" data-place="hawa-mahal">
+        <img src="pictures/hawa-mahal.e5d5066f.webp" width="640" height="480" alt="The front of Hawa Mahal in the 3D map, seen from the shops across the road" loading="lazy" decoding="async">
+        <div>
+          <p class="tag built">Built in 3D</p>
+          <h3><span class="no">1</span> Hawa Mahal</h3>
+          <p class="kind">Monument</p>
+          <p>Five storeys of small windows, each in a bay of its own, stand right at the edge of the main bazaar road. Most of it is a screen: behind the front are ramps and narrow galleries, not big rooms. It faces east, so the sun is on it from the morning and gone by the afternoon.</p>
+          <p>In 3D you can stand on the road below it, cross to the shops opposite and walk down to Badi Chaupar. The front comes from a photo. The shops, signs, traffic and people are made up.</p>
+          <dl>
+            <div><dt>Hours</dt><dd>9 am to 6:30 pm</dd></div>
+            <div><dt>Price</dt><dd>₹100 Indian adult, ₹600 international adult</dd></div>
+            <div><dt>Best time</dt><dd>Sunrise, from across the road</dd></div>
+          </dl>
+          <p class="links"><button type="button" class="go3d small3d" data-go="hawa-mahal" hidden>See Hawa Mahal in 3D</button>
+          <a href="../jaipur-monument-timings-tickets/">Timings and tickets guide</a>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=26.92394,75.82671" target="_blank" rel="noopener">Directions<span class="sr"> to Hawa Mahal, in Google Maps</span></a></p>
+        </div>
+      </article>
+      <article class="place" id="jantar-mantar" data-place="jantar-mantar">
+        <img src="pictures/jantar-mantar.f8b92ec1.webp" width="640" height="480" alt="The big sundial of Jantar Mantar in the 3D map" loading="lazy" decoding="async">
+        <div>
+          <p class="tag built">Built in 3D</p>
+          <h3><span class="no">2</span> Jantar Mantar</h3>
+          <p class="kind">Observatory</p>
+          <p>An open yard of stone instruments from the 1730s, made to read the time and the places of the sun and stars by eye. The biggest is a sundial as tall as an eight-storey building. Watch its shadow for a minute and you can see it move.</p>
+          <p>In 3D the shadows fall where the real sun puts them, good to about a minute. The bowls, the zodiac dials and the round Ram Yantra are there to walk between. The marks on the dials are simplified.</p>
+          <dl>
+            <div><dt>Hours</dt><dd>9 am to 7 pm</dd></div>
+            <div><dt>Price</dt><dd>₹100 Indian adult, ₹600 international adult</dd></div>
+            <div><dt>Best time</dt><dd>Late morning, when the shadows are sharp</dd></div>
+          </dl>
+          <p class="links"><button type="button" class="go3d small3d" data-go="jantar-mantar" hidden>See Jantar Mantar in 3D</button>
+          <a href="../jaipur-monument-timings-tickets/">Timings and tickets guide</a>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=26.92501,75.82459" target="_blank" rel="noopener">Directions<span class="sr"> to Jantar Mantar, in Google Maps</span></a></p>
+        </div>
+      </article>
+      <article class="place" id="albert-hall" data-place="albert-hall">
+        <img src="pictures/albert-hall.524de2c0.webp" width="640" height="480" alt="The front of Albert Hall in the 3D map" loading="lazy" decoding="async">
+        <div>
+          <p class="tag built">Built in 3D</p>
+          <h3><span class="no">3</span> Albert Hall Museum</h3>
+          <p class="kind">Museum</p>
+          <p>Domes, arcades and carved stone in the middle of Ram Niwas Garden, south of the old city walls. It opened as a museum in 1887. Inside are pottery, carpets, arms and an Egyptian mummy, so allow an hour or more.</p>
+          <p>In 3D you can go up on the terrace, along the verandah and into a side courtyard. The rooms are not built. Pick Night to see its floodlights.</p>
+          <dl>
+            <div><dt>Hours</dt><dd>9 am to 8 pm</dd></div>
+            <div><dt>Price</dt><dd>₹100 Indian adult, ₹600 international adult</dd></div>
+            <div><dt>Best time</dt><dd>Dusk, to see the building light up</dd></div>
+          </dl>
+          <p class="links"><button type="button" class="go3d small3d" data-go="albert-hall" hidden>See Albert Hall Museum in 3D</button>
+          <a href="../jaipur-monument-timings-tickets/">Timings and tickets guide</a>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=26.91177,75.81947" target="_blank" rel="noopener">Directions<span class="sr"> to Albert Hall Museum, in Google Maps</span></a></p>
+        </div>
+      </article>
+      <article class="place" id="masala-chowk" data-place="masala-chowk">
+        <img src="pictures/masala-chowk.bdd316cf.webp" width="640" height="480" alt="The tables and stalls of Masala Chowk in the 3D map" loading="lazy" decoding="async">
+        <div>
+          <p class="tag built">Built in 3D as an illustration</p>
+          <h3><span class="no">4</span> Masala Chowk</h3>
+          <p class="kind">Street food court</p>
+          <p>Small counters stand round one shared yard of tables, about 200 m from Albert Hall. Pay the entry, look at every board first, then order from two or three counters and share.</p>
+          <p>The 3D version is an illustration. Its blocks and tables stand where the map has them, but the stalls, signs, food and people are made up.</p>
+          <dl>
+            <div><dt>Hours</dt><dd>9 am to 10:30 pm</dd></div>
+            <div><dt>Price</dt><dd>₹10 entry, food extra</dd></div>
+            <div><dt>Best time</dt><dd>Evening, for snacks</dd></div>
+          </dl>
+          <p class="links"><button type="button" class="go3d small3d" data-go="masala-chowk" hidden>See Masala Chowk in 3D</button>
+          <a href="../jaipur-food-guide/">Food guide</a>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=26.9103,75.82059" target="_blank" rel="noopener">Directions<span class="sr"> to Masala Chowk, in Google Maps</span></a></p>
+        </div>
+      </article>
+      <article class="place" id="jal-mahal" data-place="jal-mahal">
+        <img src="pictures/jal-mahal.80230a69.webp" width="640" height="480" alt="Jal Mahal in its lake in the 3D map, with hills behind" loading="lazy" decoding="async">
+        <div>
+          <p class="tag built">Built in 3D</p>
+          <h3><span class="no">5</span> Jal Mahal</h3>
+          <p class="kind">Palace in a lake</p>
+          <p>A palace standing in Man Sagar lake, beside the road to Amer. When the lake is full its lower floors are under water. You look at it from the shore, so a quarter of an hour is enough unless you stay for the light.</p>
+          <p>In 3D you can walk the promenade, with the hills behind the lake. Three of the palace's four sides are made from the same photo.</p>
+          <dl>
+            <div><dt>Hours</dt><dd>Any time, from the shore</dd></div>
+            <div><dt>Price</dt><dd>Free</dd></div>
+            <div><dt>Best time</dt><dd>Sunset</dd></div>
+          </dl>
+          <p class="links"><button type="button" class="go3d small3d" data-go="jal-mahal" hidden>See Jal Mahal in 3D</button>
+          <a href="../jaipur-monument-timings-tickets/">Timings and tickets guide</a>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=26.95354,75.8462" target="_blank" rel="noopener">Directions<span class="sr"> to Jal Mahal, in Google Maps</span></a></p>
+        </div>
+      </article>
+    </section>
+
+    <section aria-labelledby="notyet">
+      <h2 id="notyet">Places not built in 3D yet</h2>
+      <p class="under">In the 3D map these have a pin, their hours and their prices, among plain buildings.</p>
+      <article class="place" id="amer-fort" data-place="amer-fort">
+        <img class="drawn" src="pictures/amer-fort.03e2e004.svg" width="640" height="480" alt="Drawing of Amer Fort on its hill" loading="lazy" decoding="async">
+        <div>
+          <p class="tag">Not built in 3D yet</p>
+          <h3><span class="no">6</span> Amer Fort</h3>
+          <p class="kind">Fort and palace</p>
+          <p>The hill fort and palace that ruled this area before Jaipur was founded in 1727. One court leads up to the next: the big parade court, the pillared audience hall, the mirrored rooms, and the oldest part at the very back. Expect slopes and uneven steps, and wear shoes that grip.</p>
+          <dl>
+            <div><dt>Hours</dt><dd>7 am to 8 pm</dd></div>
+            <div><dt>Price</dt><dd>₹200 Indian adult, ₹1,000 international adult</dd></div>
+            <div><dt>Best time</dt><dd>8 to 10 am</dd></div>
+          </dl>
+          <p class="links"><a href="../jaipur-monument-timings-tickets/">Timings and tickets guide</a>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=26.98672,75.85136" target="_blank" rel="noopener">Directions<span class="sr"> to Amer Fort, in Google Maps</span></a></p>
+        </div>
+      </article>
+      <article class="place" id="city-palace" data-place="city-palace">
+        <img class="drawn" src="pictures/city-palace.fb6fd3f2.svg" width="640" height="480" alt="Drawing of City Palace with its flag" loading="lazy" decoding="async">
+        <div>
+          <p class="tag">Not built in 3D yet</p>
+          <h3><span class="no">7</span> City Palace</h3>
+          <p class="kind">Palace and museum</p>
+          <p>A palace of courts and gates inside the old city, still partly lived in by the former royal family. Look for the four painted doorways of the inner court, one for each season, and for the two silver water jars, each about as tall as a person. The museum rooms hold robes, paintings and arms.</p>
+          <dl>
+            <div><dt>Hours</dt><dd>9:30 am to 6:30 pm, last ticket 6 pm</dd></div>
+            <div><dt>Price</dt><dd>₹400 Indian adult, ₹1,200 international adult</dd></div>
+            <div><dt>Best time</dt><dd>At opening, 9:30 am</dd></div>
+          </dl>
+          <p class="links"><a href="../jaipur-monument-timings-tickets/">Timings and tickets guide</a>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=26.92633,75.82386" target="_blank" rel="noopener">Directions<span class="sr"> to City Palace, in Google Maps</span></a></p>
+        </div>
+      </article>
+      <article class="place" id="nahargarh-fort" data-place="nahargarh-fort">
+        <img class="drawn" src="pictures/nahargarh-fort.7e819f2e.svg" width="640" height="480" alt="Drawing of Nahargarh Fort above the city lights" loading="lazy" decoding="async">
+        <div>
+          <p class="tag">Not built in 3D yet</p>
+          <h3><span class="no">8</span> Nahargarh Fort</h3>
+          <p class="kind">Fort</p>
+          <p>A fort along the edge of the ridge north-west of the old city. The view is the reason to come: the straight bazaar streets lie below you like a plan, and the lights come on one lane at a time. Inside is a palace of matching rooms joined by corridors. Go up by cab or auto and settle the ride down before you leave the road.</p>
+          <dl>
+            <div><dt>Hours</dt><dd>10 am to 10 pm</dd></div>
+            <div><dt>Price</dt><dd>₹100 Indian adult, ₹600 international adult</dd></div>
+            <div><dt>Best time</dt><dd>An hour before sunset</dd></div>
+          </dl>
+          <p class="links"><a href="../jaipur-monument-timings-tickets/">Timings and tickets guide</a>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=26.9373,75.8155" target="_blank" rel="noopener">Directions<span class="sr"> to Nahargarh Fort, in Google Maps</span></a></p>
+        </div>
+      </article>
+      <article class="place" id="lmb" data-place="lmb">
+        <img class="drawn" src="pictures/lmb.11d090ef.svg" width="640" height="480" alt="Drawing of a ghewar, a round sweet" loading="lazy" decoding="async">
+        <div>
+          <p class="tag">Not built in 3D yet</p>
+          <h3><span class="no">9</span> LMB, Johari Bazaar</h3>
+          <p class="kind">Sweets and thali</p>
+          <p>LMB is short for Laxmi Mishthan Bhandar. It is a sweet shop with a vegetarian restaurant, in the jewellers' street of the old city. Sweets are sold by weight at the counter, which makes it easy to try a small piece of something new before you buy a box.</p>
+          <dl>
+            <div><dt>Hours</dt><dd>Not confirmed. Check before you go.</dd></div>
+            <div><dt>Price</dt><dd>You pay for what you order</dd></div>
+            <div><dt>Best time</dt><dd>Lunch, for a thali</dd></div>
+          </dl>
+          <p class="links"><a href="../jaipur-food-guide/">Food guide</a>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=26.91963,75.8255" target="_blank" rel="noopener">Directions<span class="sr"> to LMB, Johari Bazaar, in Google Maps</span></a></p>
+        </div>
+      </article>
+      <article class="place" id="lassiwala" data-place="lassiwala">
+        <img class="drawn" src="pictures/lassiwala.5f460c30.svg" width="640" height="480" alt="Drawing of a clay cup of lassi" loading="lazy" decoding="async">
+        <div>
+          <p class="tag">Not built in 3D yet</p>
+          <h3><span class="no">10</span> Lassiwala, MI Road</h3>
+          <p class="kind">Lassi</p>
+          <p>A small shop front on MI Road, known for one thing: thick lassi in a clay cup with a spoon of cream on top. There is no table to wait for. You drink it standing on the pavement, then the cup goes in the bin.</p>
+          <dl>
+            <div><dt>Hours</dt><dd>Not confirmed. Check before you go.</dd></div>
+            <div><dt>Price</dt><dd>You pay for what you order</dd></div>
+            <div><dt>Best time</dt><dd>Mid-morning</dd></div>
+          </dl>
+          <p class="links"><a href="../jaipur-food-guide/">Food guide</a>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=26.91649,75.8112" target="_blank" rel="noopener">Directions<span class="sr"> to Lassiwala, MI Road, in Google Maps</span></a></p>
+        </div>
+      </article>
+    </section>
+
+    <section class="real" aria-labelledby="real">
+      <h2 id="real">What is real and what is drawn</h2>
+      <p>The streets, the hills and more than 43,000 building outlines come from open map data. Building heights are estimates. The sun, the shadows and the time of day are worked out for Jaipur as it is now.</p>
+      <p>The bazaar shops, the traffic, the people and the plants are made up, and so is all of Masala Chowk. None of the people or shops are real ones.</p>
+      <p>Hours and prices were checked on <time datetime="2026-12-16">16 December 2026</time>. They change, so confirm before you go. The 3D map keeps nothing about you and loads nothing from other sites.</p>
+      <p>Plan the rest: <a href="../jaipur-itinerary-3-days/">3-day itinerary</a>, <a href="../jaipur-monument-timings-tickets/">timings and ticket prices</a>, <a href="../best-time-to-visit-jaipur/">best time to visit</a> and <a href="../jaipur-food-guide/">food guide</a>.</p>
+    </section>
   </main>
+
+  <footer class="end">
+    <nav aria-label="More guides"><a href="../">Jaipur guide</a><a href="../jaipur-monument-timings-tickets/">Timings and ticket prices</a><a href="../jaipur-itinerary-3-days/">3-day itinerary</a><a href="../best-time-to-visit-jaipur/">Best time to visit</a><a href="../jaipur-food-guide/">Food guide</a><a href="credits/">Photo, model and map credits</a></nav>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>. © 2026 ilovejaipur.in</p>
+  </footer>
+  </div>
 
   <div id="map" hidden>
     <canvas id="view" tabindex="0" role="application" aria-label="3D map of Jaipur" aria-describedby="keys"></canvas>
     <p id="keys" class="sr">From above, arrow keys move, plus and minus zoom, Shift with arrow keys turns and tilts, and Enter goes down to the street. On foot, W and S or the up and down arrows walk, A and D step sideways, left and right arrows turn, Shift runs, V changes the point of view, and minus moves the camera back until you leave the ground. A mouse click on the view captures the mouse for looking around and Escape frees it. Otherwise Escape leaves the map view.</p>
     <button type="button" id="pin" hidden><b>Hawa Mahal</b> Walk here</button>
     <div id="pins" hidden></div>
+
+    <p id="said" class="sr" role="status"></p>
+    <p id="busy" role="status">Loading the 3D map…</p>
+    <div id="notice" role="alert" hidden><p></p><div></div><button type="button" class="shut" aria-label="Close this message">✕</button></div>
 
     <div class="panel top">
       <p id="when" aria-live="polite"></p>
@@ -56,24 +369,27 @@
     <nav id="list" class="sheet" aria-label="Places" hidden><header><h2>Places</h2><button type="button" class="shut" aria-label="Close the list">✕</button></header><ol></ol></nav>
     <section id="self" class="sheet" aria-label="My character" hidden></section>
     <div id="pad" aria-hidden="true"><i></i></div>
+    <div id="moves" role="group" aria-label="Move and look" hidden>
+      <button type="button" data-move="up">Look up</button><button type="button" data-move="ahead" aria-label="Move forward">↑</button><button type="button" data-move="down">Look down</button>
+      <button type="button" data-move="left" aria-label="Move left">←</button><button type="button" data-move="back" aria-label="Move back">↓</button><button type="button" data-move="right" aria-label="Move right">→</button>
+    </div>
     <section id="card" class="sheet" aria-label="About this place" hidden></section>
 
     <details id="stats">
       <summary>More</summary>
       <div>
         <p id="life" hidden><button type="button" id="traffic" aria-pressed="true">Moving traffic and people</button></p>
-        <p><button type="button" id="bench">Run test (1 min)</button> <button type="button" id="copy">Copy</button></p>
+        <p><button type="button" id="movers" aria-pressed="false">Buttons to move and look</button></p>
+        <div id="tests" hidden><p><button type="button" id="bench">Run test (1 min)</button> <button type="button" id="copy">Copy</button></p><pre id="readout"></pre></div>
         <dl>
-          <dt>From above</dt><dd>Drag to move. Scroll or pinch to zoom. Right-drag, or twist two fingers, to turn. Click a street near Hawa Mahal, the ground inside Jantar Mantar, or the promenade at Jal Mahal, to go down there. Places shows all ten.</dd>
+          <dt>From above</dt><dd>Drag to move. Scroll or pinch to zoom. Right-drag, or twist two fingers, to turn. Click a red street or path at a place built in 3D to go down there. Places lists them all.</dd>
           <dt>On foot</dt><dd>W A S D walk and Shift runs. Click the view to look around with the mouse, and press Esc to free it, or drag instead. On a touch screen push the round pad to walk, to its edge to run, and drag anywhere else to look. Scroll or pinch to move the camera: all the way in is your own eyes, all the way out goes back up. My character changes your clothes, point of view and field of view.</dd>
           <dt>Keys</dt><dd>From above: arrows or WASD move, + and − zoom, Shift and arrows turn, Enter goes down to the street. On foot: WASD walk, Shift runs, left and right arrows turn, Page Up and Page Down look up and down, V changes the point of view.</dd>
         </dl>
-        <pre id="readout"></pre>
       </div>
     </details>
-    <p class="credit">Shops, traffic and people are illustrated. Hills: Copernicus GLO-30. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a>. <a href="real/photos/LICENSE.txt">Photo</a>, <a href="real/models/LICENSE.txt">model</a> and <a href="places/LICENSE.txt">places credits</a></p>
+    <p class="credit">Shops, traffic and people are illustrated. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>. <a href="credits/">All credits</a></p>
     <section id="result" aria-label="Test result" aria-live="polite" hidden></section>
-    <div id="trouble" role="alert" hidden></div>
   </div>
   <script type="module" src="start.js"></script>
 </body>
