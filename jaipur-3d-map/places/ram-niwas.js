@@ -2,6 +2,7 @@
 // One area for two places on the list: `guest` is what Masala Chowk has of its own.
 import { Group, Mesh, Points, MeshLambertMaterial, BufferGeometry, BufferAttribute, DataTexture, Texture, Box3, Vector2, Vector3, DoubleSide, SRGBColorSpace, LinearMipmapLinearFilter } from '../vendor/three-0.187.0.min.js';
 import { createGround, measured } from '../walk.js';
+import { inPieces, coarsen, drawnBy, castBy } from './pieces.js';
 
 const MIDDLE = [1480, 690]; // map metres, as in the worker
 const RAD = Math.PI / 180;
@@ -121,7 +122,7 @@ export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
   blank.needsUpdate = true;
   const materials = { stone: stoneMaterial(look.shared, own, false), rails: stoneMaterial(look.shared, own, true), solid: look.stretchMaterial(), holes: look.stretchMaterial(true) };
   const meshes = [], memory = { bytes: 0, download: 0, gz: 0 };
-  let walk = null, people = null, guest = null, disposed = false, timing = 0, picture = null, built = false, birds = null, lamps = null, far = null;
+  let walk = null, people = null, guest = null, disposed = false, timing = 0, picture = null, built = false, birds = null, lamps = null, far = [];
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -135,10 +136,11 @@ export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
     return g;
   };
   const add = (part, material, shadow) => {
-    const m = new Mesh(shape(part), material);
-    m.castShadow = shadow; m.receiveShadow = true; m.userData.shadow = shadow;
-    group.add(m); meshes.push(m);
-    return m;
+    const whole = shape(part), list = part.pieces ? inPieces(part, whole, material, shadow) : [new Mesh(whole, material)];
+    if (!part.pieces) { list[0].receiveShadow = true; list[0].castShadow = list[0].userData.shadow = shadow; }
+    for (const m of list) { group.add(m); meshes.push(m); }
+    memory.bytes += part.castIndex?.byteLength ?? 0;
+    return list;
   };
   async function photo() {
     for (const name of [phone ? 'stone-1024.avif' : 'stone-2048.avif', 'stone-1024.webp']) { // the second for browsers that cannot read AVIF
@@ -175,7 +177,7 @@ export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
     far = add(parts.solid, materials.solid, true);
     add(parts.solid2, materials.solid, true);
     for (const p of [parts.holes, parts.holes2]) add(p, materials.holes, true);
-    if (parts.birds.index.length) birds = add(parts.birds, materials.solid, false);
+    if (parts.birds.index.length) [birds] = add(parts.birds, materials.solid, false);
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(new Float32Array(data.lamps.filter((_, k) => k % 4 < 3)), 3));
     data.posts.forEach((p, k) => own.uPosts.value[k].set(...p));
@@ -234,7 +236,6 @@ export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
   }
 
   const hall = new Vector3(1434, 0, -750), food = new Vector3(1544, 0, -598);
-  const sum = (list) => list.reduce((t, m) => t + m.geometry.index.count / 3, 0);
   return {
     id: 'albert-hall', group, mirror, ready, memory,
     get walk() { return walk; },
@@ -245,13 +246,14 @@ export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
     distanceTo: (p) => Math.min(hall.distanceTo(p), food.distanceTo(p)),
     detail(camera) { // on a phone, from among the stalls, the fences and trunks round the hall are left out: walls and roofs hide them
       const { x, y, z } = camera.position, u = (x - 1543.7) * 0.9826 + (z + 598) * 0.186, v = (x - 1543.7) * 0.186 - (z + 598) * 0.9826;
-      if (far) far.visible = !(phone && y < 6 && u > -13 && u < 22 && v > -13 && v < 21);
+      for (const m of far) m.visible = !(phone && y < 6 && u > -13 && u < 22 && v > -13 && v < 21);
+      coarsen(meshes, group, camera);
     },
     setLife({ hour }) { if (birds) birds.visible = hour > 6.5 && hour < 18; }, // pigeons sleep elsewhere
-    triangles: () => sum(meshes.filter((m) => m.visible)),
+    triangles: () => meshes.reduce((t, m) => t + (m.visible ? drawnBy(m) : 0), 0),
     casters(on) { // how many triangles now cast a shadow
-      for (const m of meshes) m.castShadow = on && m.userData.shadow;
-      return sum(meshes.filter((m) => m.castShadow));
+      for (const m of meshes) m.castShadow = on && !!m.userData.shadow;
+      return meshes.reduce((t, m) => t + (m.castShadow ? castBy(m) : 0), 0);
     },
     dispose() {
       disposed = true;

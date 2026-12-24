@@ -4,7 +4,7 @@
 // hanging discs are not mapped: their places are read from photos. Sizes are read from photos too, to about half a metre.
 // The angles are not: every sundial's edge points along the axis its instrument is made for, worked out from the latitude,
 // so the shadows fall where they should.
-/* global CELLS, seed, rnd, between, solid, linear, PALE, IRON, BLACK, GOLD, Kit, frame, PLAIN, box, post, lathe, person, tree */
+/* global CELLS, seed, rnd, between, solid, linear, PALE, IRON, BLACK, GOLD, Kit, frame, PLAIN, box, post, lathe, person, tree, cutUp */
 importScripts('../real/paint.js', '../real/kit.js', '../real/stone.js', '../real/walkmap.js');
 
 const MIDDLE = [1920, 2195], RAD = Math.PI / 180, LAT = 26.925 * RAD;
@@ -512,7 +512,7 @@ onmessage = ({ data } = {}) => {
       if (!open(x, n) || Object.values(stands).some((s) => Math.hypot(s.p[0] - x, s.p[1] - n) < 2.4) || people.some((p) => Math.hypot(p[1] - x, p[2] - n) < 0.7)) continue;
       people.push([rnd() * 0.95, x, n, Math.atan2(q[0] - x, n - q[1]) + between(-0.5, 0.5)]);
     }
-    const parts = { stone: lean(S.out()), solid: lean(T.out()), holes: H.out() };
+    const cut = (part) => (fine ? part : cutUp(part, 7300, 0.25)), parts = { stone: cut(lean(S.out())), solid: cut(lean(T.out())), holes: cut(H.out()) };
     const buffers = Object.values(parts).flatMap((p) => Object.values(p).filter(ArrayBuffer.isView).map((a) => a.buffer));
     postMessage({ parts, map, stands, site: SITE, pits: PITS, people, ms: performance.now() - t0 }, [...buffers, map.dist.buffer, map.floor.buffer, map.solid.buffer]);
   } catch (error) { postMessage({ error: String(error.stack ?? error) }); }

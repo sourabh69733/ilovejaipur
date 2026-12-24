@@ -2,7 +2,7 @@
 // Axes: metres, x east, y up, z south, from the map point MIDDLE on the ground. n is metres north of it, so z = -n.
 // Outlines, roads, paths and lawns are OpenStreetMap's. The hall's sizes are read from photos (ram-niwas/hall.js). Masala Chowk
 // is an illustration (ram-niwas/chowk.js). What stands in the garden, and its edges, are drawn to look typical.
-/* global seed:writable, rnd, between, solid, BLACK, IRON, Kit, frame, box, post, lathe, barricades, walkmap, S, T, H, J, blocks, face, area, footprint, towards, fence, fullTree, hedge, lean,
+/* global cutUp, seed:writable, rnd, between, solid, BLACK, IRON, Kit, frame, box, post, lathe, barricades, walkmap, S, T, H, J, blocks, face, area, footprint, towards, fence, fullTree, hedge, lean,
    FINE:writable, GREY, sub, plain, slab, fit, strip, screen, eave, rail, column, cheek, hall, chowk, lampPost, bulbs, lampAt, eaters, queue, BOTH, tone, fronts, steps, CARVED,
    BARRED, BLOCKS, BRICK, MARBLE, PLAZA, TERRACE, REDBASE, GRASS, PATH, COAT, CREAM, LAMP, TILES, EAVE, SOFFIT, SLATE, WHITEDOME, PLAIN, flood:writable */
 importScripts('../real/paint.js', '../real/kit.js', 'ram-niwas/shapes.js', '../real/stone.js', '../real/walkmap.js', 'ram-niwas/hall.js', 'ram-niwas/chowk.js');
@@ -240,6 +240,7 @@ onmessage = ({ data } = {}) => {
     const cut = (kit, v0, v1, i0, i1) => Object.assign(new Kit(), { p: kit.p.slice(v0 * 3, v1 * 3), n: kit.n.slice(v0 * 4, v1 * 4), t: kit.t.slice(v0 * 4, v1 * 4), c: kit.c.slice(v0 * 4, v1 * 4), i: kit.i.slice(i0, i1).map((v) => v - v0) }).out();
     const both = (kit, [v, i]) => [cut(kit, 0, v, 0, i), cut(kit, v, kit.p.length / 3, i, kit.i.length)], [stone, solidOnes, holes] = [S, T, H].map((k, q) => both(k, halves[q])); // the hall with its garden, and the food court, so what is out of view is not drawn
     const parts = { stone: lean(stone[0]), stone2: lean(stone[1]), rails: J.out(), solid: lean(solidOnes[0]), solid2: lean(solidOnes[1]), holes: holes[0], holes2: holes[1], birds: lean(B.out()) };
+    if (!FINE) for (const [name, part] of Object.entries(parts)) if (name !== 'birds' && name !== 'rails') parts[name] = cutUp(part);
     const buffers = Object.values(parts).flatMap((p) => Object.values(p).filter(ArrayBuffer.isView).map((v) => v.buffer)), lamps = new Float32Array(bulbs.flat());
     postMessage({ parts, map, stands, outline: OUTLINE, red: RED, people: visitors, guests: [...seated, ...guests], lamps, posts, gates: made, counts: { hall: a, garden: b, chowk: c }, ms: performance.now() - t0, split: [t1 - t0, t2 - t1] }, [...buffers, map.dist.buffer, map.floor.buffer, map.solid.buffer, lamps.buffer]);
   } catch (error) { postMessage({ error: String(error.stack ?? error) }); }

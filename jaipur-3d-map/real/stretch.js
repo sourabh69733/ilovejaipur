@@ -108,6 +108,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       const { name, layer } = part, holes = /oles/.test(layer), photo = /hoto/.test(layer), mesh = new Mesh(shape(part), photo ? materials[name === 'hawa' ? 'front' : 'photo'] : name === 'hawa' && !holes ? materials.hawa : holes ? materials.holes : layer === 'small' ? materials.small : materials.solid);
       mesh.receiveShadow = true;
       mesh.castShadow = !/^rough/.test(layer);
+      mesh.visible = !/ikes/.test(layer); // near and far ones both, until detail() chooses
       mesh.userData = { name, layer, triangles: part.index.length / 3, middle: null, steps: part.steps };
       if (part.steps) crowded(mesh);
       group.add(mesh);
@@ -254,14 +255,14 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     get timing() { return timing; },
     drive(seconds, at) { walker = at && local(at.x, at.z); if (ready) placeTraffic(seconds); },
     // On foot at another place the roofs between hide the traffic
-    near: (camera) => group.position.distanceTo(camera.position) < (camera.position.y < 12 ? 270 : phone ? 420 : 700),
+    near: (camera) => group.position.distanceTo(camera.position) < (camera.position.y < 12 ? 270 : phone ? 300 : 700),
     // Detail by distance. Returns the triangles in view, so the rest of the city can take less.
     detail(camera, frustum, trim) {
       if (!ready) return 0;
       let seen = 0;
       for (const m of meshes) {
         const { name, layer, middle, triangles } = m.userData, far = middle.distanceTo(camera.position), rough = far > (phone ? 420 : 700) * trim;
-        m.visible = /hoto/.test(layer) ? (name !== 'hawa' || front) && (layer === 'photo' ? !rough || name !== 'hawa' : rough) : layer === 'bikes' ? far < (phone ? 100 : 300) * trim : layer === 'farBikes' ? far >= (phone ? 100 : 300) * trim && far < (phone ? 230 : 380) * trim : layer === 'small' || layer === 'bars' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
+        m.visible = /hoto/.test(layer) ? (name !== 'hawa' || front) && (layer === 'photo' ? !rough || name !== 'hawa' : rough) : layer === 'bikes' ? far < (phone ? 75 : 300) * trim : layer === 'farBikes' ? far >= (phone ? 75 : 300) * trim && far < (phone ? 230 : 380) * trim : layer === 'small' || layer === 'bars' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
         if (m.visible) { ball.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); if (frustum.intersectsSphere(ball)) seen += triangles; }
       }
       const near = this.near(camera), close = waiting.filter((w) => w.at.distanceTo(camera.position) < (phone ? 130 : 400));

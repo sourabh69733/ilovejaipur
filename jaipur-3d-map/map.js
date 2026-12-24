@@ -357,7 +357,7 @@ async function create({ tapped, watch, params }) {
   /* ---------- tiles ---------- */
   const tiles = new Map(index.tiles.map(([x, y, , bytes]) => [`${x}_${y}`, {
     x, y, bytes, state: 'none', tries: 0,
-    middle: new Vector3((x + 0.5) * TILE, 5, -(y + 0.5) * TILE), ball: new Sphere(new Vector3((x + 0.5) * TILE, 5, -(y + 0.5) * TILE), ROUND),
+    middle: new Vector3((x + 0.5) * TILE, 5, -(y + 0.5) * TILE), ball: new Sphere(new Vector3((x + 0.5) * TILE, 5, -(y + 0.5) * TILE), ROUND + 20),
   }]));
   const worker = new Worker(new URL('./tile-worker.js', import.meta.url));
   const arrived = [], totals = { loaded: 0, count: tiles.size, bytes: 0, memory: 0, slowestTile: 0 };
@@ -478,7 +478,7 @@ async function create({ tapped, watch, params }) {
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     if (real) seeThrough();
-    stretchCost = stretch ? stretch.detail(camera, frustum, LEVELS[level].reach) : 0;
+    stretchCost = stretch ? stretch.detail(camera, frustum, LEVELS[level].reach * (phone && nav.flying ? 0.6 : 1)) : 0;
     let placeCost = crowd?.triangles ?? 0;
     for (const p of live.values()) p.made?.detail?.(camera);
     for (const p of live.values()) if (p.made?.built && p.made.group.visible && p.made.distanceTo(camera.position) < 900) placeCost += p.made.triangles();
@@ -501,9 +501,11 @@ async function create({ tapped, watch, params }) {
   }
   // Tiles nearest the middle of the view cast shadows, until the shadow budget is spent.
   function setCasters() {
+    const going = phone && nav.flying && chosen ? hostOf(chosen.id) : null; // in flight on a phone only the place you are going to has shadows
     let left = BUDGET.shadow;
-    if (stretch?.ready) left = Math.max(left * 0.25, left - stretch.casters(shadowMiddle, shadowHalf));
-    for (const p of live.values()) if (p.made) left = Math.max(BUDGET.shadow * 0.25, left - p.made.casters(p.made.distanceTo(shadowMiddle) < shadowHalf * 1.42 + 120));
+    if (stretch?.ready) left = Math.max(left * 0.25, left - stretch.casters(shadowMiddle, going && going !== 'hawa-mahal' ? -1e4 : phone && chosen && chosen.id !== 'hawa-mahal' ? shadowHalf * 0.5 : shadowHalf)); // from another place its street's shadows cannot be made out
+    for (const p of live.values()) if (p.made) left = Math.max(BUDGET.shadow * 0.25, left - p.made.casters((!going || going === p.id) && p.made.distanceTo(shadowMiddle) < shadowHalf * 1.42 + 120));
+    if (going) left = 0;
     const near = [...tiles.values()].filter((t) => t.mesh).sort((a, b) => a.middle.distanceTo(shadowMiddle) - b.middle.distanceTo(shadowMiddle));
     for (const t of near) {
       const inside = t.middle.distanceTo(shadowMiddle) < shadowHalf * 1.42 + ROUND, cost = t.mesh.visible ? t.ends[t.detail] / 3 : 0;
@@ -587,13 +589,15 @@ async function create({ tapped, watch, params }) {
     invalidate();
   }
 
-  let shadowStale = true, shadowHalf = 0, shadowAt = 0;
+  let shadowStale = true, shadowHalf = 0, shadowAt = 0, flew = false;
   const shadowMiddle = new Vector3();
   function setShadow(now) {
     const on = LEVELS[level].shadows && sunUp && nav.span < 2600;
     sun.visible = sunUp;
     if (sun.castShadow !== on) { sun.castShadow = on; shadowStale = true; }
     if (!on) return;
+    if (flew && !nav.flying) shadowStale = true;
+    flew = nav.flying;
     const half = clamp(nav.span * 1.15, 130, 1500);
     const moved = shadowMiddle.distanceTo(nav.target) > shadowHalf * 0.22 || half > shadowHalf * 1.15 || half < shadowHalf * 0.6;
     if (!moved && !shadowStale) return;
@@ -660,7 +664,7 @@ async function create({ tapped, watch, params }) {
     for (let k = 0; k < (moving || !firstView ? 1 : 3) && arrived.length; k++) { addTile(arrived.shift()); dirty = true; }
     if (now - lastStream > 120 || !moving) { lastStream = now; camera.updateMatrixWorld(); stream(); }
     if (now - lastManage > 400 || !moving) { lastManage = now; manage(); }
-    if (changing && !changing.ms && !nav.flying && (changing.id === 'hawa-mahal' ? stretch?.ready : !BUILDS[hostOf(changing.id)] || builtPlace(changing.id))) { changing.ms = performance.now() - changing.at; readout.place?.(changing); }
+    if (changing && !changing.ms && !nav.flying && (changing.id === 'hawa-mahal' ? stretch?.ready : !BUILDS[hostOf(changing.id)] || builtPlace(changing.id))) { changing.ms = performance.now() - changing.at; readout.place?.(changing); lastManage = now; manage(); }
 
     // Traffic and people move while the view does and for 8 s after, a minute if you are on foot among them. Then they slow to a
     // stop, and nothing is drawn again.

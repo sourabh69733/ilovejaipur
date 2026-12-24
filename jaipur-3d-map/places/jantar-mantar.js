@@ -1,6 +1,7 @@
 // Jantar Mantar on the main thread: its stone, the lawns and paths, and the walk through the whole site.
 import { Group, Mesh, MeshLambertMaterial, BufferGeometry, BufferAttribute, DataTexture, Texture, Box3, Vector3, DoubleSide, SRGBColorSpace, LinearMipmapLinearFilter } from '../vendor/three-0.187.0.min.js';
 import { createGround, measured } from '../walk.js';
+import { inPieces, coarsen, drawnBy, castBy } from './pieces.js';
 
 const MIDDLE = [1920, 2195]; // map metres, as in the worker
 const RAD = Math.PI / 180, OPEN = [9, 19]; // visitors are there only between these hours
@@ -119,10 +120,11 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
     return g;
   };
   const add = (part, material, shadow) => {
-    const m = new Mesh(shape(part), material);
-    m.castShadow = shadow; m.receiveShadow = true; m.userData.shadow = shadow;
-    group.add(m); meshes.push(m);
-    return m;
+    const whole = shape(part), list = part.pieces ? inPieces(part, whole, material, shadow) : [new Mesh(whole, material)];
+    if (!part.pieces) { list[0].receiveShadow = true; list[0].castShadow = list[0].userData.shadow = shadow; }
+    for (const m of list) { group.add(m); meshes.push(m); }
+    memory.bytes += part.castIndex?.byteLength ?? 0;
+    return list;
   };
   async function photo() {
     for (const name of [phone ? 'stone-1024.avif' : 'stone-2048.avif', 'stone-1024.webp']) { // the second for browsers that cannot read AVIF
@@ -203,14 +205,15 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
     get timing() { return timing; },
     get built() { return built; },
     distanceTo: (p) => spot.distanceTo(p),
+    detail(camera) { coarsen(meshes, group, camera); },
     triangles() {
       let t = 0;
-      for (const m of meshes) if (m.visible) t += Math.min(m.geometry.index.count, m.geometry.drawRange.count) / 3;
+      for (const m of meshes) if (m.visible) t += drawnBy(m);
       return t;
     },
     casters(on) { // how many triangles now cast a shadow
       let t = 0;
-      for (const m of meshes) if ((m.castShadow = on && m.userData.shadow)) t += Math.min(m.geometry.index.count, m.geometry.drawRange.count) / 3;
+      for (const m of meshes) if ((m.castShadow = on && !!m.userData.shadow)) t += castBy(m);
       return t;
     },
     dispose() {

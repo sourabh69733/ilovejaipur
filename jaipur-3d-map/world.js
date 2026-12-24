@@ -1,6 +1,6 @@
 // The land between the ten places: hills and lakes from Copernicus GLO-30 (places/LICENSE.txt). One coarse ground for all of
 // Jaipur, and a finer one around a place that has its own. Units as in map.js: metres, x east, y up, z south.
-import { Mesh, BufferGeometry, BufferAttribute, MeshLambertMaterial, ShaderMaterial, Color } from './vendor/three-0.187.0.min.js';
+import { Group, Mesh, BufferGeometry, BufferAttribute, MeshLambertMaterial, ShaderMaterial, Color, Box3, Sphere, Vector3 } from './vendor/three-0.187.0.min.js';
 
 const APRON = 25000; // the coarse ground's edge runs on flat to the horizon
 
@@ -22,7 +22,7 @@ const heightIn = (g, x, z) => { // bilinear, or null outside
 };
 
 // A mesh for a ground. edge: 'apron' runs on to the horizon, 'skirt' hangs down so no gap shows where it meets the coarse one.
-function groundMesh(g, material, edge) {
+function groundMesh(g, material, edge, blocks) {
   const W = g.nx + 2, H = g.ny + 2, position = new Float32Array(W * H * 3), normal = new Int8Array(W * H * 4), kind = new Uint8Array(W * H * 2);
   const h = (i, j) => g.heights[Math.min(g.ny - 1, Math.max(0, j)) * g.nx + Math.min(g.nx - 1, Math.max(0, i))] / 10;
   // Height over the lake a point belongs to, for the shore. Far from water it reads as high and dry.
@@ -47,20 +47,25 @@ function groundMesh(g, material, edge) {
     normal.set([-dx / l * 127, 1 / l * 127, dy / l * 127, 0], k * 4);
     kind.set([g.kinds[cj * g.nx + ci] === 2 ? 1 : 0, Math.min(255, Math.max(0, (over(x, y, up) + 3) * 20))], k * 2); // town, and height over the water in twentieths from 3 m below
   }
-  const index = new (W * H > 65535 ? Uint32Array : Uint16Array)((W - 1) * (H - 1) * 6);
-  let n = 0;
-  for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; index.set([a, b, c, b, d, c], n); n += 6; }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(position, 3));
-  geometry.setAttribute('normal', new BufferAttribute(normal, 4, true));
-  geometry.setAttribute('kind', new BufferAttribute(kind, 2));
-  geometry.setIndex(new BufferAttribute(index, 1));
-  geometry.computeBoundingSphere();
-  const mesh = new Mesh(geometry, material);
-  mesh.receiveShadow = true;
-  mesh.renderOrder = -4;
-  mesh.userData.bytes = position.byteLength + normal.byteLength + kind.byteLength + index.byteLength;
-  return mesh;
+  // In blocks, so the ground behind you is not drawn
+  const group = new Group(), corners = { position: new BufferAttribute(position, 3), normal: new BufferAttribute(normal, 4, true), kind: new BufferAttribute(kind, 2) }, cut = (k, n) => Math.round((n - 1) * k / blocks);
+  group.userData = { bytes: position.byteLength + normal.byteLength + kind.byteLength, triangles: (W - 1) * (H - 1) * 2 };
+  for (let v = 0; v < blocks; v++) for (let u = 0; u < blocks; u++) {
+    const [i0, i1, j0, j1] = [cut(u, W), cut(u + 1, W), cut(v, H), cut(v + 1, H)], index = new (W * H > 65535 ? Uint32Array : Uint16Array)((i1 - i0) * (j1 - j0) * 6), box = new Box3(), at = new Vector3();
+    let n = 0;
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; index.set([a, b, c, b, d, c], n); n += 6; }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) box.expandByPoint(at.fromArray(position, (j * W + i) * 3));
+    const geometry = new BufferGeometry();
+    for (const [name, a] of Object.entries(corners)) geometry.setAttribute(name, a);
+    geometry.setIndex(new BufferAttribute(index, 1));
+    geometry.boundingSphere = box.getBoundingSphere(new Sphere());
+    const mesh = new Mesh(geometry, material);
+    mesh.receiveShadow = true;
+    mesh.renderOrder = -4;
+    group.userData.bytes += index.byteLength;
+    group.add(mesh);
+  }
+  return group;
 }
 
 // Where a place digs into the ground: up to six boxes [west, north, east, south] in x and z
@@ -155,7 +160,7 @@ export function createWorld({ scene, shared, sky }) {
     memory, materials: [dry, wet, finer],
     async load(url) {
       coarse = await readGround(url);
-      coarseMesh = groundMesh(coarse, dry, 'apron');
+      coarseMesh = groundMesh(coarse, dry, 'apron', 4);
       memory.bytes += coarseMesh.userData.bytes;
       scene.add(coarseMesh);
       for (const l of coarse.lakes) { const m = lake(l); waters.push(m); scene.add(m); }
@@ -164,11 +169,11 @@ export function createWorld({ scene, shared, sky }) {
     // A finer ground for one place. The coarse one is cut away under it.
     // Returns the bytes it holds.
     setFine(g) {
-      if (fineMesh) { scene.remove(fineMesh); fineMesh.geometry.dispose(); fineMesh = null; }
+      if (fineMesh) { scene.remove(fineMesh); for (const m of fineMesh.children) m.geometry.dispose(); fineMesh = null; }
       fine = g;
       hole.value = [1e9, 1e9, 1e9, 1e9];
       if (!g) return 0;
-      fineMesh = groundMesh(g, finer, 'skirt'); // its own material: the hole in the coarse ground is where this one is
+      fineMesh = groundMesh(g, finer, 'skirt', 1); // its own material: the hole in the coarse ground is where this one is
       scene.add(fineMesh);
       const e = g.step * 0.5; // the coarse ground stops just inside the fine one's edge
       hole.value = [g.x0 + e, -(g.y0 + (g.ny - 1) * g.step) + e, g.x0 + (g.nx - 1) * g.step - e, -g.y0 - e];
@@ -184,7 +189,7 @@ export function createWorld({ scene, shared, sky }) {
     },
     lakeAt(x, z) { return waters.find((m) => { const [x0, y0, x1, y1] = m.userData.box; return x > x0 && x < x1 && -z > y0 && -z < y1; })?.userData.level ?? null; },
     tick(now, day) { wet.uniforms.uTime.value = now / 1000; wet.uniforms.uDay.value = day; },
-    get triangles() { return (coarseMesh ? coarseMesh.geometry.index.count / 3 : 0) + (fineMesh ? fineMesh.geometry.index.count / 3 : 0) + waters.length * 2; },
+    get triangles() { return (coarseMesh?.userData.triangles ?? 0) + (fineMesh?.userData.triangles ?? 0) + waters.length * 2; },
     show(on) { for (const m of [coarseMesh, fineMesh, ...waters]) if (m) m.visible = on; },
   };
 }

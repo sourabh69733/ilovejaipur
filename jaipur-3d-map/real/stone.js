@@ -165,3 +165,35 @@ function lean(part) {
   for (let k = 0; k < index.length; k += 3) { const [a, b, c] = [index[k], index[k + 1], index[k + 2]]; if (same(a, b) || same(b, c) || same(a, c)) continue; index[n++] = a; index[n++] = b; index[n++] = c; }
   return { ...part, index: index.slice(0, n) };
 }
+// For a phone: puts the triangles in order so that neighbours can be drawn together, in lists of at most `most`, and what is behind
+// you can be left out. pieces: [first index, how many, x, y, z, radius, how many from afar] each, largest triangles first. The same for the shadows, without triangles under
+// `least` square metres, which are smaller than a dot of the phone's shadow picture.
+function cutUp(part, most = 7300, least = 0.1) {
+  const { position: p, index } = part, n = index.length / 3, middles = new Float32Array(n * 3), areas = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    const [a, b, c] = [index[k * 3] * 3, index[k * 3 + 1] * 3, index[k * 3 + 2] * 3], u = [0, 1, 2].map((e) => p[b + e] - p[a + e]), v = [0, 1, 2].map((e) => p[c + e] - p[a + e]);
+    for (let e = 0; e < 3; e++) middles[k * 3 + e] = (p[a + e] + p[b + e] + p[c + e]) / 3;
+    areas[k] = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+  }
+  const order = (list) => {
+    const out = new index.constructor(list.length * 3), pieces = [];
+    let at = 0;
+    const split = (some) => {
+      const low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9];
+      for (const k of some) for (let q = 0; q < 3; q++) for (let e = 0; e < 3; e++) { const v = p[index[k * 3 + q] * 3 + e]; low[e] = Math.min(low[e], v); high[e] = Math.max(high[e], v); }
+      if (some.length > most) {
+        const e = high[0] - low[0] > high[2] - low[2] ? 0 : 2, half = some.length >> 1;
+        some.sort((a, b) => middles[a * 3 + e] - middles[b * 3 + e]);
+        split(some.slice(0, half)); split(some.slice(half));
+        return;
+      }
+      some.sort((a, b) => areas[b] - areas[a]);
+      pieces.push([at, some.length * 3, ...low.map((v, e) => (v + high[e]) / 2), Math.hypot(...low.map((v, e) => high[e] - v)) / 2, some.filter((k) => areas[k] >= 0.03).length * 3]);
+      for (const k of some) for (let q = 0; q < 3; q++) out[at++] = index[k * 3 + q];
+    };
+    if (list.length) split(list);
+    return [out, pieces];
+  };
+  const all = Uint32Array.from({ length: n }, (_, k) => k), [first, pieces] = order(all), [castIndex, castPieces] = order(all.filter((k) => areas[k] >= least));
+  return { ...part, index: first, pieces, castIndex, castPieces };
+}
