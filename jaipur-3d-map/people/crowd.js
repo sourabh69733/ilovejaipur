@@ -156,7 +156,8 @@ export function createCrowd({ shared, phone, outfit }) {
     },
     near: (camera) => [...places.values()].some((p) => p.list.length && Math.hypot(p.list[0].x - camera.position.x, p.list[0].z - camera.position.z) < 420),
     // One step in time, then a new picture of everybody. seconds 0: only draw.
-    move(seconds, { camera, sun, y }) {
+    // alone: nobody between you and the camera is drawn, for a picture of you
+    move(seconds, { camera, sun, y, alone = false }) {
       const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, dt = Math.min(0.06, seconds), all = [];
       lastPaths = 0;
       near = [];
@@ -197,6 +198,7 @@ export function createCrowd({ shared, phone, outfit }) {
         if (row >= most) break;
         const dx = p.x - cx, dy = p.y + 0.9 - cy, dz = p.z - cz;
         if (behind && Math.hypot(dx, dz) < 0.5) continue; // right at the lens
+        if (alone) { const ax = me.x - cx, az = me.z - cz, t = clamp((dx * ax + dz * az) / (ax * ax + az * az || 1), 0, 1.1); if (Math.hypot(dx - ax * t, dz - az * t) < 0.75) continue; }
         if (p.far > 5 && (dx * fx + dy * fy + dz * fz) / p.far < edge - 2.2 / p.far) continue;
         const fine = p.far < REACH[0] && left[2] > 0 ? 2 : p.far < REACH[1] && left[1] > 0 ? 1 : 0;
         left[fine]--;

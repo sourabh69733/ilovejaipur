@@ -5,6 +5,7 @@
 Run from the repository root, before every push. Every file in jaipur-3d-map/ that is not our own page or code counts, and every font
 its style uses. An entry is an <article data-files="..."> in jaipur-3d-map/credits/index.html: names from that folder, * for
 anything, without fingerprints. Each entry must cover at least one file and say something: a licence link, or that it is our own.
+It also checks that the postcard names everybody whose work is CC BY.
 """
 import fnmatch, glob, html, os, re, sys
 
@@ -36,6 +37,13 @@ for title, globs, body in entries:
             wrong.append(f'"{title}": no file is called {g}')
     if not re.search(r'[Ll]icen[cs]e|CC0|CC BY|Copernicus', body) and not re.search(r'\b[Oo]ur own\b|Drawn for ilovejaipur', body):
         wrong.append(f'"{title}": neither a licence nor a word that it is our own')
+
+# Whoever is named for a CC BY work must also be named on the postcards made on the map
+card = open(f'{ROOT}postcard/card.js', encoding='utf-8').read()
+plainer = html.unescape(re.sub(r'<[^>]+>', '', page))
+for author in sorted(set(re.findall(r'\bby ([^,.()\n]+), CC BY \d', plainer)) | {'Tung et al.'}):
+    if author not in card:
+        wrong.append(f'postcard/card.js: does not name {author}, who the credits page names for a CC BY work')
 
 for w in wrong:
     print(w)

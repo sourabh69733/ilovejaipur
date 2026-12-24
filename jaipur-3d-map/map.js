@@ -252,6 +252,7 @@ async function create({ tapped, watch, params, onFail }) {
         $('#me').hidden = !on || !self;
         $('#walk').textContent = on ? 'See from above' : current?.button ?? 'Walk the street';
         $('#eyes').hidden = $('#me').hidden;
+        $('#card3d').hidden = $('#me').hidden;
         $('#fly').hidden = !on || !KITES || current?.id !== 'jal-mahal';
         $('.bottom').scrollLeft = 0;
         for (const [way, walk, zoom, arrow, sign] of [['in', 'Walk forward', 'Zoom in', '↑', '+'], ['out', 'Walk back', 'Zoom out', '↓', '−']]) { const b = `[data-do=${way}]`; name(b, on ? walk : zoom); $(b).textContent = on ? arrow : sign; }
@@ -433,6 +434,7 @@ async function create({ tapped, watch, params, onFail }) {
   const urlFor = (id) => { const u = new URL(location.href); if (id) u.searchParams.set('place', id); else u.searchParams.delete('place'); return u.href; };
   // how: 'list', 'pin', 'step', 'url' (back or forward) or 'first'
   function go(p, how) {
+    carding?.close?.();
     if (game) { leaving = true; game.leave(); leaving = false; }
     if (how === 'first') history.replaceState(null, '', urlFor(p.id));
     else if (how !== 'url') history.pushState(null, '', urlFor(p.id));
@@ -469,6 +471,7 @@ async function create({ tapped, watch, params, onFail }) {
       await until(() => nav.foot && !nav.flying && nav.me.speed === 0);
       game = await createGame({
         box: $('#kite'), scene, camera, canvas, nav, me: crowd.me, reduced, announce, night: () => night, turn: spot.turn,
+        onCard: postcard,
         onLeave() {
           game = null;
           nav.lock(false);
@@ -489,6 +492,70 @@ async function create({ tapped, watch, params, onFail }) {
   }
   let leaving = false;
   $('#fly').addEventListener('click', fly);
+  /* ---------- the postcard ---------- */
+  let carding = null; // while it is open the map itself rests
+  // The map from in front of you or behind you, w by h pixels. Whoever calls copies it at once: the next frame draws over it.
+  function take(w, h, { turn, tilt, face }) {
+    const { me } = nav, you = crowd.me, rad = Math.PI / 180, a = turn * rad, d = [-Math.sin(tilt * rad) * Math.sin(a), -Math.cos(tilt * rad), -Math.sin(tilt * rad) * Math.cos(a)];
+    const long = game ? 3.9 : 3.3, side = (w > h * 1.1 ? -0.34 : game ? -0.25 : -0.17) * long, up = game ? 0.75 : 0.1, // with the kite a little from above, so that the palace shows over the railing
+      eye = [me.x, me.y + 1.6, me.z], to = [Math.cos(a) * side - d[0] * long, up - d[1] * long, -Math.sin(a) * side - d[2] * long];
+    let k = 1;
+    if (eye[1] + to[1] < me.y + 0.35) k = (0.35 - 1.6) / to[1];
+    for (let s = 0.15; s < k; s += 0.05) if (nav.street?.wall?.(eye[0] + to[0] * s, eye[1] + to[1] * s, eye[2] + to[2] * s)) { k = Math.max(0.3, s - 0.1); break; }
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false);
+    shared.uPixel.value = h;
+    Object.assign(camera, { aspect: w / h, fov: game ? 60 : 52, near: 0.16 });
+    camera.position.set(eye[0] + to[0] * k, eye[1] + to[1] * k, eye[2] + to[2] * k);
+    camera.lookAt(camera.position.x + d[0], camera.position.y + d[1], camera.position.z + d[2]);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    Object.assign(you, { x: me.x, z: me.z, vx: 0, vz: 0, on: true, body: true, lookTo: 0, turn: (game ? game.turn + 180 : face ? turn : turn + 180) * rad, pose: game ? 'haul' : 'easy' });
+    for (let n = 0; n < 20; n++) you.animate(0.1, 0);
+    if (stretch?.ready && stretch.near(camera)) stretch.drive(0, me, camera.position);
+    crowd.move(0, { camera, y: me.y, sun: sunUp && sunDir.y > 0.05 ? sunDir.toArray() : null, alone: true });
+    game?.paint(h);
+    sky.position.copy(camera.position);
+    ground.position.set(camera.position.x, 0, camera.position.z);
+    setDetail();
+    renderer.info.reset();
+    renderer.render(scene, camera);
+    return canvas;
+  }
+  async function postcard(kite = null) {
+    if (carding || calling || !nav.foot || !current) return;
+    calling = true;
+    const button = document.activeElement, map = $('#map');
+    try {
+      busy('Getting the postcard ready…');
+      const { createCard } = await code('./postcard/card.js');
+      if (!nav.foot || !visible || dead) return;
+      self?.hide(); ui.hide(); unfold(false); $('#stats').open = false;
+      if (!game) nav.lock(true);
+      map.classList.add('playing', 'carding');
+      carding = {};
+      const near = [...live.values()].filter((p) => p === current || Math.hypot(p.at.x - nav.me.x, p.at.z - nav.me.z) < 600).map((p) => p.id);
+      carding = await createCard({
+        box: $('#postcard'), place: { id: current.id, name: current.name }, near, ms: shownAt, live: mode === 'now', look: game ? { turn: game.turn, tilt: 101 } : nav.look(), kite, narrow: camera.aspect < 1, take, announce,
+        onClose() {
+          carding = null;
+          map.classList.remove('carding');
+          crowd.me.pose = 'easy';
+          res = 0; resize();
+          if (game) game.focus();
+          else { map.classList.remove('playing'); nav.lock(false); (button?.isConnected && button.offsetParent ? button : canvas).focus({ preventScroll: true }); }
+          lastMove = performance.now(); invalidate();
+        },
+      });
+    } catch (error) {
+      console.error(error);
+      carding = null; map.classList.remove('carding'); $('#postcard').hidden = true;
+      if (!game) { map.classList.remove('playing'); nav.lock(false); }
+      res = 0; resize();
+      notice('The postcard did not load. Please try again.');
+    } finally { calling = false; busy(''); }
+  }
+  $('#card3d').addEventListener('click', () => postcard());
   let changing = null; // how long the last change of place took, until its detail was in and the flight over
   addEventListener('popstate', () => {
     if (!visible || !ui) return;
@@ -733,13 +800,14 @@ async function create({ tapped, watch, params, onFail }) {
   });
 
   /* ---------- time and light ---------- */
-  let mode = params.get('time') ?? 'now', night = 0, sunUp = false, drawnSun = null;
+  let mode = params.get('time') ?? 'now', night = 0, sunUp = false, drawnSun = null, shownAt = 0; // shownAt: the time whose light is shown
   const times = { sunrise: (t) => t.rise + 30 * 6e4, midday: (t) => t.noon, sunset: (t) => t.set - 25 * 6e4, night: (t) => t.midnight + 21 * 36e5 };
   const atHour = /^(\d\d?):(\d\d)$/.exec(mode); // ?time=01:42 shows that time today, for checking the night street
   if (atHour) times[mode] = (t) => t.midnight + (atHour[1] * 60 + +atHour[2]) * 6e4;
   if (!(mode in times)) mode = 'now';
   function setTime(force) {
     const now = Date.now(), today = sunTimes(now), ms = mode === 'now' ? now : times[mode](today), s = sunAt(ms);
+    shownAt = ms;
     $('#when').textContent = mode !== 'now' ? `Preview: ${mode}, ${clock(ms)} today`
       : `Jaipur now: ${clock(now)}. ${now < today.rise ? `Sunrise at ${clock(today.rise)}.` : now < today.set ? `Sunset at ${clock(today.set)}.` : 'The sun has set.'}`;
     $('#clock').lastElementChild.textContent = atHour && mode === params.get('time') ? clock(ms) : `${mode[0].toUpperCase()}${mode.slice(1)}, ${clock(ms)}`;
@@ -833,7 +901,7 @@ async function create({ tapped, watch, params, onFail }) {
   };
   function tick(now) {
     raf = 0;
-    if (lost || dead) return;
+    if (lost || dead || carding) return;
     const gap = now - lastTick, wasMoving = moving;
     lastTick = now;
     const dt = Math.min(gap, 50) / 1000;
@@ -956,7 +1024,7 @@ async function create({ tapped, watch, params, onFail }) {
     places: {
       go: (id) => go(ui.byId.get(id), 'list'), overview: () => $('#places').click(), current: () => current?.id ?? null, live: () => [...live.keys()],
       built: (id) => (id === 'hawa-mahal' ? !!stretch?.ready : builtPlace(id)), changing: () => changing, world: () => world,
-      fly, kite: () => game, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
+      fly, kite: () => game, postcard: () => carding, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
     },
   };
   let onClose = () => {}, timer = 0;

@@ -95,7 +95,7 @@ export function createSky({ camera, canvas, still }) {
       hang(mine, kite, hand, far * (0.062 - Math.min(0.014, far * 0.00009)) * (still ? 1 : 1 + shine * 0.16), roll, time, still ? 0 : 0.35 + wind);
       const white = night > 0.4 ? [1, 0.95, 0.84] : [1, 1, 1], sag = far * (0.02 + loose * 0.13 * (1.15 - wind)) * (1 - shine * 0.8), lit = (t) => (still ? shine : shine * Math.max(0, 1 - Math.abs(t - (1 - shine) * 1.7) * 3.2));
       mine.material.uniforms.uShine.value = Math.min(1, shine * 1.3);
-      band(STRING, (t, out) => { out.copy(hand).lerp(kite, t); out.y -= Math.sin(Math.PI * t) * sag; }, (t) => 1.6 + pull * 0.6 + lit(t) * 3.4, (t) => { const k = lit(t); return white.map((v, i) => v + (GOLD[i] - v) * k); }, () => 0.95);
+      band(STRING, (t, out) => { out.copy(hand).lerp(kite, t); out.y = Math.max(out.y - Math.sin(Math.PI * t) * sag, base + 1.5 + t * 8); }, (t) => 1.6 + pull * 0.6 + lit(t) * 3.4, (t) => { const k = lit(t); return white.map((v, i) => v + (GOLD[i] - v) * k); }, () => 0.95);
       if (time !== last) { last = time; trail.unshift(kite.clone()); if (trail.length > 26) trail.pop(); }
       const wing = far * 0.034;
       for (const s of [-1, 1]) band(STRING, (t, out) => { out.copy(trail[Math.min(trail.length - 1, Math.round(t * 25))]); out.x += Math.cos(turn * RAD) * wing * s; out.z -= Math.sin(turn * RAD) * wing * s; out.y -= wing * 0.6; }, 2.4, GOLD, (t) => (still ? 0 : shine * 0.85 * (1 - t)));

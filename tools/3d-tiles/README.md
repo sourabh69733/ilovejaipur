@@ -154,6 +154,12 @@ visitor. Strangers keep out of the way by themselves (`inWay` in `people/crowd.j
 - Start, finish and share are one function each in `game.js`: `begin`, `finish` and `share`.
 - After changing `flight.js` run `node tools/3d-tiles/kite-players.mjs`. It plays 200 games each for quick, slow and careless players.
 
+## The postcard
+
+`jaipur-3d-map/postcard/card.js` loads only when somebody presses "Postcard", on foot at any of the five places or after the kite game.
+The picture is made on the visitor's device and sent nowhere. The credits on it are the `CREDITS` at the top of that file. A new CC BY
+photo or model goes there as well as on the credits page: `check-credits.py` fails until both name its author.
+
 ## Test on a phone over Wi-Fi
 
 ```bash

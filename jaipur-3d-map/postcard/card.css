@@ -1,0 +1,15 @@
+/* The postcard's page over the map. Loaded with it. */
+#postcard { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; background: var(--sand); }
+#postcard header { display: flex; align-items: center; justify-content: space-between; }
+#postcard h2 { margin: 0; font: 600 24px/1.2 'Fraunces', Georgia, serif; color: var(--maroon); outline: none; }
+#postcard .frame { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+#postcard .card { max-width: 100cqw; max-height: 100cqh; border-radius: 4px; box-shadow: 0 3px 16px rgb(42 17 24 / .3); touch-action: none; cursor: grab; }
+#postcard .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; }
+#postcard button { min-width: 48px; min-height: 46px; padding: 0 16px; border: 0; border-radius: 23px; background: var(--cream); font-size: 15px; font-weight: 600; }
+#postcard button[aria-pressed=true], #postcard .main { background: var(--maroon); color: var(--cream); }
+#postcard .status { min-height: 1.5em; margin: 0; font-size: 14px; text-align: center; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+@media (max-width: 420px) { #postcard button { padding: 0 12px; font-size: 14px; } }
+@media (max-height: 480px) {
+  #postcard { display: grid; grid-template: 'f h' auto 'f a' auto 'f b' auto 'f s' 1fr / minmax(0, 1.3fr) minmax(0, 1fr); }
+  #postcard header { grid-area: h; } #postcard .frame { grid-area: f; } #postcard .status { grid-area: s; }
+}

@@ -12,8 +12,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 const style = make('link', { rel: 'stylesheet', href: new URL('kite.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
 
-// turn: the way to the palace. onLeave(): put the page back
-export async function createGame({ box, scene, camera, canvas, nav, me, reduced, announce, night, turn, onLeave }) {
+// turn: the way to the palace. onLeave(): put the page back. onCard(metres): make a postcard of it
+export async function createGame({ box, scene, camera, canvas, nav, me, reduced, announce, night, turn, onLeave, onCard }) {
   if (!style.isConnected) document.head.append(style);
   await styled;
   const still = reduced.matches, sky = createSky({ camera, canvas, still }), hand = new Vector3();
@@ -21,7 +21,7 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
   // People keep out of the picture: a box from behind the camera to the railing, as wide as the view is there. ahead and aside: from you
   const wide = Math.tan(camera.fov / 2 * RAD) * camera.aspect * 9 + 1.5, look = [-Math.sin(turn * RAD), -Math.cos(turn * RAD)];
   me.space = (x, z) => { const dx = x - nav.me.x, dz = z - nav.me.z, ahead = dx * look[0] + dz * look[1], aside = -dx * look[1] + dz * look[0]; return ahead > -5 && ahead < 9 && Math.abs(aside) < wide ? (aside < 0 ? [look[1], -look[0]] : [-look[1], look[0]]) : null; };
-  let flight = createFlight(), stage = 'ready', holding = false, byTap = false, time = 0, tilt = null, passed = 0, shown = '', shine = 0, praised = null, praise = '', helped = still;
+  let flight = createFlight(), stage = 'ready', holding = false, byTap = false, time = 0, tilt = null, passed = 0, shown = '', shine = 0, paint = () => {}, praised = null, praise = '', helped = still;
 
   /* ---------- counted here one day: the three moments ---------- */
   function begin() {
@@ -66,7 +66,7 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
   copied.setAttribute('role', 'status');
   const end = make('section', { className: 'kitecard' }, result, beaten,
     ...(Date.now() < Date.parse(FESTIVAL.until) ? [make('p', { textContent: FESTIVAL.text })] : []),
-    make('p', { className: 'row' }, button('Fly again', begin, 'main'), ...(navigator.share ? [button('Share', share)] : []), button('Copy result', copy), button('Back', leave)), copied,
+    make('p', { className: 'row' }, button('Fly again', begin, 'main'), ...(navigator.share ? [button('Share', share)] : []), button('Postcard', () => onCard(Math.round(flight.best))), button('Copy result', copy), button('Back', leave)), copied,
     make('p', {}, make('a', { href: '../best-time-to-visit-jaipur/', target: '_blank', rel: 'noopener', textContent: 'Best time to visit Jaipur' })));
   const show = (part) => box.replaceChildren(part);
   show(ready);
@@ -84,6 +84,7 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
   const press = (e) => { if (!ours(e) || e.button > 0) return; e.preventDefault(); pull(byTap ? !holding : true); };
   const free = () => { if (!byTap) pull(false); };
   const keydown = (e) => {
+    if (box.closest('.carding')) return; // the postcard is over it
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); leave(); return; }
     if (e.key === ' ' && ours(e)) { e.preventDefault(); if (!e.repeat) pull(byTap ? !holding : true); }
   };
@@ -136,7 +137,9 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
   }
 
   return {
-    leave,
+    leave, turn,
+    paint: (tall) => paint(tall), // once more, for a picture that many pixels high
+    focus: () => result.focus({ preventScroll: true }),
     get state() { return { stage, holding, height: flight.height, best: flight.best, t: flight.t, wind: flight.wind, windIn: (s) => flight.windAt(flight.t + s), release: flight.release, shine, next: flight.windAt(flight.t + 0.3), passed }; },
     // One step, before the view is moved. It turns the view so that the kite and the palace are both in it.
     frame(dt) {
@@ -157,7 +160,8 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
       hand.set(x - Math.sin(a) * 0.42 + Math.cos(a) * 0.1, y + 1.62 - tight * 0.14, z - Math.cos(a) * 0.42 - Math.sin(a) * 0.1);
       const half = Math.atan(Math.tan(camera.fov / 2 * RAD) * camera.aspect) / RAD;
       shine = Math.max(0, shine - dt * 0.75);
-      sky.draw({ shine, time, height, pull: tight, wind, hand, base: y, turn, half: Math.min(34, half), night: night() });
+      paint = (tall) => sky.draw({ shine, time, height, pull: tight, wind, hand, base: y, turn, half: Math.min(34, half), night: night(), tall });
+      paint();
 
       if (stage === 'flying') {
         const text = `${Math.round(height)}`, secs = Math.max(0, Math.ceil(LONG - t));
