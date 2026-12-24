@@ -17,8 +17,8 @@ const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.cr
 const style = make('link', { rel: 'stylesheet', href: new URL('card.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
 
 // place: { id, name }. near: ids of the places built round you. ms: the time whose light is shown, live: whether that is now.
-// take(w, h, view): draws the map that size and returns its canvas. view: { turn, tilt, face }. kite: metres, after a game.
-export async function createCard({ box, place, near, ms, live, look, kite = null, narrow, take, announce, onClose }) {
+// take(w, h, view): draws the map that size and returns its canvas. view: { turn, tilt, face }. kite: metres, after a game. told: { line, text } after a talk: for the picture, and to share.
+export async function createCard({ box, place, near, ms, live, look, kite = null, told = null, narrow, take, announce, onClose }) {
   if (!style.isConnected) document.head.append(style);
   await styled;
   await Promise.all(["600 54px 'Fraunces'", "400 17px 'DM Sans'", "600 27px 'DM Sans'"].map((f) => document.fonts.load(f).catch(() => {})));
@@ -26,7 +26,7 @@ export async function createCard({ box, place, near, ms, live, look, kite = null
   let shape = narrow ? 'tall' : 'wide', file = null, making = null, drawn = 0, gone = false;
   const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric' }).format(ms);
   const when = live ? `${day}, ${clock(ms)} in Jaipur` : `In the light of ${clock(ms)}, Jaipur time`, credit = [CREDITS.map, CREDITS.hills, ...near.map((id) => CREDITS[id]).filter(Boolean), CREDITS.end].join(' ');
-  const words = () => `${kite === null ? `Me at ${place.name} in the 3D map of Jaipur.` : `My kite climbed to ${kite} m over Jal Mahal in Jaipur.`} ${kite === null ? 'Walk there too' : 'Fly one too'}: ${location.origin}${location.pathname}?place=${place.id}`;
+  const words = () => told ? `${told.text}: ${location.origin}${location.pathname}?place=${place.id}` : `${kite === null ? `Me at ${place.name} in the 3D map of Jaipur.` : `My kite climbed to ${kite} m over Jal Mahal in Jaipur.`} ${kite === null ? 'Walk there too' : 'Fly one too'}: ${location.origin}${location.pathname}?place=${place.id}`;
 
   function lines(text, wide) {
     const all = [];
@@ -47,7 +47,7 @@ export async function createCard({ box, place, near, ms, live, look, kite = null
     pen.fillStyle = '#4B1727'; pen.font = "600 54px 'Fraunces', Georgia, serif";
     pen.fillText(`${place.name}, Jaipur`, EDGE, EDGE + high + 62);
     pen.font = "600 27px 'DM Sans', system-ui, sans-serif"; pen.fillStyle = '#2A1118';
-    pen.fillText(kite === null ? when : `My kite climbed to ${kite} m. ${when}`, EDGE, EDGE + high + 102);
+    pen.fillText(told ? `${told.line} ${when}` : kite === null ? when : `My kite climbed to ${kite} m. ${when}`, EDGE, EDGE + high + 102);
     { pen.textAlign = 'right'; pen.fillStyle = '#B04A56'; pen.fillText('ilovejaipur.in', w - EDGE, EDGE + high + 58); }
     picture.setAttribute('aria-label', `Postcard: ${kite === null ? 'you' : 'you and your kite'} at ${place.name}. ${when}.`);
     file = null;

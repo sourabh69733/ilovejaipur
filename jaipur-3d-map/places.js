@@ -15,7 +15,7 @@ export function openNow(place, ms = Date.now()) {
 
 // onGo(place, how): the visitor chose a place. how: 'list', 'pin', 'step' or 'url'. hidden: ids of places switched off.
 // failed(id): its 3D could not be loaded.
-export function createPlaces({ data, hidden, failed, camera, canvas, onGo, onOverview, onKite }) {
+export function createPlaces({ data, hidden, failed, camera, canvas, onGo, onOverview, onKite, onTalk }) {
   const places = data.places.filter((p) => !hidden.has(p.id)), byId = new Map(places.map((p) => [p.id, p])), at = new Vector3();
   const pinBox = $('#pins'), card = $('#card'), list = $('#list');
   let shown = null;
@@ -91,6 +91,7 @@ export function createPlaces({ data, hidden, failed, camera, canvas, onGo, onOve
         p.tip && line('Tip', p.tip),
         failed(p.id) && make('p', { className: 'note', textContent: 'Its 3D view did not load.' }),
         p.note && make('p', { className: 'note', textContent: p.note }), // what is not as it is there
+        p.id === 'hawa-mahal' && onTalk && p.model === '3d' && make('button', { type: 'button', className: 'fly', textContent: 'Talk to a shopkeeper', onclick: () => onTalk() }),
         p.id === 'jal-mahal' && onKite && p.model === '3d' && make('button', { type: 'button', className: 'fly', textContent: 'Fly a kite', onclick: onKite }),
       ].filter(Boolean),
       make('p', { className: 'links' }, guide, road),

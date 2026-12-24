@@ -39,7 +39,8 @@ export const STREET = {
   local: (x, z) => local(x, z).map((c) => c / (0.246 ** 2 + 0.969 ** 2)), // the axis is rounded, so this makes it the exact inverse of world()
   world: (u, v) => [MIDDLE[0] + 0.246 * u + 0.969 * v, -(MIDDLE[1] + 0.969 * u - 0.246 * v)],
   // Clear of the lamp posts in the divider and of the trunks. up: the tilt on a phone, to get the top of the building in
-  STANDS: { hawa: { u: 88, v: 6, turn: facing(10, -28), tilt: 103, up: 111 }, bazaar: { u: 142, v: 5.4, turn: facing(1, innerWidth < innerHeight ? 0.42 : 0.3), tilt: 93 } },
+  STANDS: { hawa: { u: 88, v: 6, turn: facing(10, -28), tilt: 103, up: 111 }, bazaar: { u: 142, v: 5.4, turn: facing(1, innerWidth < innerHeight ? 0.42 : 0.3), tilt: 93 },
+    shop: { u: 81.25, v: 12.3, turn: facing(0, 1), tilt: 94 } }, // before Madan ji's table: talk/who.js and stall() in street-worker.js
   nearest(u, v) {
     if (ground) { const n = ground.nearest(...this.world(u, v)), [a, b] = this.local(n.x, n.z); return { u: a, v: b, off: n.off }; }
     const best = partOf(u, v), [a, b] = offPool(best.u, best.v);
@@ -111,7 +112,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     return g;
   };
 
-  work('real/street-worker.js', { url: urlOf('real/street.json') }).then((data) => {
+  work('real/street-worker.js', { url: urlOf('real/street.json'), stall: document.documentElement.dataset.talk !== 'off' }).then((data) => {
     const pictures = setPictures(data.pictures, data.noise, phone ? 4 : 8);
     const flat = new Mesh(shape(data.flat), materials.flat);
     flat.receiveShadow = true;

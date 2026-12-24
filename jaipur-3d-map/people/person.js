@@ -41,6 +41,7 @@ const POSES = {
 export class Person {
   x = 0; y = 0; z = 0; vx = 0; vz = 0; turn = 0; // turn: 0 faces +z, growing towards +x
   step = 0; swing = 0; run = 0; look = 0; lookTo = 0; nod = 0; pose = 'easy'; arms = [0.02, 0.16, 0.02, 0.16]; lean = 0; up = 0; age = 0;
+  act = null; shake = 0; // while talking: a pose of its own with a lean at the end, and the head turning from side to side
   constructor(outfit, seed = 0) { this.age = seed * 40; this.step = seed * 6.28; this.wear(outfit); }
   wear(o) {
     this.outfit = o; this.kind = o.kind; this.scale = o.tall;
@@ -57,11 +58,11 @@ export class Person {
     this.swing = ease(this.swing, speed < 0.06 ? 0 : sari ? Math.min(0.3, reach) : reach, 9, dt);
     const A = this.swing, cycle = Math.max(0.42, 4 * LEG * Math.sin(Math.max(0.1, A)) * (1 + this.run * 0.75)); // metres for two steps, so the feet do not slide
     if (speed > 0.03) this.step += speed * dt / this.scale / cycle * Math.PI * 2;
-    const p = POSES[this.pose] ?? POSES.easy, rest = 1 - Math.min(1, A / 0.2), breath = Math.sin(this.age * 1.7) * 0.018 * rest;
+    const p = this.act ?? POSES[this.pose] ?? POSES.easy, rest = 1 - Math.min(1, A / 0.2), breath = Math.sin(this.age * 1.7) * 0.018 * rest;
     for (let k = 0; k < 4; k++) this.arms[k] = ease(this.arms[k], (p[k] - POSES.easy[k]) * rest + (k % 2 ? 0.16 + 0.12 * (1 - rest) + this.run * 1.25 : 0.02 - this.run * 0.22), 6, dt);
     this.nod = ease(this.nod, p[4] * rest, 5, dt);
-    this.look = ease(this.look, this.lookTo, 5, dt);
-    this.lean = ease(this.lean, 0.02 + this.run * 0.13 + Math.min(1, walk / 1.3) * 0.035, 6, dt);
+    this.look = ease(this.look, this.lookTo + this.shake, this.shake ? 14 : 5, dt);
+    this.lean = ease(this.lean, 0.02 + this.run * 0.13 + Math.min(1, walk / 1.3) * 0.035 + (this.act?.[6] ?? 0), 6, dt);
     this.breath = breath;
     if (this.pose === 'sit') { const bite = Math.max(0, Math.sin(this.age * 0.9)) ** 6; this.arms[2] += (0.95 - this.arms[2]) * bite * 0.3; this.arms[3] += (2.35 - this.arms[3]) * bite * 0.3; } // a hand to the mouth now and then
     if (this.pose === 'cook') { this.arms[2] += Math.sin(this.age * 3.1) * 0.012; this.arms[3] += Math.cos(this.age * 3.1) * 0.02; } // stirring

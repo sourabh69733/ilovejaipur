@@ -315,6 +315,36 @@ function cart(K, f) {
   for (let k = 0; k < 5; k++) { const s = -0.85 + k * 0.42, c = solid(pick(['#E08A1E', '#F0C23A', '#5F8F3A', '#C23B2E', '#E9DFC8', '#B4552A'])); hull(K, f, [[s - 0.2, 0.86], [s - 0.1, 1.06], [s + 0.1, 1.06], [s + 0.2, 0.86]], -0.5, 0.5, c); }
   if (rnd() < 0.6) { const c = pick(CLOTH); post(K, f, 0.9, 0.3, 0.86, 2.3, 0.03, 0.03, 4, IRON); for (let k = 0; k < 8; k++) { const q = (j, r, y) => f(0.4 + Math.cos(j * Math.PI / 4) * r, y, 0.1 + Math.sin(j * Math.PI / 4) * r); K.quad(q(k + 1, 1.5, 2.2), q(k, 1.5, 2.2), q(k, 0.02, 2.7), q(k + 1, 0.02, 2.7), PLAIN, k % 2 ? c : PALE); } }
 }
+// The table of somebody you can talk to (talk/who.js): scarves, bangles and shoes. s runs to the right as you face it, d towards you.
+let STALL = null;
+function stall(K, f) {
+  const wood = solid('#6B4A33'), red = solid('#8A2B36'), cream = CLOTH[9], blue = CLOTH[4], gold = GOLD, dyes = [0, 2, 3, 8, 4, 1].map((k) => CLOTH[k]);
+  box(K, f, -1.05, 1.05, 0, 0.74, -0.27, 0.27, red, { faces: 'flr', low: 0.6 });
+  box(K, f, -1.1, 1.1, 0.74, 0.79, -0.31, 0.31, cream, { faces: 'flrbt' });
+  for (const y of [0.12, 0.6]) K.quad(f(-1.05, y, 0.275), f(1.05, y, 0.275), f(1.05, y + 0.05, 0.275), f(-1.05, y + 0.05, 0.275), PLAIN, gold);
+  // Scarves: a folded pile, and one laid out over the edge with rows of printed flowers
+  for (let k = 0; k < 5; k++) box(K, f, -0.8 + (k % 2) * 0.02, -0.52 + (k % 2) * 0.015, 0.79 + k * 0.035, 0.822 + k * 0.035, -0.22, 0.02, dyes[k], { faces: 'flrbt', low: 0.8 });
+  const sheet = (s0, s1, y0, y1, d0, d1, c, o) => K.quad(f(s0, y0, d1), f(s1, y0, d1), f(s1, y1, d0), f(s0, y1, d0), PLAIN, c, o);
+  sheet(-0.46, -0.14, 0.797, 0.797, -0.24, 0.318, blue); sheet(-0.46, -0.14, 0.34, 0.797, 0.32, 0.33, blue, { low: 0.8 });
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) { const s = -0.41 + i * 0.11, y = 0.42 + j * 0.08; for (const [a, b, c] of [[0.026, 0.009, cream], [0.009, 0.026, cream], [0.009, 0.009, CLOTH[1]]]) K.quad(f(s - a, y - b, 0.336 + (c === cream ? 0 : 0.002)), f(s + a, y - b, 0.336 + (c === cream ? 0 : 0.002)), f(s + a, y + b, 0.334 + (c === cream ? 0 : 0.002)), f(s - a, y + b, 0.334 + (c === cream ? 0 : 0.002)), PLAIN, c); }
+  sheet(-0.46, -0.14, 0.345, 0.375, 0.334, 0.334, gold);
+  // Bangles: sets on three stands
+  for (let k = 0; k < 3; k++) {
+    const s = 0 + k * 0.12, d = k === 1 ? -0.1 : 0.06, n = 9 + (k === 1 ? 3 : 0);
+    post(K, f, s, d, 0.79, 0.83 + n * 0.02, 0.022, 0.018, 6, wood);
+    for (let j = 0; j < n; j++) { const y = 0.8 + j * 0.02; lathe(K, f, [[y, 0.034, 0.034], [y + 0.008, 0.043, 0.043], [y + 0.016, 0.034, 0.034]], 9, j % 3 === 2 ? [gold, gold] : [dyes[(k * 2 + j) % 6], dyes[(k * 2 + j) % 6]], { s, d }); }
+  }
+  // Mojari: two pairs with curled toes, turned to you
+  for (const [s, c, trim] of [[0.4, CLOTH[0], gold], [0.51, CLOTH[0], gold], [0.68, solid('#8A5A2E'), cream], [0.79, solid('#8A5A2E'), cream]]) {
+    const g = f.sub(s, 0, -Math.PI / 2), G = (x, y, d) => g(x, 0.79 + y, d); // the toe points to you
+    lathe(K, (a, y, b) => G(y, -a, b), [[-0.15, 0.012, 0.018, -0.03], [-0.12, 0.03, 0.034, -0.032], [-0.04, 0.03, 0.036, -0.032], [0.05, 0.024, 0.042, -0.026], [0.12, 0.016, 0.03, -0.018], [0.165, 0.008, 0.012, -0.03], [0.17, 0.006, 0.006, -0.055], [0.15, 0.002, 0.002, -0.07]], 8, [c, c, c, trim, c, trim, trim]);
+    K.quad(G(-0.13, 0.064, 0.022), G(0.015, 0.06, 0.026), G(0.015, 0.06, -0.026), G(-0.13, 0.064, -0.022), PLAIN, solid('#2B1D16'), { normal: [0, 1, 0] }); // where the foot goes in
+  }
+  // More scarves on a rail to the left
+  for (const s of [-2.35, -1.3]) post(K, f, s, 0, 0, 1.72, 0.025, 0.025, 5, wood);
+  box(K, f, -2.4, -1.25, 1.7, 1.74, -0.02, 0.02, wood, { faces: 'flrbt' });
+  for (let k = 0; k < 6; k++) { const s = -2.3 + k * 0.165, y = 0.55 + (k * 37 % 5) * 0.05, c = dyes[k], e = 0.03 + (k % 2) * 0.02; for (const [d, flip] of [[e, 0], [-e, 1]]) K.quad(...(flip ? [f(s + 0.15, y, d), f(s, y, d), f(s, 1.75, -0.021), f(s + 0.15, 1.75, -0.021)] : [f(s, y, d), f(s + 0.15, y, d), f(s + 0.15, 1.75, 0.021), f(s, 1.75, 0.021)]), PLAIN, c, { low: 0.75 }); K.quad(f(s, y + 0.06, e + 0.004), f(s + 0.15, y + 0.06, e + 0.004), f(s + 0.15, y + 0.11, e + 0.003), f(s, y + 0.11, e + 0.003), PLAIN, k % 2 ? gold : cream); }
+}
 /* ---------- the ground ---------- */
 const paved = { p: [], t: [], c: [], i: [] };
 const ASPHALT = linear('#474747'), SLAB = linear('#9A8E80'), ROUGH = linear('#7F776D'), MARK = linear('#C9C5B8');
@@ -376,9 +406,10 @@ function life() {
   seed = 991;
   const at = (u, v, turn) => frame(v, -u, Math.cos(turn), Math.sin(turn)), small = (u, v) => area(areaOf(v, -u)).small;
   // Rows of parked two-wheelers, nose to the kerb
-  for (const [u0, u1, v0, v1, face] of [[116, 240, -13, -12.9, 0], [58, 238, 10.2, 8.8, Math.PI], [-134, -60, -12.8, -12.8, 0], [-134, -58, 9.9, 9.8, Math.PI]]) for (let u = u0; u < u1; u += 0.95) { if ((u > 126 && u < 136 && v0 < 0) || rnd() < 0.5 + 0.35 * Math.sin(u * 0.13)) continue; const A = area(`${areaOf(v0, -u)} ${Math.floor(u / 62)}`) /* 62 m at a time, so only the near ones are drawn finely */, f = at(u, v0 + (v1 - v0) * (u - u0) / (u1 - u0), face + between(-0.2, 0.2)), paint = pick(PAINT); scooter(A.bikes, f, paint, false); farScooter(A.farBikes, f, paint); }
+  for (const [u0, u1, v0, v1, face] of [[116, 240, -13, -12.9, 0], [58, 238, 10.2, 8.8, Math.PI], [-134, -60, -12.8, -12.8, 0], [-134, -58, 9.9, 9.8, Math.PI]]) for (let u = u0; u < u1; u += 0.95) { if ((u > 126 && u < 136 && v0 < 0) || rnd() < 0.5 + 0.35 * Math.sin(u * 0.13)) continue; const A = STALL && v0 > 0 && Math.abs(u - STALL[0]) < 4 ? { bikes: new Kit(), farBikes: new Kit() } /* room before the stall */ : area(`${areaOf(v0, -u)} ${Math.floor(u / 62)}`) /* 62 m at a time, so only the near ones are drawn finely */, f = at(u, v0 + (v1 - v0) * (u - u0) / (u1 - u0), face + between(-0.2, 0.2)), paint = pick(PAINT); scooter(A.bikes, f, paint, false); farScooter(A.farBikes, f, paint); }
   for (const [u, v, t] of [[150, 9.8, 1.55], [158, 9.8, 1.6], [205, -13.6, 1.57], [-95, 10.2, 1.57], [-118, -13.1, 1.6], [8.5, 12 + 60, 0], [-13.4, 92, 0.02], [9, -98, -0.05], [40, 34, 0.8], [-44, 34, 2.3]]) car(small(u, v), at(u, v, t), pick(PAINT));
   for (const [u, v, t] of [[38, -40, 0.4], [40, -44, 0.6], [36, -47, 0.2], [-37, -44, 1], [42, 44, 2], [-24, 40, 2]]) rickshaw(small(u, v), at(u, v, t), false);
+  if (STALL) stall(small(...STALL), frame(STALL[1], -STALL[0], 0, 1));
   // Carts are drawn last in their area, sorted by how busy the street must be for them to be there, so the page shows fewer of
   // them at night by drawing less of the list. People are only placed here: the main thread draws them.
   const crowd = [], people = [];
@@ -407,8 +438,9 @@ function vehicles() {
   return [['scooter', (K, f) => scooter(K, f, solid('#B9BCBF'), true)], ['scooter2', (K, f) => scooter(K, f, solid('#6E2024'), true)], ['auto', (K, f) => { auto(K, f); post(K, f, 0.45, 0, 0.9, 1.5, 0.2, 0.2, 5, CLOTH[9]); }], ['parked', auto], ['car', (K, f) => car(K, f, PAINT[0])], ['car2', (K, f) => car(K, f, PAINT[2])], ['rickshaw', (K, f) => rickshaw(K, f, true)]].map(([name, draw], k) => { seed = 977 * (k + 3) * (k + 5); const K = new Kit(); draw(K, frame(0, 0, 1, 0)); return [name, K.out()]; });
 }
 
-onmessage = async ({ data: { url } }) => {
+onmessage = async ({ data: { url, stall: open } }) => {
   try {
+    if (open) STALL = [81.25, 13.35];
     if (!url) { const pictures = paintAtlas(), noise = paintNoise(); postMessage({ pictures, noise }, [...pictures, noise.buffer]); return; } // the rest of the city needs them too
     const t0 = performance.now(), street = fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status} for ${url}`); return r.json(); });
     const pictures = paintAtlas(), noise = paintNoise(), { units, hawa } = await street, t1 = performance.now();

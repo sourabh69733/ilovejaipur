@@ -20,12 +20,12 @@ export function createCrowd({ shared, phone, outfit }) {
 
   // people: [how busy it must be, x, z, turn] each. roam: how many of them stroll. lanes: [x0, z0, x1, z1] lines to walk along,
   // with so many people each. A fifth value { pose, y } is for someone who keeps their place, such as a cook or an eater on a
-  // stool: they are not moved to open ground and never leave. walk: the place's ways, for finding a path.
+  // stool: they are not moved to open ground and never leave. It can have an outfit too. walk: the place's ways, for finding a path.
   function add(id, { people, y, walk, roam = 0, lanes = [], perLane = 0, seed = 7 }) {
     let s = seed;
     const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     const list = people.map(([need, x, z, turn, fixed]) => {
-      const p = new Person(dressed(rnd), rnd());
+      const p = new Person(fixed?.outfit ?? dressed(rnd), rnd());
       if (fixed) return Object.assign(p, { need, x, z, y: fixed.y, home: [x, z], turn, face: turn, fixed: true, pose: fixed.pose, glance: rnd() * 6 });
       const n = walk?.walk?.nearest(x, z); // not inside a stall or a wall
       if (n && n.off < 2) { x = n.x; z = n.z; }
@@ -65,7 +65,7 @@ export function createCrowd({ shared, phone, outfit }) {
   }
 
   function step(p, dt, place, others) {
-    if (p.fixed) { look(p, dt, place, 0); return; }
+    if (p.fixed) { if (!p.own) look(p, dt, place, 0); return; } // own: somebody you are talking to
     let wx = 0, wz = 0, pace = p.pace;
     if (p.lane) {
       const [x0, z0, x1, z1] = p.lane, l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, s = (p.x - x0) * ux + (p.z - z0) * uz, d = -(p.x - x0) * uz + (p.z - z0) * ux;

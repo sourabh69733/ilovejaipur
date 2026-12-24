@@ -154,6 +154,17 @@ visitor. Strangers keep out of the way by themselves (`inWay` in `people/crowd.j
 - Start, finish and share are one function each in `game.js`: `begin`, `finish` and `share`.
 - After changing `flight.js` run `node tools/3d-tiles/kite-players.mjs`. It plays 200 games each for quick, slow and careless players.
 
+## Talking to people
+
+`jaipur-3d-map/talk/` has the shopkeeper by Hawa Mahal. `who.js` says who you can talk to, where they stand and what they wear, and draws the mark over them.
+It comes with the map. The rest loads when somebody starts to talk: `talk.js` is the conversation, for anybody, and `madan.js` is all he says.
+
+- Turn it off: `data-talk="off"` on `<html>` in index.html. His table goes too.
+- Change his lines: only `madan.js`. How a scene is written is at the top of that file. Then run `node tools/3d-tiles/talk-script.mjs`: it goes
+  through every way the talk can go and finds dead ends, lines that are too long, and scenes nobody can reach. With `--script` it prints the whole script to read.
+- Add a person: a row in `who.js` and a file of lines like `madan.js`. A place other than Hawa Mahal also needs its crowd added in `map.js`.
+- He, his shop and his prices are made up, and the end card says so. Keep real shops and real prices out.
+
 ## The postcard
 
 `jaipur-3d-map/postcard/card.js` loads only when somebody presses "Postcard", on foot at any of the five places or after the kite game.

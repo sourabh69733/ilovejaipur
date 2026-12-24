@@ -12,6 +12,7 @@ import { createCrowd } from './people/crowd.js';
 import { createSelf, createPad, outfit, pov } from './people/self.js';
 import { getJson, urlOf, code } from './get.js';
 import { createMasses } from './places/masses.js';
+import { WHO, createMarks } from './talk/who.js';
 
 // Where Hawa Mahal's front stands, and the way it faces.
 const PLACE = { x: 2159.4, z: -2100.8 };
@@ -148,6 +149,7 @@ async function create({ tapped, watch, params, onFail }) {
   const hemi = new HemisphereLight(), sun = new DirectionalLight();
   let open; // the street can be ready, or fail, before the rest of this function has run
   const opened = new Promise((done) => { open = done; }), later = (f) => (...a) => opened.then(() => f(...a));
+  const TALKS = real && document.documentElement.dataset.talk !== 'off' && !HIDDEN.has('hawa-mahal');
   const stretch = real && !HIDDEN.has('hawa-mahal') ? builder.createStretch({ renderer, phone, onReady: later(stretchReady), onPhoto: later(() => { shadowStale = true; invalidate(); }), onError: later(streetFailed) }) : null;
   if (stretch) scene.add(stretch.group);
   const crowd = real ? createCrowd({ shared, phone, outfit: outfit() }) : null; // everybody on foot, you too
@@ -183,6 +185,7 @@ async function create({ tapped, watch, params, onFail }) {
     lamps.add(points);
     totals.memory += stretch.memory.bytes;
     crowd.add('hawa-mahal', { people: stretch.people, y: 0, walk: street, seed: 77, perLane: phone ? 4 : 7, lanes: street.LANES.map(([a, b, c, d]) => [...street.world(a, b), ...street.world(c, d)]) });
+    if (TALKS) crowd.add('talk', { y: 0, people: WHO.map(({ at, you, outfit }) => { const [x, z] = street.world(...at), [a, b] = street.world(...you); return [0, x, z, Math.atan2(a - x, b - z), { pose: 'easy', y: 0, outfit }]; }) });
     crowd.setLife(life.crowd);
     shadowStale = true;
     pick(true);
@@ -254,6 +257,7 @@ async function create({ tapped, watch, params, onFail }) {
         $('#eyes').hidden = $('#me').hidden;
         $('#card3d').hidden = $('#me').hidden;
         $('#fly').hidden = !on || !KITES || current?.id !== 'jal-mahal';
+        $('#meet').hidden = !on || !TALKS || current?.id !== 'hawa-mahal';
         $('.bottom').scrollLeft = 0;
         for (const [way, walk, zoom, arrow, sign] of [['in', 'Walk forward', 'Zoom in', '↑', '+'], ['out', 'Walk back', 'Zoom out', '↓', '−']]) { const b = `[data-do=${way}]`; name(b, on ? walk : zoom); $(b).textContent = on ? arrow : sign; }
         say();
@@ -435,7 +439,7 @@ async function create({ tapped, watch, params, onFail }) {
   // how: 'list', 'pin', 'step', 'url' (back or forward) or 'first'
   function go(p, how) {
     carding?.close?.();
-    if (game) { leaving = true; game.leave(); leaving = false; }
+    if (game || talk) { leaving = true; game?.leave(); talk?.end(); leaving = false; }
     if (how === 'first') history.replaceState(null, '', urlFor(p.id));
     else if (how !== 'url') history.pushState(null, '', urlFor(p.id));
     chosen = p;
@@ -452,10 +456,10 @@ async function create({ tapped, watch, params, onFail }) {
   /* ---------- the kite game at Jal Mahal ---------- */
   const KITES = real && document.documentElement.dataset.kite !== 'off' && !HIDDEN.has('jal-mahal');
   let game = null, calling = false;
+  const until = async (ok) => { for (let k = 0; k < 400 && !ok(); k++) { await new Promise((done) => setTimeout(done, 100)); if (!visible || dead) break; } return ok(); };
   async function fly() { // from the promenade or from the place's card
-    if (!KITES || game || calling) return;
+    if (!KITES || game || talk || calling) return;
     calling = true;
-    const until = async (ok) => { for (let k = 0; k < 400 && !ok(); k++) { await new Promise((done) => setTimeout(done, 100)); if (!visible || dead) break; } return ok(); };
     const button = document.activeElement;
     try {
       busy('Getting the kite ready…');
@@ -492,11 +496,65 @@ async function create({ tapped, watch, params, onFail }) {
   }
   let leaving = false;
   $('#fly').addEventListener('click', fly);
+  /* ---------- talking to people ---------- */
+  const personOf = (w) => (TALKS && current?.id === w.place && stretch?.ready ? crowd.list('talk')[WHO.indexOf(w)] ?? null : null), endings = new Map();
+  let talk = null;
+  const marks = TALKS ? createMarks({ box: $('#marks'), button: $('#talkto'), camera, canvas, person: personOf, announce }) : null;
+  async function meet(who = WHO[0]) { // from close by, or from the bar and the card: then you go there first
+    if (!TALKS || talk || game || carding || calling) return;
+    calling = true;
+    const button = document.activeElement;
+    try {
+      const near = () => { const [x, z] = nav.street.world(...who.you); return Math.hypot(nav.me.x - x, nav.me.z - z) < 3; };
+      const ready = code('./talk/talk.js'), lines = code(`./talk/${who.id}.js`);
+      ready.catch(() => {}); lines.catch(() => {});
+      if (!personOf(who)) busy(`Looking for ${who.name}…`);
+      if (!await until(() => firstView && !nav.flying && !!personOf(who) && !!nav.street) || current?.id !== who.place) return;
+      busy('');
+      self?.hide(); ui.hide(); unfold(false); $('#stats').open = false;
+      const from = { back: nav.pov.back };
+      if (!nav.foot || !near()) {
+        nav.stand(nav.street.STANDS.shop);
+        let rest = 0; // tenths of a second you have stood still
+        await until(() => { rest = nav.flying || nav.me.speed ? 0 : rest + 1; return nav.foot && !nav.flying && (near() || rest > 8); });
+        if (!nav.foot || !near()) return; // you went another way
+      }
+      const [{ createTalk }, { default: script }] = await Promise.all([ready, lines]);
+      if (!nav.foot || !visible || dead || !personOf(who)) return;
+      nav.lock(true);
+      $('#map').classList.add('playing');
+      const { me } = nav;
+      talk = await createTalk({
+        box: $('#talk'), scene, camera, who, script, person: personOf(who), you: crowd.me, y: me.y, at: nav.street.world(...who.at), spot: nav.street.world(...who.you),
+        from: { x: me.x, z: me.z, turn: (me.turn + 180) * Math.PI / 180 }, last: endings.get(who.id) ?? null, reduced, announce,
+        onCard: (told) => postcard(null, told),
+        onLeave(ending) {
+          talk = null;
+          if (ending) endings.set(who.id, ending); // until the page is closed, so they know you again
+          crowd.me.pose = 'easy';
+          nav.lock(false);
+          $('#map').classList.remove('playing');
+          if (leaving) return;
+          (button?.isConnected && button.offsetParent ? button : canvas).focus({ preventScroll: true });
+          lastMove = performance.now(); invalidate();
+        },
+      });
+      talk.wake = () => { lastMove = performance.now(); invalidate(); };
+      invalidate();
+    } catch (error) {
+      console.error(error);
+      talk = null; nav.lock(false); $('#map').classList.remove('playing');
+      notice('They could not talk just now. Please try again.');
+    } finally { calling = false; busy(''); }
+  }
+  $('#meet').addEventListener('click', () => meet());
+  $('#talkto').addEventListener('click', () => marks.close && meet(marks.close));
+  $('#map').addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'e' && marks?.close && !nav.locked && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); meet(marks.close); } });
   /* ---------- the postcard ---------- */
   let carding = null; // while it is open the map itself rests
   // The map from in front of you or behind you, w by h pixels. Whoever calls copies it at once: the next frame draws over it.
   function take(w, h, { turn, tilt, face }) {
-    const { me } = nav, you = crowd.me, rad = Math.PI / 180, a = turn * rad, d = [-Math.sin(tilt * rad) * Math.sin(a), -Math.cos(tilt * rad), -Math.sin(tilt * rad) * Math.cos(a)];
+    const me = talk?.you ?? nav.me, you = crowd.me, rad = Math.PI / 180, a = turn * rad, d = [-Math.sin(tilt * rad) * Math.sin(a), -Math.cos(tilt * rad), -Math.sin(tilt * rad) * Math.cos(a)];
     const long = game ? 3.9 : 3.3, side = (w > h * 1.1 ? -0.34 : game ? -0.25 : -0.17) * long, up = game ? 0.75 : 0.1, // with the kite a little from above, so that the palace shows over the railing
       eye = [me.x, me.y + 1.6, me.z], to = [Math.cos(a) * side - d[0] * long, up - d[1] * long, -Math.sin(a) * side - d[2] * long];
     let k = 1;
@@ -522,7 +580,7 @@ async function create({ tapped, watch, params, onFail }) {
     renderer.render(scene, camera);
     return canvas;
   }
-  async function postcard(kite = null) {
+  async function postcard(kite = null, told = null) { // told: after a talk, what to write on it
     if (carding || calling || !nav.foot || !current) return;
     calling = true;
     const button = document.activeElement, map = $('#map');
@@ -531,18 +589,18 @@ async function create({ tapped, watch, params, onFail }) {
       const { createCard } = await code('./postcard/card.js');
       if (!nav.foot || !visible || dead) return;
       self?.hide(); ui.hide(); unfold(false); $('#stats').open = false;
-      if (!game) nav.lock(true);
+      if (!game && !talk) nav.lock(true);
       map.classList.add('playing', 'carding');
       carding = {};
       const near = [...live.values()].filter((p) => p === current || Math.hypot(p.at.x - nav.me.x, p.at.z - nav.me.z) < 600).map((p) => p.id);
       carding = await createCard({
-        box: $('#postcard'), place: { id: current.id, name: current.name }, near, ms: shownAt, live: mode === 'now', look: game ? { turn: game.turn, tilt: 101 } : nav.look(), kite, narrow: camera.aspect < 1, take, announce,
+        box: $('#postcard'), place: { id: current.id, name: current.name }, near, ms: shownAt, live: mode === 'now', look: game ? { turn: game.turn, tilt: 101 } : talk ? { turn: talk.turn - 20, tilt: 94 } : nav.look(), kite, told, narrow: camera.aspect < 1, take, announce,
         onClose() {
           carding = null;
           map.classList.remove('carding');
           crowd.me.pose = 'easy';
           res = 0; resize();
-          if (game) game.focus();
+          if (game) game.focus(); else if (talk) talk.focus();
           else { map.classList.remove('playing'); nav.lock(false); (button?.isConnected && button.offsetParent ? button : canvas).focus({ preventScroll: true }); }
           lastMove = performance.now(); invalidate();
         },
@@ -550,7 +608,7 @@ async function create({ tapped, watch, params, onFail }) {
     } catch (error) {
       console.error(error);
       carding = null; map.classList.remove('carding'); $('#postcard').hidden = true;
-      if (!game) { map.classList.remove('playing'); nav.lock(false); }
+      if (!game && !talk) { map.classList.remove('playing'); nav.lock(false); }
       res = 0; resize();
       notice('The postcard did not load. Please try again.');
     } finally { calling = false; busy(''); }
@@ -906,7 +964,7 @@ async function create({ tapped, watch, params, onFail }) {
     lastTick = now;
     const dt = Math.min(gap, 50) / 1000;
     if (script) script(now);
-    const played = !!game?.frame(dt), changed = nav.frame(now, dt, !!script) || !!script || played;
+    const played = !!game?.frame(dt), changed = [nav.frame(now, dt, !!script), !!script, played, !!talk?.frame(dt)].some(Boolean); // a talk places the camera last
     if (changed) { moving = true; lastMove = now; } else if (moving && now - lastMove > 160) { moving = false; dirty = true; }
     if (wasMoving && moving) { adapt(gap); readout.gap(gap); }
     if (moving) travel.copy(nav.target).sub(lastTarget).divideScalar(Math.max(dt, 0.008)).clampLength(0, 900); else travel.set(0, 0, 0);
@@ -918,7 +976,7 @@ async function create({ tapped, watch, params, onFail }) {
 
     // Traffic and people move while the view does and for 8 s after, a minute if you are on foot among them. Then they slow to a
     // stop, and nothing is drawn again.
-    const cars = !!stretch?.ready && stretch.near(camera), coasting = real && drives && (cars || crowd.near(camera)) && firstView && (script || game || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
+    const cars = !!stretch?.ready && stretch.near(camera), coasting = real && drives && (cars || crowd.near(camera)) && firstView && (script || game || talk || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
     const roll = coasting > 0 && (changed || now - drove > 30);
     const passed = roll ? Math.min(now - drove, 60) / 1000 * coasting : 0;
     if (roll) { if (cars) stretch.drive(passed, nav.foot ? nav.me : null, camera.position); drove = now; } else if (!coasting && drove) { drove = 0; dirty = true; }
@@ -929,7 +987,8 @@ async function create({ tapped, watch, params, onFail }) {
       if (nav.foot && !nav.flying) { // your head follows the view
         const off = (((nav.look().turn - me.turn) % 360) + 540) % 360 - 180;
         you.lookTo = $('#self').hidden && Math.abs(off) < 130 ? clamp(off, -60, 60) * Math.PI / 180 : 0;
-        you.animate(dt, me.speed);
+        if (talk) Object.assign(you, { x: talk.you.x, z: talk.you.z, vx: 0, vz: 0, turn: talk.you.turn, body: !talk.alone, lookTo: 0 });
+        you.animate(dt, talk ? talk.you.speed : me.speed);
       }
       crowd.move(passed, { camera, y: me.y, sun: sunUp && sunDir.y > 0.05 ? sunDir.toArray() : null });
     }
@@ -952,6 +1011,7 @@ async function create({ tapped, watch, params, onFail }) {
       sky.position.copy(camera.position);
       ground.position.set(camera.position.x, 0, camera.position.z);
       setMonument(); setDetail(); setShadow(now); signs.place();
+      marks?.draw(nav.me, nav.foot && !nav.flying && !game && !talk && !carding);
       renderer.info.reset();
       const before = performance.now(), drewShadows = renderer.shadowMap.needsUpdate;
       renderer.render(scene, camera);
@@ -1024,7 +1084,7 @@ async function create({ tapped, watch, params, onFail }) {
     places: {
       go: (id) => go(ui.byId.get(id), 'list'), overview: () => $('#places').click(), current: () => current?.id ?? null, live: () => [...live.keys()],
       built: (id) => (id === 'hawa-mahal' ? !!stretch?.ready : builtPlace(id)), changing: () => changing, world: () => world,
-      fly, kite: () => game, postcard: () => carding, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
+      fly, kite: () => game, meet, talk: () => talk, postcard: () => carding, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
     },
   };
   let onClose = () => {}, timer = 0;
@@ -1060,7 +1120,7 @@ async function create({ tapped, watch, params, onFail }) {
   await prepare(...looks.splice(now1, 1)[0]);
   await breathe();
   const data = await getPlaces, asked = params.get('place');
-  if (data) ui = createPlaces({ data, hidden: HIDDEN, failed: (id) => failed.has(hostOf(id)), camera, canvas, onKite: KITES ? fly : null, onGo: go, onOverview: () => { chosen = null; history.pushState(null, '', urlFor(null)); nav.fly(VIEWS.all); } });
+  if (data) ui = createPlaces({ data, hidden: HIDDEN, failed: (id) => failed.has(hostOf(id)), camera, canvas, onKite: KITES ? fly : null, onTalk: TALKS ? meet : null, onGo: go, onOverview: () => { chosen = null; history.pushState(null, '', urlFor(null)); nav.fly(VIEWS.all); } });
   const first = ui?.byId.get(asked) ?? (HIDDEN.has('hawa-mahal') ? ui?.places.find((p) => isBuilt(p.id)) : null);
   if (first && first.id !== 'hawa-mahal') { await worldLoad; go(first, 'first'); } else nav.place(goTo[params.get('view')] ?? goTo.hawa);
   open();

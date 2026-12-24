@@ -21,7 +21,7 @@ function tell(text) { // said where the button is, which is also where the visit
 
 // All the code the map starts with, asked for at once. Otherwise each file is found only after the one that uses it.
 const CODE = ['vendor/three-0.187.0.c1c8ac9e.min.js', 'map.js', 'sun.js', 'readout.js', 'nav.js', 'world.js', 'get.js', 'files.js', 'places.js', 'walk.js', 'places/masses.js',
-  'people/crowd.js', 'people/draw.js', 'people/body.js', 'people/person.js', 'people/self.js', 'real/look.js', 'real/stretch.js'];
+  'people/crowd.js', 'people/draw.js', 'people/body.js', 'people/person.js', 'people/self.js', 'real/look.js', 'real/stretch.js', 'talk/who.js'];
 const fetchAhead = () => { for (const file of CODE) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: file })); };
 
 // The place in the address, by what this page itself says about it: named on the button, and with its picture for who followed a link
