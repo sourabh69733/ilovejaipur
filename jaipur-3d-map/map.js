@@ -523,9 +523,10 @@ async function create({ tapped, watch, params, onFail }) {
       if (!nav.foot || !visible || dead || !personOf(who)) return;
       nav.lock(true);
       $('#map').classList.add('playing');
-      const { me } = nav;
+      const { me } = nav, spot = nav.street.world(...who.you);
       talk = await createTalk({
-        box: $('#talk'), scene, camera, who, script, person: personOf(who), you: crowd.me, y: me.y, at: nav.street.world(...who.at), spot: nav.street.world(...who.you),
+        box: $('#talk'), scene, camera, who, script, person: personOf(who), you: crowd.me, at: nav.street.world(...who.at), spot,
+        y: nav.street.floor?.(...spot) ?? nav.street.ground ?? 0, // the ground there, not me.y: just landed, that is still well above it
         from: { x: me.x, z: me.z, turn: (me.turn + 180) * Math.PI / 180 }, last: endings.get(who.id) ?? null, reduced, announce,
         onCard: (told) => postcard(null, told),
         onLeave(ending) {

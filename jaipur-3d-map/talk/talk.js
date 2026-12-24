@@ -81,15 +81,15 @@ export async function createTalk({ box, scene, camera, who, script, person, you,
   const shots = {
     over: () => (narrow() ? { eye: from3(-1.55, 0.5, 1.78), at: from3(D, 0.06, 0.78), fov: 58 } : { eye: from3(-1.15, 0.78, 1.74), at: from3(D, 0.12, 1.12), fov: 44 }),
     close: () => (narrow() ? { eye: from3(D - 1.75, 0.38, 1.64), at: from3(D, 0.02, 1.12), fov: 50 } : { eye: from3(D - 1.6, 0.5, 1.64), at: from3(D, 0.02, 1.28), fov: 38 }),
-    shelf: () => (narrow() ? { eye: from3(-1.35, 0, 2.3), at: from3(D * 0.62, 0, 0.35), fov: 70, alone: true } : { eye: from3(-1.0, 0.25, 2.15), at: from3(D * 0.62, 0, 0.58), fov: 46, alone: true }),
+    shelf: () => (narrow() ? { eye: from3(-1.35, 0, 2.3), at: from3(D * 0.62, 0, 0.35), fov: 70, alone: true } : { eye: from3(-1.9, 0.3, 2.05), at: from3(D * 0.62, 0, 0.6), fov: 54, alone: true }),
     palace: () => { // over their shoulder, at what they point to
       const dx = eyes[0] - at[0], dz = eyes[2] - at[1], l = Math.hypot(dx, dz), f = [dx / l, dz / l], w = narrow() ? 0.42 : 0.7, back = 1.15;
       return { eye: [at[0] - f[0] * back - f[1] * w, y + 1.86, at[1] - f[1] * back + f[0] * w], at: [at[0] + f[0] * l, y + (narrow() ? 3.5 : 7.5), at[1] + f[1] * l], fov: narrow() ? 68 : 52 };
     },
     away: () => (narrow() ? { eye: from3(-4.6, 1.5, 1.75), at: from3(D, 0.1, 0.55), fov: 60 } : { eye: from3(-4.4, 1.9, 1.75), at: from3(D, 0.2, 1.05), fov: 46 }),
   };
-  const dir = (() => { const m = camera.matrixWorld.elements; return [-m[8], -m[9], -m[10]]; })();
-  const first = { eye: camera.position.toArray(), at: camera.position.toArray().map((v, k) => v + dir[k] * 4), fov: camera.fov };
+  const walker = () => { camera.updateMatrixWorld(); const m = camera.matrixWorld.elements, eye = camera.position.toArray(); return { eye, at: eye.map((v, k) => v - m[8 + k] * 4), fov: camera.fov }; }; // the view while walking, set anew before each step here
+  const first = walker();
   let shot = 'over', was = first, now = first, moved = 0, takes = 1.0;
   function cut(name) {
     if (still && name !== 'palace' && name !== 'away') name = 'over';
@@ -99,7 +99,7 @@ export async function createTalk({ box, scene, camera, who, script, person, you,
   }
   function look(dt) {
     moved += dt;
-    const to = shot === 'home' ? first : shots[shot](), k = takes ? smooth(clamp(moved / takes, 0, 1)) : 1, mix = (p, q) => p.map((v, i) => v + (q[i] - v) * k);
+    const to = shot === 'home' ? walker() : shots[shot](), k = takes ? smooth(clamp(moved / takes, 0, 1)) : 1, mix = (p, q) => p.map((v, i) => v + (q[i] - v) * k);
     now = { eye: mix(was.eye, to.eye), at: mix(was.at, to.at), fov: was.fov + (to.fov - was.fov) * k };
     camera.position.set(...now.eye); camera.fov = now.fov;
     camera.lookAt(...now.at);
