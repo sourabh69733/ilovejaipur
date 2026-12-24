@@ -98,7 +98,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   group.rotation.y = TURN;
   const materials = { solid: stretchMaterial(), holes: stretchMaterial(true), small: stretchMaterial(false, true), hawa: monumentMaterial(), flat: pavedMaterial(), photo: photoMaterial(), front: photoMaterial(true), auto: photoMaterial() };
   const meshes = [], moving = [], memory = { bytes: 0 };
-  let ready = false, people = null, timing = null, front = false, parked = null, riding = null, life = { crowd: 1, open: 1, traffic: 1 };
+  let ready = false, people = null, standing = [], timing = null, front = false, parked = null, riding = null, life = { crowd: 1, open: 1, traffic: 1 };
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -133,7 +133,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         const still = name === 'parked', count = { scooter: 10, scooter2: 9, auto: 8, car: 5, car2: 3, rickshaw: 4 }[name], mesh = new InstancedMesh(shape(part), materials.solid, still ? PARKED.length : phone ? Math.ceil(count * 0.7) : count);
         mesh.frustumCulled = false;
         mesh.receiveShadow = true;
-        mesh.userData = { triangles: part.index.length / 3 * mesh.count, full: mesh.count };
+        mesh.userData = { name, triangles: part.index.length / 3 * mesh.count, full: mesh.count };
         group.add(mesh);
         if (name === 'auto') riding = mesh;
         if (!still) { moving.push(mesh); continue; }
@@ -148,6 +148,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       ground.setThings([...data.things, ...PARKED.map(([u, v, t]) => { const a = Math.sin(t), b = Math.cos(t); return [v - b, -u - a, v + b, -u + a, 0.7, 0, 'crowd']; })]);
       ground.setLife(life);
       memory.bytes += ground.bytes;
+      standing = data.parked;
       timing = data.ms;
       ready = true;
       onReady(data.bulbs, group.matrixWorld);
@@ -177,7 +178,10 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         pic.set([spots[i * 2], spots[i * 2 + 1], 65535, 0], i * 4);
       }
       if (!await showPhoto('models/auto.webp', materials.auto)) return;
-      for (const [mesh, use] of [[riding, index], [parked, index.slice(0, body)]]) { // nobody sits in the parked ones
+      // The last ten triangles of the body are a hard dark disc below it. The soft patch (soft.js) is there instead. Nobody sits in the parked ones.
+      const plain = index.slice(0, body - 30), manned = new Uint16Array(all - 30);
+      manned.set(plain); manned.set(index.subarray(body), plain.length);
+      for (const [mesh, use] of [[riding, manned], [parked, plain]]) {
         mesh.geometry.dispose();
         mesh.geometry = shape({ position, normal, pic, tint, index: use });
         mesh.material = materials.auto;
@@ -291,6 +295,8 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     },
     get ready() { return ready; },
     get people() { return people; }, // [how busy it must be, x, z] on the map
+    get vehicles() { return parked ? [...moving, parked] : moving; }, // for the patch under them and their lamps (soft.js)
+    get standing() { return standing; }, // what is parked for good, in the street's own axes
     get timing() { return timing; },
     drive(seconds, at, eye) { walker = at && local(at.x, at.z); lens = [...local(eye.x, eye.z), eye.y]; if (ready) placeTraffic(seconds); },
     // On foot at another place the roofs between hide the traffic

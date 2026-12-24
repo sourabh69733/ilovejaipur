@@ -9,7 +9,7 @@ const FLOAT = 1015, NEAREST = 1003, NOT_EQUAL = 517, REPLACE = 7681; // three's 
 const POSE = /* glsl */`
   attribute vec4 part; attribute float row;
   uniform highp sampler2D uFolk; uniform vec3 uSun;
-  varying vec3 vDye; varying vec3 vRest; varying float vUp;
+  varying vec3 vDye; varying vec3 vRest; varying float vUp; varying float vLamp;
   vec4 told(int k) { return texelFetch(uFolk, ivec2(k, int(row + .5)), 0); }
   vec3 dye(float v) { vec3 c = vec3(floor(v / 65536.), mod(floor(v / 256.), 256.), mod(v, 256.)) / 255.; return pow(c, vec3(2.2)); }
   // Turns about a line across the body at height y and depth z. Forward for what hangs below it, backward for what stands on it.
@@ -58,6 +58,7 @@ const POSE = /* glsl */`
     vDye = slot < .5 ? dye(dyes.x) : slot < 1.5 ? dye(dyes.y) : slot < 2.5 ? dye(dyes.z) : slot < 3.5 ? dye(dyes.w) : slot < 4.5 ? dye(last.x > .5 ? dyes.x : dyes.z) : slot < 5.5 ? dye(size.x) : slot < 6.5 ? dye(size.y) : slot < 7.5 ? vec3(.8) : vec3(.014);
     vDye *= part.w / 200.;
     vUp = max(0., p.y - ground);
+    vLamp = last.y * (.6 + .4 * n.y); // lamp light, from above
   }`;
 
 export function createFolk({ shared, phone, most }) {
@@ -73,14 +74,14 @@ export function createFolk({ shared, phone, most }) {
       .replace('#include <beginnormal_vertex>', 'vec3 stood, objectNormal; float ground; stand(stood, objectNormal, ground);')
       .replace('#include <begin_vertex>', 'vec3 transformed = stood;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vDye; varying vec3 vRest; varying float vUp;\nuniform sampler2D uNoise; uniform float uNight;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vDye; varying vec3 vRest; varying float vUp; varying float vLamp;\nuniform sampler2D uNoise; uniform float uNight;')
       .replace('#include <color_fragment>', /* glsl */`
         // Fades out close to the eye, so nobody fills the screen when the view passes through them
         vec2 cell = mod(floor(gl_FragCoord.xy), 4.); float order = (mod(cell.x + cell.y * 2., 4.) * 4. + mod(cell.y + cell.x * 2., 4.) + .5) / 16.;
         if (order > smoothstep(.5, 1.15, length(vViewPosition))) discard;
         vec4 grain = texture2D(uNoise, vec2(vRest.x * 1.7 + vRest.z * 1.1, vRest.y * 1.3));
         vec3 base = vDye * (.90 + .2 * grain.g) * (.82 + .18 * smoothstep(0., .9, vUp));
-        vec3 glow = base * vec3(1., .62, .30) * (exp(-vUp * .34) + .16) * uNight * .5;`)
+        vec3 glow = base * vec3(1., .62, .30) * ((exp(-vUp * .34) + .16) * .48 + vLamp * .75) * uNight;`)
       .replace('#include <emissivemap_fragment>', 'diffuseColor.rgb = base;\ntotalEmissiveRadiance += glow;');
   };
   // Everybody's shadow, laid flat on the ground away from the sun. Drawn only where the ground is lit, and only once per point.
@@ -95,17 +96,6 @@ export function createFolk({ shared, phone, most }) {
       .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>');
   };
   shade.customProgramCacheKey = () => 'folkshade';
-  // A soft dark patch under everybody, also in the shade and at night
-  const patch = new MeshLambertMaterial({ transparent: true, depthWrite: false });
-  patch.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, own);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float row; uniform highp sampler2D uFolk; varying vec2 vAt;')
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
-      .replace('#include <begin_vertex>', 'vec4 spot = texelFetch(uFolk, ivec2(0, int(row + .5)), 0); vAt = position.xz; vec3 transformed = position * .42 + spot.xyz + vec3(0., .02, 0.);');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;')
-      .replace('#include <opaque_fragment>', 'float r = min(1., length(vAt)); outgoingLight = vec3(.03); diffuseColor.a = .5 * (1. - r) * (1. - r);\n#include <opaque_fragment>');
-  };
-  patch.customProgramCacheKey = () => 'folkpatch';
 
   let Row = null; // three's class for one number per person: the bundle has it only inside InstancedMesh
   const still = new Matrix4();
@@ -128,7 +118,7 @@ export function createFolk({ shared, phone, most }) {
   };
   const ROOM = phone ? [most, 40, 8] : [most, 90, 22];
   const looks = {}, shades = {};
-  let patches = null;
+  let made = false, count = 0;
   const ready = (async () => { // a shape at a time, so the page never stalls
     for (const fine of [0, 1, 2]) for (const kind of KINDS) {
       const b = makeBody(kind, fine), part = { position: new BufferAttribute(b.position, 3), normal: new BufferAttribute(b.normal, 4, true), part: new BufferAttribute(b.part, 4), index: new BufferAttribute(b.index, 1) };
@@ -137,11 +127,7 @@ export function createFolk({ shared, phone, most }) {
       if (!fine) shades[kind] = many(shape(part), shade, phone ? 40 : 120, 1);
       await new Promise((done) => setTimeout(done));
     }
-    const disc = new BufferGeometry(), n = 10, points = [0, 0, 0];
-    for (let k = 0; k < n; k++) points.push(Math.cos(k / n * Math.PI * 2) * 1.05, 0, -Math.sin(k / n * Math.PI * 2) * 1.05);
-    disc.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
-    disc.setIndex(Array.from({ length: n }, (_, k) => [0, k + 1, (k + 1) % n + 1]).flat());
-    patches = many(disc, patch, most, 1);
+    made = true;
   })();
 
   let drawn = 0;
@@ -154,15 +140,16 @@ export function createFolk({ shared, phone, most }) {
     drawn += n * mesh.userData.triangles;
   };
   return {
-    group, table, memory, ready, materials: [skin, shade, patch], room: ROOM,
+    group, table, memory, ready, materials: [skin, shade], room: ROOM,
     get triangles() { return drawn; },
-    // lists: for each kind three lists of rows, far to near. dark: for each kind the rows with a shadow. all: rows with a patch.
+    get count() { return count; }, // rows of the table in use: soft.js reads them for the patch under everybody
+    // lists: for each kind three lists of rows, far to near. dark: for each kind the rows with a shadow. all: every row in use.
     show(lists, dark, all, sun) {
-      if (!patches) return;
+      if (!made) return;
+      count = all.length;
       drawn = 0;
       own.uSun.value = sun ?? [0, 0, 0];
       for (const kind of KINDS) { for (const fine of [0, 1, 2]) show(looks[`${kind}${fine}`], lists[kind][fine]); show(shades[kind], sun ? dark[kind] : []); }
-      show(patches, all);
       picture.needsUpdate = true;
     },
   };

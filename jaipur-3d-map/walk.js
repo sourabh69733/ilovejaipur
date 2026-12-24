@@ -107,7 +107,7 @@ export function createGround(map, plane, back) {
     height: (x, z) => low + mix(floor, ...plane(x, z)),
     setThings(list) { things = list.map(([ax, az, bx, bz, r, need, kind]) => ({ a: [ax, az], b: [bx, bz], x: (ax + bx) / 2, z: (az + bz) / 2, r, need, kind })); },
     setLife(next) { life = next; },
-    get things() { return things.map((t) => ({ ...t, at: back(t.x, t.z), on: life[t.kind] >= t.need })); },
+    get things() { return things.map((t) => ({ ...t, at: back(t.x, t.z), ends: [back(...t.a), back(...t.b)], on: life[t.kind] >= t.need })); },
     solid(x, y, z) { const [p, q] = plane(x, z), i = Math.round((p - x0) / cell), j = Math.round((q - z0) / cell); return i >= 0 && j >= 0 && i < w && j < h && y < (map.tall ?? 5) && !!(solid[j * w + i] & (y < 1.55 ? 1 : y < 3 ? 2 : 4)); },
     get bytes() { return dist.byteLength + floor.byteLength + solid.byteLength; },
   };

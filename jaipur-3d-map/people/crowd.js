@@ -143,7 +143,7 @@ export function createCrowd({ shared, phone, outfit }) {
   const lists = Object.fromEntries(KINDS.map((k) => [k, [[], [], []]])), dark = Object.fromEntries(KINDS.map((k) => [k, []]));
   const here = (place) => { const m = life * (place.open ? 1 : 0); return place.list.filter((p) => p.need <= m); };
   return {
-    group: folk.group, me, memory: folk.memory, ready: folk.ready, materials: folk.materials, add, remove,
+    group: folk.group, folk, me, memory: folk.memory, ready: folk.ready, materials: folk.materials, add, remove,
     setLife(crowd) { life = crowd; },
     setOpen(id, on) { const p = places.get(id); if (p) p.open = on; },
     get triangles() { return folk.triangles; },

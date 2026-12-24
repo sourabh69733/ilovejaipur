@@ -161,6 +161,15 @@ put a visitor down. The camera is 3.8 m behind, so look at a new one at both siz
 visitor. Strangers keep out of the way by themselves (`inWay` in `people/crowd.js`), and so does traffic (`dodge` in `real/stretch.js`).
 `up` is the tilt on a phone, for a building whose top would be cut off.
 
+## Evening light
+
+There are no real lights after sunset. `real/soft.js` draws the soft dark under everybody and every vehicle, and the vehicles' lamps with their light on
+the road, in two draw calls. `real/lamps.js` holds the pools of light under the street lamps, which are worked out in the ground's own materials.
+
+- Move a lamp post, and its pool has to move in `lamps.js` too. The posts of Albert Hall, the garden and Masala Chowk are found by themselves (`ram-niwas.js`).
+- A new kind of vehicle needs a row in `LAMPS` in `soft.js` for its lamps. Its dark patch comes by itself if it is among `vehicles` in `real/stretch.js`.
+- Strengths are in one line each: `firm.value.set` for the patches, `kind.power * 1.5` for the light on the road.
+
 ## The kite game
 
 `jaipur-3d-map/kite/` loads only when somebody presses "Fly a kite" at Jal Mahal. `flight.js` is how the kite flies, `sky.js` draws it, `game.js` is the rest.
