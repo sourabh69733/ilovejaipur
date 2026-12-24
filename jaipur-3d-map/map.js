@@ -591,7 +591,8 @@ async function create({ tapped, watch, params, onFail }) {
 
   // Less detail far away: only the first, larger buildings of each tile are drawn.
   // If the view would still draw too many triangles, the farthest tiles give up detail first.
-  const BUDGET = phone ? { view: 100e3, shadow: 60e3 } : { view: 450e3, shadow: 350e3 };
+  const BUDGET = phone ? { view: 100e3, shadow: 60e3, all: 175e3 } : { view: 450e3, shadow: 350e3, all: 760e3 };
+  let viewCost = 0, planned = 0, plannedThen = 0; // what the last frame without shadows drew, and what was planned for this one and that one
   function setDetail() {
     const reach = LEVELS[level].reach * (phone ? 1 : 1.7), seen = [];
     camera.updateMatrixWorld();
@@ -617,14 +618,23 @@ async function create({ tapped, watch, params, onFail }) {
       if (t.detail) { total -= (t.ends[t.detail] - t.ends[t.detail - 1]) / 3; t.detail--; }
     }
     for (const t of tiles.values()) if (t.mesh) t.mesh.geometry.setDrawRange(0, t.ends[t.detail]);
+    planned = stretchCost + placeCost + total;
   }
-  // Tiles nearest the middle of the view cast shadows, until the shadow budget is spent.
+  // Tiles nearest the middle of the view cast shadows, until the shadow budget is spent. A frame that draws the shadows again has
+  // less to spend if the view itself is heavy, so that it is not the one frame that stutters.
   function setCasters() {
     const going = phone && nav.flying && chosen ? hostOf(chosen.id) : null; // in flight on a phone only the place you are going to has shadows
-    let left = BUDGET.shadow;
-    if (stretch?.ready) left = Math.max(left * 0.25, left - stretch.casters(shadowMiddle, going && going !== 'hawa-mahal' ? -1e4 : phone && chosen && chosen.id !== 'hawa-mahal' ? shadowHalf * 0.5 : shadowHalf)); // from another place its street's shadows cannot be made out
-    for (const p of live.values()) if (p.made) left = Math.max(BUDGET.shadow * 0.25, left - p.made.casters((!going || going === p.id) && p.made.distanceTo(shadowMiddle) < shadowHalf * 1.42 + 120));
-    if (going) left = 0;
+    const view = viewCost + Math.max(0, planned - plannedThen);
+    let left = Math.min(BUDGET.shadow, BUDGET.all - view), least = BUDGET.shadow * 0.25;
+    const spend = (cost) => { left -= cost; least = clamp(BUDGET.all - view - (spent += cost), 0, least); };
+    let spent = 0;
+    for (const p of live.values()) if (p.made) spend(p.made.casters((!going || going === p.id) && p.made.distanceTo(shadowMiddle) < shadowHalf * 1.42 + 120));
+    if (stretch?.ready) {
+      const away = chosen && chosen.id !== 'hawa-mahal', cost = stretch.casters(shadowMiddle, going && away ? -1e4 : phone && away ? shadowHalf * 0.5 : shadowHalf); // from another place its street's shadows cannot be made out
+      if (away && view + spent + cost > BUDGET.all) stretch.casters(shadowMiddle, -1e4);
+      else spend(phone && view + spent + cost > 190e3 ? stretch.casters(shadowMiddle, nav.flying ? -1e4 : shadowHalf * 0.4) : cost); // only what is nearest
+    }
+    left = going ? 0 : Math.max(least, left);
     const near = [...tiles.values()].filter((t) => t.mesh).sort((a, b) => a.middle.distanceTo(shadowMiddle) - b.middle.distanceTo(shadowMiddle));
     for (const t of near) {
       const inside = t.middle.distanceTo(shadowMiddle) < shadowHalf * 1.42 + ROUND, cost = t.mesh.visible ? t.ends[t.detail] / 3 : 0;
@@ -715,7 +725,7 @@ async function create({ tapped, watch, params, onFail }) {
     sun.visible = sunUp;
     if (sun.castShadow !== on) { sun.castShadow = on; shadowStale = true; }
     if (!on) return;
-    if (flew && !nav.flying) shadowStale = true;
+    if (flew && !nav.flying) { flew = false; shadowStale = true; invalidate(); return; } // in the next frame: this one already has more detail to draw
     flew = nav.flying;
     const half = clamp(nav.span * 1.15, 130, 1500);
     const moved = shadowMiddle.distanceTo(nav.target) > shadowHalf * 0.22 || half > shadowHalf * 1.15 || half < shadowHalf * 0.6;
@@ -824,8 +834,9 @@ async function create({ tapped, watch, params, onFail }) {
       ground.position.set(camera.position.x, 0, camera.position.z);
       setMonument(); setDetail(); setShadow(now); signs.place();
       renderer.info.reset();
-      const before = performance.now();
+      const before = performance.now(), drewShadows = renderer.shadowMap.needsUpdate;
       renderer.render(scene, camera);
+      if (!drewShadows) { viewCost = renderer.info.render.triangles; plannedThen = planned; }
       readout.frame(performance.now() - before, renderer.info.render, renderer.shadowMap.needsUpdate);
       if (!firstView && t0Ready()) { firstView = performance.now() - tapped; lastMove = now; readout.first(firstView); if (!changing || changing.ms) busy(''); if (!changing) announce('The 3D map is open.'); signs.load(); manage(); if (failed.has('hawa-mahal') && (!chosen || chosen.id === 'hawa-mahal')) sayFailed(ui?.byId.get('hawa-mahal')); }
     }

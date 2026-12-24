@@ -3,10 +3,10 @@
 import { Group, Mesh, BufferGeometry, BufferAttribute } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
 
 // Per place: its colour, its middle [x, y], the way its width runs [east, north], then the blocks:
-// [across, back, wide, deep, from, to, how much of its width the top keeps]
+// [across, back, wide, deep, from, to, how much of its width the top keeps, how far the top leans to one end]
 const MASSES = {
   'hawa-mahal': ['#C9785C', [2154.6, 2102], [-0.246, 0.969], [[0, 0, 31, 7, 0, 15, 1], [0, 0, 23, 6, 15, 20, 1], [0, 0, 12, 5, 20, 26, 0.6]]],
-  'jantar-mantar': ['#CDA873', [1961, 2170], [0, 1], [[-14, 0, 14, 4, 0, 9, 1], [0, 0, 14, 4, 0, 16, 1], [14, 0, 14, 4, 0, 23, 0.8], [0, 0, 34, 40, 0, 1.2, 1]]],
+  'jantar-mantar': ['#CDA873', [1961, 2170], [0, 1], [[0, 0, 44, 4, 0, 23, 0.03, 1]]],
   'albert-hall': ['#D6BC94', [1434.7, 749.7], [0.979, 0.206], [[0, 0, 67, 52, 0, 9, 1], [0, 0, 42, 30, 9, 15, 1], [0, 0, 16, 16, 15, 25, 0.35]]],
   'masala-chowk': ['#A9583F', [1543.7, 598], [0.983, 0.186], [[0, 15, 34, 5, 0, 3.6, 1], [-15, 0, 5, 24, 0, 3.6, 1], [15, 0, 5, 24, 0, 3.6, 1]]],
   'jal-mahal': ['#C99566', [4049, 5393], [0.13, -0.99], [[0, 0, 66, 66, -1, 9, 1], [-28, -28, 10, 10, 9, 16, 0.4], [28, -28, 10, 10, 9, 16, 0.4], [-28, 28, 10, 10, 9, 16, 0.4], [28, 28, 10, 10, 9, 16, 0.4]]],
@@ -18,8 +18,8 @@ export function createMasses({ ids, material, floor }) {
   const group = new Group(), all = new Map();
   for (const id of ids) {
     const [hex, [mx, my], [e, n], blocks] = MASSES[id], p = [], normal = [], index = [], colour = rgb(hex);
-    for (const [s, d, w, l, from, to, keep] of blocks) {
-      const at = (a, b, y, k = 1) => { const u = s + a * w / 2 * k, v = d + b * l / 2 * k; return [u * e - v * n, y, -(u * n + v * e)]; };
+    for (const [s, d, w, l, from, to, keep, lean = 0] of blocks) {
+      const at = (a, b, y, k = 1) => { const u = s + (a * k + lean * (1 - k)) * w / 2, v = d + b * l / 2 * k; return [u * e - v * n, y, -(u * n + v * e)]; };
       const face = (list, [nx, ny, nz]) => { const o = p.length / 3; for (const q of list) { p.push(...q); normal.push(nx * 127, ny * 127, nz * 127, 0); } index.push(o, o + 1, o + 2, o, o + 2, o + 3); };
       for (const [a, b, a2, b2] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) { const u = (a + a2) / 2, v = (b + b2) / 2; face([at(a, b, from), at(a2, b2, from), at(a2, b2, to, keep), at(a, b, to, keep)], [u * e - v * n, 0, -(u * n + v * e)]); }
       face([at(-1, -1, to, keep), at(1, -1, to, keep), at(1, 1, to, keep), at(-1, 1, to, keep)], [0, 1, 0]);
