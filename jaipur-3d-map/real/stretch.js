@@ -204,7 +204,8 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     });
     const at = [0];
     smooth.forEach((p, i) => { const q = smooth[(i + 1) % smooth.length]; at.push(at[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); });
-    return { smooth, at, length: at[at.length - 1] };
+    const way = smooth.map((p, i) => { const n = smooth.length, a = smooth[(i - 1 + n) % n], b = smooth[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }); // the direction at each point, so bends are smooth
+    return { smooth, at, way, length: at[at.length - 1] };
   });
   const matrix = new Matrix4();
   let clock = 0, walker = null, lens = null; // where you are, and the camera: [u, v, height]
@@ -254,12 +255,12 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     const total = moving.reduce((t, m) => t + m.count, 0);
     for (const mesh of moving) {
       for (let i = 0; i < mesh.count; i++, n++) {
-        const lane = n % 3, { smooth, at, length } = paths[lane], slot = Math.floor(n / 3) / Math.ceil(total / 3);
+        const lane = n % 3, { smooth, at, way, length } = paths[lane], slot = Math.floor(n / 3) / Math.ceil(total / 3);
         const s = (slot * length + (n * 37 % 11) * 0.5 + clock * SPEED[lane]) % length;
         let k = Math.min(smooth.length - 1, Math.floor(s / length * smooth.length));
         while (k > 0 && at[k] > s) k--;
         while (k < smooth.length - 1 && at[k + 1] < s) k++;
-        const a = smooth[k], b = smooth[(k + 1) % smooth.length], t = (s - at[k]) / (at[k + 1] - at[k] || 1), fu = (b[0] - a[0]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1), fv = (b[1] - a[1]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+        const a = smooth[k], b = smooth[(k + 1) % smooth.length], t = (s - at[k]) / (at[k + 1] - at[k] || 1), p = way[k], q = way[(k + 1) % way.length], gu = p[0] + (q[0] - p[0]) * t, gv = p[1] + (q[1] - p[1]) * t, l = Math.hypot(gu, gv) || 1, fu = gu / l, fv = gv / l;
         const d = drivers[n] ??= { over: 0, rate: 0, side: 0, out: false };
         let u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t;
         if (seconds) { // a little at a time, so turning the view never makes one jump sideways
