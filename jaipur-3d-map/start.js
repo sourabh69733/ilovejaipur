@@ -24,6 +24,25 @@ const CODE = ['vendor/three-0.187.0.c1c8ac9e.min.js', 'map.js', 'sun.js', 'reado
   'people/crowd.js', 'people/draw.js', 'people/body.js', 'people/person.js', 'people/self.js', 'real/look.js', 'real/stretch.js'];
 const fetchAhead = () => { for (const file of CODE) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: file })); };
 
+// The place in the address, by what this page itself says about it: named on the button, and with its picture for who followed a link
+const main = $('#start'), plainText = main.textContent;
+function nameStart() {
+  const id = new URLSearchParams(location.search).get('place'), place = [...document.querySelectorAll('.place')].find((p) => p.id === id), hidden = (root.dataset.hide ?? '').split(/\s+/).includes(id);
+  const name = place?.querySelector('h3').lastChild.textContent.trim(), built = !!place?.querySelector('[data-go]');
+  main.textContent = !name || hidden ? plainText : built ? `See ${name} in 3D` : `See ${name} on the map`;
+  return { id, place, name, built, hidden };
+}
+function greet() {
+  const { id, place, name, built, hidden } = nameStart(), box = $('#linked'), [picture, text] = box.children;
+  if (!id) return;
+  box.hidden = false;
+  if (!name || hidden) { text.textContent = name ? `Your link goes to ${name}, which is switched off for now. The other places are here.` : 'Your link names a place that is not on this map. The ones we have are below.'; return; }
+  picture.src = place.querySelector('img').src;
+  picture.hidden = false;
+  text.append(`Your link goes to ${name}. ${built ? 'It is built in 3D.' : 'It is on the map with its hours and prices, but not built in 3D yet.'} `, Object.assign(document.createElement('a'), { href: `#${id}`, textContent: `Read about ${name}` }));
+}
+greet();
+
 let map = null, busy = false, scrolled = 0, from = null;
 async function start(place, button) {
   if (busy) return;
@@ -78,6 +97,7 @@ function close() {
   $('#map').hidden = true;
   page.hidden = false;
   root.classList.remove('mapping');
+  nameStart(); // you may have gone somewhere else meanwhile
   scrollTo(0, scrolled);
   from?.focus({ preventScroll: true });
 }
