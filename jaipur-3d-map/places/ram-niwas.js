@@ -1,6 +1,7 @@
 // Albert Hall, the garden round it and Masala Chowk on the main thread: their stone, the lamps, and the walk between them.
 // One area for two places on the list: `guest` is what Masala Chowk has of its own.
-import { Group, Mesh, Points, MeshLambertMaterial, BufferGeometry, BufferAttribute, DataTexture, Texture, Box3, Vector2, Vector3, DoubleSide, SRGBColorSpace, LinearMipmapLinearFilter } from '../vendor/three-0.187.0.min.js';
+import { Group, Mesh, Points, MeshLambertMaterial, BufferGeometry, BufferAttribute, DataTexture, Texture, Box3, Vector2, Vector3, DoubleSide, SRGBColorSpace, LinearMipmapLinearFilter } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
+import { get, work } from '../get.js';
 import { createGround, measured } from '../walk.js';
 import { inPieces, coarsen, drawnBy, castBy } from './pieces.js';
 
@@ -115,7 +116,8 @@ function stoneMaterial(shared, own, holes) {
   return material;
 }
 
-export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
+// without: a place of the two that is switched off
+export function createPlace({ renderer, phone, look, lampMaterial, onChange, onMissing, without }) {
   const group = new Group(), mirror = new Group();
   group.position.set(MIDDLE[0], 0, -MIDDLE[1]);
   const blank = new DataTexture(new Uint8Array([205, 180, 140, 255]), 1, 1), own = { uStone: { value: blank }, uSheet: { value: 0 }, uPosts: { value: Array.from({ length: 6 }, () => new Vector2(1e4, 1e4)) } };
@@ -136,6 +138,7 @@ export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
     return g;
   };
   const add = (part, material, shadow) => {
+    if (!part.index.length) return [];
     const whole = shape(part), list = part.pieces ? inPieces(part, whole, material, shadow) : [new Mesh(whole, material)];
     if (!part.pieces) { list[0].receiveShadow = true; list[0].castShadow = list[0].userData.shadow = shadow; }
     for (const m of list) { group.add(m); meshes.push(m); }
@@ -145,9 +148,7 @@ export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
   async function photo() {
     for (const name of [phone ? 'stone-1024.avif' : 'stone-2048.avif', 'stone-1024.webp']) { // the second for browsers that cannot read AVIF
       try {
-        const r = await fetch(new URL(`./ram-niwas/${name}`, import.meta.url));
-        if (!r.ok) throw new Error(`${r.status} for ${name}`);
-        const blob = await r.blob(), image = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
+        const blob = await get(`places/ram-niwas/${name}`), image = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
         if (disposed) { image.close(); return; }
         memory.download += blob.size;
         picture = new Texture();
@@ -159,16 +160,12 @@ export function createPlace({ renderer, phone, look, lampMaterial, onChange }) {
         return;
       } catch (error) { console.warn(error); }
     }
+    if (!disposed) onMissing();
   }
 
   const ready = (async () => {
     const t0 = performance.now(), pictures = photo();
-    const data = await new Promise((done, fail) => {
-      const worker = new Worker(new URL('./ram-niwas-worker.js', import.meta.url));
-      worker.onmessage = ({ data }) => { worker.terminate(); if (data.error) fail(new Error(data.error)); else done(data); };
-      worker.onerror = (e) => { worker.terminate(); fail(new Error(e.message)); };
-      worker.postMessage({ phone });
-    });
+    const data = await work('places/ram-niwas-worker.js', { phone, without });
     await Promise.race([pictures, new Promise((done) => setTimeout(done, 1500))]); // plain colours only if the picture is slow
     if (disposed) return;
     const { parts } = data;

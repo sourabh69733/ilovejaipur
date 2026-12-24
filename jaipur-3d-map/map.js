@@ -2,7 +2,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, Matrix4, Box3, Sphere, Raycaster, Vector2, Frustum, Fog,
   HemisphereLight, DirectionalLight, Mesh, InstancedMesh, Group, Points, BufferGeometry, BufferAttribute, PCFShadowMap, ShaderMaterial, DoubleSide,
-} from './vendor/three-0.187.0.min.js';
+} from './vendor/three-0.187.0.c1c8ac9e.min.js';
 import { sunAt, sunTimes, clock, hourAt } from './sun.js';
 import { createReadout } from './readout.js';
 import { createNav } from './nav.js';
@@ -10,6 +10,7 @@ import { createWorld } from './world.js';
 import { createPlaces } from './places.js';
 import { createCrowd } from './people/crowd.js';
 import { createSelf, createPad, outfit, pov } from './people/self.js';
+import { getJson, urlOf } from './get.js';
 
 // Where Hawa Mahal's front stands, and the way it faces.
 const PLACE = { x: 2159.4, z: -2100.8 };
@@ -60,7 +61,7 @@ async function create({ tapped, watch, params }) {
   const real = params.get('look') !== 'old' && typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype;
   const [look, builder] = await Promise.all(real ? [import('./real/look.js'), import('./real/stretch.js')] : [import('./look.js'), import('./hawa.js')]);
   const { buildingMaterial, streetMaterial, monumentMaterial, lampMaterial, makeGround, makeSky, lightAt, shared, setup } = look;
-  const getPlaces = real ? fetch('places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
+  const getPlaces = real ? getJson('places.json').catch(() => null) : Promise.resolve(null);
   const canvas = $('#view');
   const phone = matchMedia('(pointer: coarse)').matches || innerWidth < 820;
   const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
@@ -116,8 +117,7 @@ async function create({ tapped, watch, params }) {
     pick(true);
     invalidate();
   }
-  const getIndex = fetch('tiles/index.json').then((r) => { if (!r.ok) throw new Error('No tile list'); return r.json(); });
-  const index = await getIndex;
+  const index = await getJson('tiles/index.json');
   const [WIDTH, HEIGHT] = index.size, TILE = index.tile, ROUND = TILE * 0.75; // ROUND: from a tile's middle to past its corner
 
   /* ---------- controls ---------- */
@@ -136,7 +136,7 @@ async function create({ tapped, watch, params }) {
   }
 
   // The hills and lakes. Read after the map's parts exist, as its arrival changes them.
-  const worldLoad = world?.load(new URL('places/terrain.bin.gz', import.meta.url)).then((bytes) => {
+  const worldLoad = world?.load().then((bytes) => {
     totals.bytes += bytes; totals.memory += world.memory.bytes;
     ground.visible = false;
     nav.setBounds(AROUND, 12000);
@@ -274,7 +274,7 @@ async function create({ tapped, watch, params }) {
     if (guest) live.set(guest, entry(guest));
     BUILDS[id]().then(({ createPlace }) => {
       if (live.get(id) !== p) return null;
-      p.made = createPlace({ renderer, phone, world, look, lampMaterial: materials.lamp, onChange: () => { if (live.get(id) === p) count(p); shadowStale = true; invalidate(); } });
+      p.made = createPlace({ renderer, phone, world, look, lampMaterial: materials.lamp, onMissing: () => {}, onChange: () => { if (live.get(id) === p) count(p); shadowStale = true; invalidate(); } });
       scene.add(p.made.group, p.made.mirror);
       return p.made.ready.then(() => {
         if (live.get(id) !== p) return;
@@ -374,7 +374,7 @@ async function create({ tapped, watch, params }) {
     inFlight--;
     const t = tiles.get(id);
     if (error) {
-      t.state = ++t.tries < 3 ? 'none' : 'failed';
+      t.state = ++t.tries < 2 ? 'none' : 'failed';
       if (t.state === 'failed') console.warn('Tile left out:', error);
     } else arrived.push([t, tile]);
     stream();
@@ -405,7 +405,7 @@ async function create({ tapped, watch, params }) {
     for (const [, id, t] of wanted.slice(0, Math.max(0, most - inFlight))) {
       t.state = 'loading';
       inFlight++;
-      worker.postMessage({ id, url: new URL(`tiles/${id}.bin.gz`, import.meta.url).href, tx: t.x, ty: t.y, size: TILE, cell: index.cell, real });
+      worker.postMessage({ id, url: urlOf(`tiles/${id}.bin.gz`), tx: t.x, ty: t.y, size: TILE, cell: index.cell, real });
     }
   }
 

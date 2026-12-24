@@ -1,4 +1,6 @@
 // The small overview map: where you are, which way you look, and which streets you can walk. North is up.
+import { getJson } from './get.js';
+
 const NEAR = 430; // metres across on the closer of its two scales
 const COLOURS = { land: '#F6E7D2', street: '#FFFFFF', edge: '#E2C9A6', walk: '#B04A56', ink: '#4B1727', cream: '#FFF6E9' };
 
@@ -84,9 +86,7 @@ export function createOverview({ canvas, size: [WIDTH, HEIGHT], walks, marks, on
     draw,
     async load() {
       try {
-        const r = await fetch(new URL('./overview.json', import.meta.url));
-        if (!r.ok) throw new Error(`${r.status} for overview.json`);
-        data = await r.json();
+        data = await getJson('overview.json');
         canvas.hidden = false;
         if (last) draw(last);
       } catch (error) { console.warn(error); } // the map works without it

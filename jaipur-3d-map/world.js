@@ -1,14 +1,13 @@
 // The land between the ten places: hills and lakes from Copernicus GLO-30 (places/LICENSE.txt). One coarse ground for all of
 // Jaipur, and a finer one around a place that has its own. Units as in map.js: metres, x east, y up, z south.
-import { Group, Mesh, BufferGeometry, BufferAttribute, MeshLambertMaterial, ShaderMaterial, Color, Box3, Sphere, Vector3 } from './vendor/three-0.187.0.min.js';
+import { Group, Mesh, BufferGeometry, BufferAttribute, MeshLambertMaterial, ShaderMaterial, Color, Box3, Sphere, Vector3 } from './vendor/three-0.187.0.c1c8ac9e.min.js';
+import { get } from './get.js';
 
 const APRON = 25000; // the coarse ground's edge runs on flat to the horizon
 
 // Reads a ground file made by tools/3d-tiles/terrain.py.
-export async function readGround(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${r.status} for ${url}`);
-  const blob = await r.blob(), data = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+export async function readGround(name) {
+  const blob = await get(name), data = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const n = new DataView(data).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n)));
   const cells = head.nx * head.ny;
   return { ...head, heights: new Int16Array(data, 4 + n, cells), kinds: new Uint8Array(data, 4 + n + cells * 2, cells), bytes: blob.size };
@@ -158,8 +157,8 @@ export function createWorld({ scene, shared, sky }) {
     get ready() { return !!coarse; },
     get grid() { return coarse; },
     memory, materials: [dry, wet, finer],
-    async load(url) {
-      coarse = await readGround(url);
+    async load() {
+      coarse = await readGround('places/terrain.bin.gz');
       coarseMesh = groundMesh(coarse, dry, 'apron', 4);
       memory.bytes += coarseMesh.userData.bytes;
       scene.add(coarseMesh);

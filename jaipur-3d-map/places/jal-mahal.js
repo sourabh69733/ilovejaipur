@@ -1,5 +1,6 @@
 // Jal Mahal on the main thread: its finer ground, the palace and its reflection, the promenade, and the walk along it.
-import { Group, Mesh, BufferGeometry, BufferAttribute, Points, Box3, Vector3 } from '../vendor/three-0.187.0.min.js';
+import { Group, Mesh, BufferGeometry, BufferAttribute, Points, Box3, Vector3 } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
+import { get, work } from '../get.js';
 import { readGround } from '../world.js';
 import { createGround, measured } from '../walk.js';
 
@@ -7,7 +8,7 @@ const MIDDLE = [4049.46, 5392.94]; // map metres
 const RAD = Math.PI / 180;
 const turnTo = (dx, dz) => Math.atan2(-dx, -dz) / RAD; // the compass turn of a view that looks along dx, dz
 
-export function createPlace({ renderer, phone, world, look, lampMaterial, onChange }) {
+export function createPlace({ renderer, phone, world, look, lampMaterial, onChange, onMissing }) {
   const level = world.lakeAt(MIDDLE[0], -MIDDLE[1]) ?? -27.9;
   const group = new Group(), mirror = new Group();
   group.position.set(MIDDLE[0], level, -MIDDLE[1]);
@@ -48,9 +49,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
     for (const [file, other] of phone ? [['front-1024.avif', 'front-1024.webp']] : [['front-2048.avif', 'front-1024.webp']]) {
       for (const name of [file, other]) {
         try {
-          const r = await fetch(new URL(`./jal-mahal/${name}`, import.meta.url));
-          if (!r.ok) throw new Error(`${r.status} for ${name}`);
-          const blob = await r.blob();
+          const blob = await get(`places/jal-mahal/${name}`);
           const image = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
           if (disposed) { image.close(); return; }
           memory.download += blob.size;
@@ -61,19 +60,15 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
         } catch (error) { console.warn(error); }
       }
     }
+    if (!disposed) onMissing();
   }
 
   const ready = (async () => {
     const t0 = performance.now();
-    const grounded = readGround(new URL('./jal-mahal/ground.bin.gz', import.meta.url));
+    const grounded = readGround('places/jal-mahal/ground.bin.gz');
     const [ground, made] = await Promise.all([
       grounded,
-      new Promise((done, fail) => {
-        const worker = new Worker(new URL('./jal-mahal-worker.js', import.meta.url));
-        worker.onmessage = ({ data }) => { worker.terminate(); if (data.error) fail(new Error(data.error)); else done(data); };
-        worker.onerror = (e) => { worker.terminate(); fail(new Error(e.message)); };
-        grounded.then((g) => { if (!disposed) worker.postMessage({ trees: shoreTrees(g) }); }, fail);
-      }),
+      work('places/jal-mahal-worker.js', grounded.then((g) => ({ trees: shoreTrees(g) }))),
     ]);
     if (disposed) return;
     const { parts, flat, bulbs, shore, length, wide, deck, far, map, things } = made;

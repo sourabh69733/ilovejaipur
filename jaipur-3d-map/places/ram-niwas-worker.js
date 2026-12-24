@@ -153,7 +153,7 @@ function lane() {
   // the lane: a low red wall with a green railing on the north, a hedge on the south
   const wallOn = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), f = lift(towards(p[0], p[1], Math.atan2(q[0] - p[0], q[1] - p[1])), GROUND), green = solid('#2C5A3C'); slab(REDBASE, f, 0, l, 0, 0.5, -0.14, 0.14, 'flrbt', GREY, 0.1); for (const h of [0.62, 1.45]) box(T, f, 0, l, h, h + 0.04, -0.015, 0.015, green, { faces: 'fbt' }); for (let s = 0.1; s < l; s += 0.16) T.quad(f(s - 0.011, 0.5, 0), f(s + 0.011, 0.5, 0), f(s + 0.011, 1.62, 0), f(s - 0.011, 1.62, 0), PLAIN, green); footprint(f, 0, l, -0.15, 0.15); };
   wallOn(along(5.6, 4.6), inChowk(-19.1, 13.4)); raised(GROUND, () => hedge([along(6, -4.3), inChowk(-19, 22.1)], 1.05, 0.8));
-  sign(lift(towards(...along(20, 5.6), Math.atan2(0.979, -0.203)), GROUND));
+  if (WITHOUT !== 'masala-chowk') sign(lift(towards(...along(20, 5.6), Math.atan2(0.979, -0.203)), GROUND));
 }
 // The office building behind the hall, on its mapped outline, plain but not blank
 function offices() {
@@ -207,6 +207,7 @@ const RED = [ // the open parts, shown from high up
   [inChowk(-19.1, 13.6), inChowk(-12, 13.6), inChowk(21.6, 13.6), inChowk(21.6, 22.6), inChowk(-19.1, 22.6)], [inChowk(-10.2, -11.6), inChowk(11.8, -11.6), inChowk(11.8, 13.6), inChowk(-10.2, 13.6)],
 ];
 const made = []; // gates that had to be added
+let WITHOUT = null; // one of the two places, when it is switched off: its ground stays, bare
 
 const STANDS = { // where to stand [x, n], what to look at [x, n], tilt
   front: [inHall(-1.5, 61), inHall(0, 26), 97], verandah: [inHall(-6.4, 30.5), inHall(1, 24), 96], court: [inHall(-21, 10.6), inHall(-20.2, 2), 95], side: [inHall(-46, 30), inHall(-26, 10), 98],
@@ -216,11 +217,11 @@ const STANDS = { // where to stand [x, n], what to look at [x, n], tilt
 onmessage = ({ data } = {}) => {
   try {
     const t0 = performance.now();
-    FINE = !data?.phone;
-    hall(HALL); const t1 = performance.now(), done = () => [S, J, T, H].map((k) => k.i.length / 3), a = done();
+    FINE = !data?.phone; WITHOUT = data?.without;
+    if (WITHOUT !== 'albert-hall') hall(HALL); const t1 = performance.now(), done = () => [S, J, T, H].map((k) => k.i.length / 3), a = done();
     forecourt(); garden(); const b = done();
     const halves = [S, T, H].map((k) => [k.p.length / 3, k.i.length]);
-    flood = 0.35; lane(); chowk(CHOWK); flood = 1; const c = done(), t2 = performance.now();
+    flood = 0.35; lane(); if (WITHOUT !== 'masala-chowk') chowk(CHOWK); flood = 1; const c = done(), t2 = performance.now();
     const stands = Object.fromEntries(Object.entries(STANDS).map(([k, [p, q, tilt]]) => [k, { p, to: [q[0] - p[0], q[1] - p[1]], tilt }]));
     const map = walkable(stands.front.p), open = (x, n) => { const i = Math.round((x - map.x0) / map.cell), j = Math.round((-n - map.z0) / map.cell); return i >= 0 && j >= 0 && i < map.w && j < map.h && map.dist[j * map.w + i] > 66; };
     // Visitors to the hall and its garden, each near something and facing it. The main thread draws them and walks them about.

@@ -1,5 +1,6 @@
 // The detailed stretch on the main thread: puts the worker's shapes on screen, picks their detail, and runs the traffic.
-import { Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, Vector3, Sphere } from '../vendor/three-0.187.0.min.js';
+import { Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, Vector3, Sphere } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
+import { get, urlOf, work } from '../get.js';
 import { createGround, measured } from '../walk.js';
 import { setPictures, stretchMaterial, monumentMaterial, pavedMaterial, photoMaterial } from './look.js';
 
@@ -74,6 +75,12 @@ export const lifeAt = (hour) => Object.fromEntries(Object.entries(BUSY).map(([k,
 // Auto-rickshaws waiting at the kerb: [u, v, turn]
 const PARKED = [[66, -13.2, 1.57], [71, -13.3, 1.5], [44, -19, 0.4], [47, -16, 0.5], [-42, 22, 2.4], [-40, 26, 2.2], [26, 40, 3.2], [30, 41, 3], [-30, -42, 0], [-33, -39, 0.2], [121, 10, 1.6], [180, -13.4, 1.6]];
 
+// The painted walls and the grain, which the whole city uses, when the street itself is switched off or did not load
+export async function loadPictures(renderer, phone) {
+  const { pictures, noise } = await work('real/street-worker.js', {});
+  for (const p of setPictures(pictures, noise, phone ? 4 : 8)) renderer.initTexture(p);
+}
+
 export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   const group = new Group();
   group.position.set(MIDDLE[0], 0, -MIDDLE[1]);
@@ -94,11 +101,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     return g;
   };
 
-  const worker = new Worker(new URL('./street-worker.js', import.meta.url));
-  worker.onerror = (e) => onError(e.message);
-  worker.onmessage = ({ data }) => {
-    worker.terminate();
-    if (data.error) { onError(data.error); return; }
+  work('real/street-worker.js', { url: urlOf('real/street.json') }).then((data) => {
     const pictures = setPictures(data.pictures, data.noise, phone ? 4 : 8);
     const flat = new Mesh(shape(data.flat), materials.flat);
     flat.receiveShadow = true;
@@ -141,23 +144,20 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     // One piece at a time, so the page never stalls
     const next = () => { queue.shift()(); if (queue.length) setTimeout(next); };
     setTimeout(next);
-  };
-  worker.postMessage({ url: new URL('./street.json', import.meta.url).href });
+  }).catch(onError);
 
   // The map calls this after the first view, so the photos never hold it up. Without them the walls stay plain.
-  const preview = showPhoto('hawa-256.webp', materials.front);
+  const preview = showPhoto('photos/hawa-256.webp', materials.front);
   async function loadPhotos() {
     await preview;
-    await showPhoto(phone ? 'hawa-1024.avif' : 'hawa-2048.avif', materials.front, 'hawa-1024.webp');
-    await showPhoto('bazaar.avif', materials.photo, 'bazaar.webp');
+    const all = [await showPhoto(phone ? 'photos/hawa-1024.avif' : 'photos/hawa-2048.avif', materials.front, 'photos/hawa-1024.webp'), await showPhoto('photos/bazaar.avif', materials.photo, 'photos/bazaar.webp')];
     await showAuto();
+    return all.every(Boolean);
   }
   // Swaps the plain auto-rickshaws for the real model. If it does not arrive, the plain ones stay.
   async function showAuto() {
     try {
-      const r = await fetch(new URL(`./models/auto-${phone ? 'low' : 'high'}.bin.gz`, import.meta.url));
-      if (!r.ok) throw new Error(`${r.status} for the auto-rickshaw`);
-      const data = await new Response((await r.blob()).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      const data = await new Response((await get(`real/models/auto-${phone ? 'low' : 'high'}.bin.gz`)).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       const [corners, all, body] = new Uint32Array(data, 0, 3), places = new Int16Array(data, 12, corners * 3), spots = new Uint16Array(data, 12 + corners * 6, corners * 2);
       const index = new Uint16Array(data, 12 + corners * 10, all), normals = new Int8Array(data, 12 + corners * 10 + all * 2, corners * 3);
       const position = new Float32Array(corners * 3), normal = new Int8Array(corners * 4), pic = new Uint16Array(corners * 4), tint = new Uint8Array(corners * 4).fill(255);
@@ -165,7 +165,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         for (let k = 0; k < 3; k++) { position[i * 3 + k] = places[i * 3 + k] / 1000; normal[i * 4 + k] = normals[i * 3 + k]; }
         pic.set([spots[i * 2], spots[i * 2 + 1], 65535, 0], i * 4);
       }
-      if (!await showPhoto('../models/auto.webp', materials.auto)) return;
+      if (!await showPhoto('models/auto.webp', materials.auto)) return;
       for (const [mesh, use] of [[riding, index], [parked, index.slice(0, body)]]) { // nobody sits in the parked ones
         mesh.geometry.dispose();
         mesh.geometry = shape({ position, normal, pic, tint, index: use });
@@ -177,9 +177,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   }
   async function showPhoto(file, material, other) { // other: for browsers that cannot read AVIF
     try {
-      const r = await fetch(new URL(`./photos/${file}`, import.meta.url));
-      if (!r.ok) throw new Error(`${r.status} for ${file}`);
-      const image = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      const image = await createImageBitmap(await get(`real/${file}`), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
       renderer.initTexture(material.userData.show(image, phone ? 4 : 8));
       if (material === materials.front) front = true;
       if (ready) onPhoto();

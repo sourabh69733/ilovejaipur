@@ -1,6 +1,6 @@
 // Draws a part of a place in the pieces its worker cut it into (cutUp in real/stone.js), so what is out of view costs nothing.
 // Its shadow has a simpler list of its own, drawn only into the shadow picture.
-import { Mesh, BufferGeometry, BufferAttribute, Sphere, Vector3 } from '../vendor/three-0.187.0.min.js';
+import { Mesh, BufferGeometry, BufferAttribute, Sphere, Vector3 } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
 
 export function inPieces(part, whole, material, shadow) {
   const make = (index, [from, count, x, y, z, r]) => {

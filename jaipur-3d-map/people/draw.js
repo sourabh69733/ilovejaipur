@@ -1,6 +1,6 @@
 // Draws everybody: a few shapes, repeated on the graphics card. Each person is one row of numbers in a small picture (place,
 // joint angles, colours) which the vertex shader reads, so moving a crowd costs one small upload a frame.
-import { Group, InstancedMesh, BufferGeometry, BufferAttribute, DataTexture, Matrix4, MeshLambertMaterial, DoubleSide } from '../vendor/three-0.187.0.min.js';
+import { Group, InstancedMesh, BufferGeometry, BufferAttribute, DataTexture, Matrix4, MeshLambertMaterial, DoubleSide } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
 import { makeBody, KINDS } from './body.js';
 
 export const WIDE = 8; // numbers of four in a row

@@ -1,7 +1,7 @@
 // Hawa Mahal's street front, built in code from the same storey proportions as the drawing in js/art.js.
 // Local space: x along the front, y up, z out towards the street, in metres. The low wings and the two
 // courtyards behind it come from the map data. Size: 39 m wide from the height raster, 26.5 m (87 ft) to the top.
-import { BufferAttribute, BufferGeometry, Color } from './vendor/three-0.187.0.min.js';
+import { BufferAttribute, BufferGeometry, Color } from './vendor/three-0.187.0.c1c8ac9e.min.js';
 
 // Half width, height and number of projecting bays for each storey.
 // The first storey is split in two: street level, then the first row of bays.

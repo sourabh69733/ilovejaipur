@@ -409,6 +409,7 @@ function vehicles() {
 
 onmessage = async ({ data: { url } }) => {
   try {
+    if (!url) { const pictures = paintAtlas(), noise = paintNoise(); postMessage({ pictures, noise }, [...pictures, noise.buffer]); return; } // the rest of the city needs them too
     const t0 = performance.now(), street = fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status} for ${url}`); return r.json(); });
     const pictures = paintAtlas(), noise = paintNoise(), { units, hawa } = await street, t1 = performance.now();
     ['north', 'south', 'east', 'west', 'middle'].forEach(area);

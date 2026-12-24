@@ -2,7 +2,7 @@
 import {
   Color, Vector3, Mesh, MeshLambertMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, Texture, DataTexture,
   BackSide, DoubleSide, AdditiveBlending, SRGBColorSpace, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping,
-} from '../vendor/three-0.187.0.min.js';
+} from '../vendor/three-0.187.0.c1c8ac9e.min.js';
 
 const atlas = new Texture(), mask = new Texture(), noise = new DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1);
 export const shared = {

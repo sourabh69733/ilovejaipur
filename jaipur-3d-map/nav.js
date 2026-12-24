@@ -2,7 +2,7 @@
 // thumb pad walk, and the mouse or a drag looks. A click lets the page have the mouse, Escape gives it back. You have weight: you
 // speed up, slow down, step up kerbs and slide along walls. The camera is your eyes, or it follows some steps behind you.
 // A view is { target, distance, tilt, turn }: tilt 0 looks straight down, 90 level, more than 90 up. On foot the target is a point 12 m ahead.
-import { Vector2, Vector3, Raycaster } from './vendor/three-0.187.0.min.js';
+import { Vector2, Vector3, Raycaster } from './vendor/three-0.187.0.c1c8ac9e.min.js';
 
 const RAD = Math.PI / 180, AHEAD = 12;
 const WALK = 2.4, RUN = 5.8, GAIN = 16, LOSE = 13; // metres a second, and how much of that you gain or lose each second

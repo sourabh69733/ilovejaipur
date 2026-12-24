@@ -1,7 +1,7 @@
 // Materials, sky and light. Windows, floor lines and lit rooms are drawn by the wall shader, so there are no image files.
 import {
   Color, Mesh, MeshLambertMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, BackSide, AdditiveBlending,
-} from './vendor/three-0.187.0.min.js';
+} from './vendor/three-0.187.0.c1c8ac9e.min.js';
 
 export const shared = { uNight: { value: 0 }, uPixel: { value: 1 } };
 

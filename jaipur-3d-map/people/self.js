@@ -1,7 +1,6 @@
-// Your character: how you look and how you see. A sheet to change both, kept in this browser for the next visit.
+// Your character: how you look and how you see. A sheet to change both. Nothing is stored: it lasts until the page is closed.
 import { DYES, SKINS } from './person.js';
 
-const KEY = 'jaipur-3d-me';
 const LOOKS = {
   traveller: { name: 'Traveller', kind: 'shirt', extras: ['pack', 'hat'], top: '#6C8FB5', low: '#93866F', accent: '#D9C49A', shoe: '#6A452E' },
   kurta: { name: 'Kurta and turban', kind: 'kurta', extras: ['turban', 'moustache'], top: '#F0EADC', low: '#EDE6D6', accent: '#C22C44', shoe: '#6A452E', sleeves: true },
@@ -12,10 +11,7 @@ const LOOKS = {
 const COLOURS = ['#F0EADC', ...DYES.bright.slice(0, 7), '#6C8FB5', '#2F4168', '#3A3E47'];
 const HAIRS = ['#1A1411', '#4A2F1E', '#8A5A30', '#75706A'];
 
-const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
-const saved = read(), one = (v, list, other) => (list.includes(v) ? v : other);
-const state = { look: one(saved.look, Object.keys(LOOKS), 'traveller'), skin: one(saved.skin, SKINS, SKINS[1]), hair: one(saved.hair, HAIRS, HAIRS[0]), top: one(saved.top, COLOURS, null), low: one(saved.low, COLOURS, null), back: saved.back >= 0 && saved.back <= 7 ? saved.back : 3.8, field: saved.field >= 40 && saved.field <= 95 ? saved.field : 60 };
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private browsing: it lasts for this visit */ } };
+const state = { look: 'traveller', skin: SKINS[1], hair: HAIRS[0], top: null, low: null, back: 3.8, field: 60 };
 
 export const pov = { back: state.back, field: state.field };
 export function outfit() {
@@ -29,7 +25,7 @@ export function createSelf({ sheet, button, nav, wear, onShow }) {
   const pick = (label, list, get, set, body) => {
     const row = make('div', { className: 'row' });
     row.setAttribute('role', 'group'); row.setAttribute('aria-label', label);
-    for (const v of list) { const b = body(v); b.type = 'button'; b.addEventListener('click', () => { set(v); keep(); mark(); }); marks.push(() => press(b, get() === v)); row.append(b); }
+    for (const v of list) { const b = body(v); b.type = 'button'; b.addEventListener('click', () => { set(v); mark(); }); marks.push(() => press(b, get() === v)); row.append(b); }
     return [make('h3', { textContent: label }), row];
   };
   const swatch = (name) => (hex) => { const b = make('button', { className: 'swatch', title: hex ?? 'As it comes' }); b.setAttribute('aria-label', hex ? `${name} ${1 + (name === 'Skin' ? SKINS : name === 'Hair' ? HAIRS : COLOURS).indexOf(hex)}` : `${name} as it comes`); if (hex) b.style.background = hex; else b.textContent = '↺'; return b; };
@@ -55,7 +51,6 @@ export function createSelf({ sheet, button, nav, wear, onShow }) {
     range.value = field; degrees.textContent = `${Math.round(field)}°`;
     for (const m of marks) m();
   }
-  let later = 0;
   const show = (on) => {
     if (sheet.hidden !== on) return;
     sheet.hidden = !on;
@@ -68,7 +63,7 @@ export function createSelf({ sheet, button, nav, wear, onShow }) {
   shut.addEventListener('click', () => show(false));
   sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { show(false); e.stopPropagation(); } });
   mark();
-  return { hide: () => show(false), changed() { mark(); clearTimeout(later); later = setTimeout(keep, 400); } };
+  return { hide: () => show(false), changed: mark };
 }
 
 // The thumb pad on touch screens: push it the way you want to go, to its edge to run

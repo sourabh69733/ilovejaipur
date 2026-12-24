@@ -1,5 +1,6 @@
 // Jantar Mantar on the main thread: its stone, the lawns and paths, and the walk through the whole site.
-import { Group, Mesh, MeshLambertMaterial, BufferGeometry, BufferAttribute, DataTexture, Texture, Box3, Vector3, DoubleSide, SRGBColorSpace, LinearMipmapLinearFilter } from '../vendor/three-0.187.0.min.js';
+import { Group, Mesh, MeshLambertMaterial, BufferGeometry, BufferAttribute, DataTexture, Texture, Box3, Vector3, DoubleSide, SRGBColorSpace, LinearMipmapLinearFilter } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
+import { get, work } from '../get.js';
 import { createGround, measured } from '../walk.js';
 import { inPieces, coarsen, drawnBy, castBy } from './pieces.js';
 
@@ -101,7 +102,7 @@ function stoneMaterial(shared) {
   return material;
 }
 
-export function createPlace({ renderer, phone, world, look, onChange }) {
+export function createPlace({ renderer, phone, world, look, onChange, onMissing }) {
   const group = new Group(), mirror = new Group();
   group.position.set(MIDDLE[0], 0, -MIDDLE[1]);
   const materials = { stone: stoneMaterial(look.shared), solid: look.stretchMaterial(), holes: look.stretchMaterial(true), };
@@ -129,9 +130,7 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
   async function photo() {
     for (const name of [phone ? 'stone-1024.avif' : 'stone-2048.avif', 'stone-1024.webp']) { // the second for browsers that cannot read AVIF
       try {
-        const r = await fetch(new URL(`./jantar-mantar/${name}`, import.meta.url));
-        if (!r.ok) throw new Error(`${r.status} for ${name}`);
-        const blob = await r.blob(), image = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
+        const blob = await get(`places/jantar-mantar/${name}`), image = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
         if (disposed) { image.close(); return; }
         memory.download += blob.size;
         picture = materials.stone.userData.show(image, phone ? 4 : 8);
@@ -140,16 +139,12 @@ export function createPlace({ renderer, phone, world, look, onChange }) {
         return;
       } catch (error) { console.warn(error); }
     }
+    if (!disposed) onMissing();
   }
 
   const ready = (async () => {
     const t0 = performance.now(), pictures = photo();
-    const { parts, map, stands, site, pits, people: list } = await new Promise((done, fail) => {
-      const worker = new Worker(new URL('./jantar-mantar-worker.js', import.meta.url));
-      worker.onmessage = ({ data }) => { worker.terminate(); if (data.error) fail(new Error(data.error)); else done(data); };
-      worker.onerror = (e) => { worker.terminate(); fail(new Error(e.message)); };
-      worker.postMessage({ phone });
-    });
+    const { parts, map, stands, site, pits, people: list } = await work('places/jantar-mantar-worker.js', { phone });
     await Promise.race([pictures, new Promise((done) => setTimeout(done, 1500))]); // plain colours only if the picture is slow
     if (disposed) return;
     add(parts.stone, materials.stone, true);
