@@ -1,5 +1,6 @@
 // Opens the 3D map over the page. Loads nothing heavy until the visitor asks for it. Without it, or if it fails, the page
 // still has all ten places. The switches are attributes of <html> in index.html: data-3d="off" and data-hide="<ids>".
+import { steps } from './steps.js';
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement, params = new URLSearchParams(location.search);
 const starts = document.querySelectorAll('.go3d'), page = $('#page'), message = $('#message');
@@ -20,7 +21,7 @@ function tell(text) { // said where the button is, which is also where the visit
 }
 
 // All the code the map starts with, asked for at once. Otherwise each file is found only after the one that uses it.
-const CODE = ['vendor/three-0.187.0.c1c8ac9e.min.js', 'map.js', 'sun.js', 'readout.js', 'nav.js', 'world.js', 'get.js', 'files.js', 'places.js', 'walk.js', 'places/masses.js',
+const CODE = ['vendor/three-0.187.0.c1c8ac9e.min.js', 'map.js', 'steps.js', 'sun.js', 'readout.js', 'nav.js', 'world.js', 'get.js', 'files.js', 'places.js', 'walk.js', 'places/masses.js',
   'people/crowd.js', 'people/draw.js', 'people/body.js', 'people/person.js', 'people/self.js', 'real/look.js', 'real/stretch.js', 'talk/who.js'];
 const fetchAhead = () => { for (const file of CODE) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: file })); };
 
@@ -43,11 +44,19 @@ function greet() {
 }
 greet();
 
-let map = null, busy = false, scrolled = 0, from = null;
+let map = null, busy = false, scrolled = 0, from = null, left = false; // left: closed again while it was still loading
+function cover() { // the 3D view over the page
+  left = false;
+  scrolled = scrollY;
+  steps.enter(() => { map?.hide(); left = true; close(); }, () => map?.places.follow());
+  page.hidden = true;
+  $('#map').hidden = false;
+  root.classList.add('mapping');
+}
 async function start(place, button) {
-  if (busy) return;
+  if (busy) { if (left) cover(); return; }
   if (place) { const u = new URL(location.href); u.searchParams.set('place', place); history.replaceState(null, '', u); }
-  if (map?.dead) { const u = new URL(location.href); u.searchParams.set('start', ''); location.assign(u); return; } // its graphics are gone: begin afresh
+  if (map?.dead) { const u = new URL(location.href); u.searchParams.set('start', ''); location.replace(u); return; } // its graphics are gone: begin afresh
   busy = true;
   from = button ?? $('#start');
   tell('');
@@ -61,9 +70,9 @@ async function start(place, button) {
   requestAnimationFrame(beat);
   const onFail = (text) => {
     over = true;
-    watch.end = 0;
-    map = { dead: true };
-    close();
+    watch.end = scrolled = 0;
+    map = { dead: true, hide() {} };
+    shut();
     tell(`${text} You can try again. All the places are below.`);
     scrollTo(0, 0);
   };
@@ -74,16 +83,16 @@ async function start(place, button) {
       await fetch(CODE[0], { cache: 'reload' });
       return import('./map.js?again');
     });
-    scrolled = scrollY;
-    page.hidden = true;
-    $('#map').hidden = false;
-    root.classList.add('mapping');
-    const again = map, opened = await openMap({ tapped, watch, params: new URLSearchParams(location.search), onClose: close, onFail });
+    cover();
+    const again = map, opened = await openMap({ tapped, watch, params: new URLSearchParams(location.search), onFail });
     if (!over) {
       map = opened;
-      if (again && place) map.places.go(place);
-      $('#view').focus({ preventScroll: true });
-      if (button && 'fly' in button.dataset) map.places.fly(); // it opens the game's first card, no more
+      if (left) map.hide();
+      else {
+        if (again && place) map.places.go(place, 'open');
+        $('#view').focus({ preventScroll: true });
+        if (button && 'fly' in button.dataset) map.places.fly(); // it opens the game's first card, no more
+      }
     }
   } catch (error) {
     console.error(error);
@@ -98,10 +107,17 @@ function close() {
   $('#map').hidden = true;
   page.hidden = false;
   root.classList.remove('mapping');
-  nameStart(); // you may have gone somewhere else meanwhile
   scrollTo(0, scrolled);
   from?.focus({ preventScroll: true });
+  nameStart(); // you may have gone somewhere else meanwhile
 }
+function shut() { // by its button, or because it failed
+  map?.hide();
+  left = true;
+  close();
+  steps.leave(() => { if (left) { nameStart(); scrollTo(0, scrolled); } });
+}
+$('#close').addEventListener('click', shut);
 
 if (why) tell(why);
 else {

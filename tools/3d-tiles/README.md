@@ -29,6 +29,22 @@ Run them from the repo root.
 - `check-places.py` compares `places.json` with the guides, and the page's ten sections with `places.json`.
 - `check-credits.py` fails if a photo, model, picture, font, library or data file has no entry in `jaipur-3d-map/credits/index.html`.
 
+After a change to the map's code, its buttons or its styles, also run this. It takes about five minutes, or two and a half with `quick`:
+
+```bash
+node tools/3d-tiles/check-screen.mjs
+```
+
+It opens the map in Chrome and checks two things that broke before without anybody noticing:
+
+- `screen`: no button, bar or line of text covers another, at every window width from 700 to 1440 and at phone widths, upright and
+  sideways, at all five places, from above and on foot. A longer bar at the bottom scrolls. It must not wrap or reach the round buttons.
+- `back`: the browser's Back button closes a postcard, a talk or the kite game first, then goes back through the places, then closes
+  the 3D view, then leaves. Closing something by its own button leaves no press of Back that does nothing. The code is `steps.js`.
+
+`off` does both with the switches below turned off. For one part, name it: `node tools/3d-tiles/check-screen.mjs quick back`.
+It needs Node 22 and Chrome, serves the repo to this machine only, and also fails on an error on the page or a request to another site.
+
 ## Turning things off
 
 On the `<html>` line of `jaipur-3d-map/index.html`:
