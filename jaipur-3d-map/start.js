@@ -83,6 +83,7 @@ async function start(place, button) {
       map = opened;
       if (again && place) map.places.go(place);
       $('#view').focus({ preventScroll: true });
+      if (button && 'fly' in button.dataset) map.places.fly(); // it opens the game's first card, no more
     }
   } catch (error) {
     console.error(error);

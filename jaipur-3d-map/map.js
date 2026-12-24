@@ -451,14 +451,15 @@ async function create({ tapped, watch, params, onFail }) {
   const KITES = real && document.documentElement.dataset.kite !== 'off' && !HIDDEN.has('jal-mahal');
   let game = null, calling = false;
   async function fly() { // from the promenade or from the place's card
-    if (game || calling) return;
+    if (!KITES || game || calling) return;
     calling = true;
-    const until = async (ok) => { for (let k = 0; k < 200 && !ok(); k++) { await new Promise((done) => setTimeout(done, 100)); if (!visible || dead) break; } return ok(); };
-    const from = nav.foot && current?.id === 'jal-mahal' ? { foot: true, back: nav.pov.back, look: nav.look(), at: nav.street.local(nav.me.x, nav.me.z) } : { back: nav.pov.back, look: nav.look() }, button = document.activeElement;
+    const until = async (ok) => { for (let k = 0; k < 400 && !ok(); k++) { await new Promise((done) => setTimeout(done, 100)); if (!visible || dead) break; } return ok(); };
+    const button = document.activeElement;
     try {
       busy('Getting the kite ready…');
-      const [{ createGame }] = await Promise.all([code('./kite/game.js'), until(() => !nav.flying && current?.id === 'jal-mahal' && !!nav.street && isReady('jal-mahal'))]);
+      const [{ createGame }] = await Promise.all([code('./kite/game.js'), until(() => firstView && !nav.flying && current?.id === 'jal-mahal' && !!nav.street && isReady('jal-mahal'))]);
       if (current?.id !== 'jal-mahal' || !isReady('jal-mahal') || !visible) return;
+      const from = { foot: nav.foot, back: nav.pov.back, look: nav.look(), at: nav.street.local(nav.me.x, nav.me.z) };
       const spot = nav.street.STANDS.promenade;
       self?.hide(); ui.hide(); unfold(false); $('#stats').open = false;
       nav.lock(true);
@@ -955,7 +956,7 @@ async function create({ tapped, watch, params, onFail }) {
     places: {
       go: (id) => go(ui.byId.get(id), 'list'), overview: () => $('#places').click(), current: () => current?.id ?? null, live: () => [...live.keys()],
       built: (id) => (id === 'hawa-mahal' ? !!stretch?.ready : builtPlace(id)), changing: () => changing, world: () => world,
-      kite: () => game, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
+      fly, kite: () => game, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
     },
   };
   let onClose = () => {}, timer = 0;

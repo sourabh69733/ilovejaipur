@@ -86,10 +86,11 @@ export function createCrowd({ shared, phone, outfit }) {
       if (d > 0.25) { wx = dx / d * Math.min(0.8, d); wz = dz / d * Math.min(0.8, d); }
       if (p.walks && p.wait < 0) send(p, place);
     }
-    if (me.space && place.walk) { // you want room round you and behind you, to fly a kite: they walk away from there
-      const dx = p.x - lens[1].x, dz = p.z - lens[1].z, d = Math.hypot(dx, dz) || 0.01;
-      if (d < me.space) { const k = 2.2 * (1 - d / me.space) + 0.4; wx += dx / d * k; wz += dz / d * k; p.startled ||= 0.3; }
-    }
+    const going0 = me.space && place.walk ? Math.hypot(wx, wz) : 0;
+    // You want the view to yourself, to fly a kite: who is in it walks out to the side, and nobody comes in
+    const out = place.walk && me.space?.(p.x, p.z), soon = going0 > 0.1 && !out ? me.space?.(p.x + wx / going0 * 1.2, p.z + wz / going0 * 1.2) : null;
+    if (out) { wx = out[0] * 1.7; wz = out[1] * 1.7; p.path = null; p.home = [p.x + out[0], p.z + out[1]]; p.wait = 2; p.startled = 0.3; if (p.lane) p.dir = p.lane[2] * out[0] + p.lane[3] * out[1] > p.lane[0] * out[0] + p.lane[1] * out[1] ? 1 : -1; }
+    else if (soon) { wx = wz = 0; if (p.lane) p.dir = -p.dir; else { p.path = null; p.home = [p.x, p.z]; p.wait = 3; p.face = p.turn + 2.4; } }
     // Look ahead: step to the side of whoever would be in the way in the next two seconds
     const going = Math.hypot(wx, wz), brisk = me.on ? Math.hypot(me.vx, me.vz) : 0;
     for (const q of others) {

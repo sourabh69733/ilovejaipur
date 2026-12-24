@@ -1,6 +1,6 @@
 // Flying a kite from the promenade at Jal Mahal: the start, the one control, what you are told, and the end. Loaded only when somebody asks for it.
 import { Vector3 } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
-import { createFlight, LONG, GUST } from './flight.js';
+import { createFlight, LONG, GUST, KITES } from './flight.js';
 import { createSky, OTHERS, reach } from './sky.js';
 
 // The one place for the festival's date. The line goes by itself once the day is over. Take it out here if the date changes.
@@ -18,12 +18,14 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
   await styled;
   const still = reduced.matches, sky = createSky({ camera, canvas, still }), hand = new Vector3();
   scene.add(sky.group);
-  me.space = 6; // people keep out of the picture
-  let flight = createFlight(), stage = 'ready', holding = false, byTap = false, time = 0, tilt = null, told = 0, passed = 0, shown = '';
+  // People keep out of the picture: a box from behind the camera to the railing, as wide as the view is there. ahead and aside: from you
+  const wide = Math.tan(camera.fov / 2 * RAD) * camera.aspect * 9 + 1.5, look = [-Math.sin(turn * RAD), -Math.cos(turn * RAD)];
+  me.space = (x, z) => { const dx = x - nav.me.x, dz = z - nav.me.z, ahead = dx * look[0] + dz * look[1], aside = -dx * look[1] + dz * look[0]; return ahead > -5 && ahead < 9 && Math.abs(aside) < wide ? (aside < 0 ? [look[1], -look[0]] : [-look[1], look[0]]) : null; };
+  let flight = createFlight(), stage = 'ready', holding = false, byTap = false, time = 0, tilt = null, passed = 0, shown = '', shine = 0, praised = null, praise = '', helped = still;
 
   /* ---------- counted here one day: the three moments ---------- */
   function begin() {
-    flight = createFlight(); stage = 'flying'; told = passed = 0; shown = ''; pull(false);
+    flight = createFlight(); stage = 'flying'; passed = 0; shown = praise = ''; praised = null; shine = 0; pull(false);
     show(play);
     puller.focus({ preventScroll: true });
     announce(`${byTap ? 'Press Space to pull, and again to let go' : 'Hold Space to pull, let go to give string'}. ${LONG} seconds.`);
@@ -32,7 +34,7 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
     stage = 'done'; pull(false);
     const metres = Math.round(flight.best);
     result.textContent = `Your kite climbed to ${metres}\u00a0m`;
-    beaten.textContent = passed ? `Higher than ${passed === OTHERS.length ? `all ${passed}` : `${passed} of the ${OTHERS.length}`} other kites over the lake.` : 'Let go when a gust comes, and hold in the calm.';
+    beaten.textContent = passed ? `Higher than ${passed === OTHERS.length ? `all ${passed}` : `${passed} of the ${OTHERS.length}`} other kites over the lake.` : 'Hold in the calm, and let go just as a gust comes.';
     copied.textContent = '';
     show(end);
     result.focus({ preventScroll: true });
@@ -52,7 +54,7 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
   const ready = make('section', { className: 'kitecard' },
     make('h2', { textContent: 'Fly a kite', tabIndex: -1 }),
     make('p', {}, make('b', { textContent: 'Gust: let go.' }), ' The cotton string runs out and the kite climbs.'),
-    make('p', {}, make('b', { textContent: 'Calm: hold.' }), ' Your pull keeps it up.'),
+    make('p', {}, make('b', { textContent: 'Calm: hold.' }), ' Your pull keeps it up. Let go just as the gust comes, and it jumps.'),
     make('p', { className: 'small', textContent: `See how high it gets in ${LONG} seconds. Hold anywhere on the screen, or the Space key.` }),
     make('p', { className: 'row' }, button('Start', begin, 'main'), way, button('Not now', leave)));
   const metres = make('b'), rising = make('i'), left = make('span'), passing = make('p', { className: 'passing' }), wave = make('canvas');
@@ -86,7 +88,7 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
     if (e.key === ' ' && ours(e)) { e.preventDefault(); if (!e.repeat) pull(byTap ? !holding : true); }
   };
   const keyup = (e) => { if (e.key === ' ' && ours(e)) { e.preventDefault(); free(); } }; // or the button would count it as a click too
-  puller.addEventListener('click', (e) => { if (!e.detail) pull(!holding); }); // Enter, or a screen reader's own press: on and off
+  puller.addEventListener('click', (e) => { if (!e.detail) { helped = true; pull(!holding); } }); // Enter, or a screen reader's own press: on and off
   const away = () => pull(false), menu = (e) => e.preventDefault();
   box.addEventListener('pointerdown', press);
   for (const [name, f] of [['pointerup', free], ['pointercancel', free], ['blur', away]]) addEventListener(name, f);
@@ -103,6 +105,7 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
     pen.setTransform(k, 0, 0, k, 0, 0);
     pen.clearRect(0, 0, w, h);
     const timeAt = (x) => t + (x / w - NOW) * SPAN, topAt = (x) => h - 8 - flight.windAt(timeAt(x)) * (h - 18);
+    const words = helped || byTap ? 1 : clamp((23 - t) / 4, 0, 1); // they fade once you know the colours, but not for who may need them
     pen.font = "600 15px 'DM Sans', system-ui, sans-serif"; pen.textAlign = 'center'; pen.textBaseline = 'middle';
     for (let x = 0; x < w;) {
       const gust = flight.windAt(timeAt(x)) >= GUST, from = x;
@@ -111,10 +114,12 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
       pen.lineTo(x, topAt(Math.min(x, w))); pen.lineTo(x, h); pen.closePath();
       pen.fillStyle = gust ? '#B8445A' : '#E3C9A4'; pen.fill();
       const start = Math.max(from, w * NOW); // written after the line, never across it
-      if (x - start > 50) { pen.fillStyle = gust ? '#FFF6E9' : '#4B1727'; pen.fillText(gust ? 'let go' : 'hold', (start + x) / 2, gust ? h * 0.6 : h * 0.42); }
+      if (words && x - start > 50) { pen.globalAlpha = words; pen.fillStyle = gust ? '#FFF6E9' : '#4B1727'; pen.fillText(gust ? 'let go' : 'hold', (start + x) / 2, gust ? h * 0.6 : h * 0.42); pen.globalAlpha = 1; }
     }
     pen.fillStyle = '#4B1727'; pen.fillRect(w * NOW - 1.5, 0, 3, h);
   }
+
+  function tell(text, good = false) { passing.textContent = text; passing.classList.toggle('good', good); passing.classList.remove('new'); void passing.offsetWidth; passing.classList.add('new'); }
 
   let gone = false;
   function leave() {
@@ -125,14 +130,14 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
     document.removeEventListener('visibilitychange', away);
     box.removeEventListener('pointerdown', press); box.removeEventListener('contextmenu', menu);
     box.hidden = true; box.replaceChildren();
-    me.pose = 'easy'; me.space = 0;
+    me.pose = 'easy'; me.space = null;
     sky.dispose();
     onLeave();
   }
 
   return {
     leave,
-    get state() { return { stage, holding, height: flight.height, best: flight.best, t: flight.t, wind: flight.wind, next: flight.windAt(flight.t + 0.3), passed }; },
+    get state() { return { stage, holding, height: flight.height, best: flight.best, t: flight.t, wind: flight.wind, windIn: (s) => flight.windAt(flight.t + s), release: flight.release, shine, next: flight.windAt(flight.t + 0.3), passed }; },
     // One step, before the view is moved. It turns the view so that the kite and the palace are both in it.
     frame(dt) {
       if (gone) return false;
@@ -151,16 +156,23 @@ export async function createGame({ box, scene, camera, canvas, nav, me, reduced,
       const a = turn * RAD, { x, y, z } = nav.me;
       hand.set(x - Math.sin(a) * 0.42 + Math.cos(a) * 0.1, y + 1.62 - tight * 0.14, z - Math.cos(a) * 0.42 - Math.sin(a) * 0.1);
       const half = Math.atan(Math.tan(camera.fov / 2 * RAD) * camera.aspect) / RAD;
-      sky.draw({ time, height, pull: tight, wind, hand, base: y, turn, half: Math.min(34, half), night: night() });
+      shine = Math.max(0, shine - dt * 0.75);
+      sky.draw({ shine, time, height, pull: tight, wind, hand, base: y, turn, half: Math.min(34, half), night: night() });
 
       if (stage === 'flying') {
         const text = `${Math.round(height)}`, secs = Math.max(0, Math.ceil(LONG - t));
         metres.textContent = `${text} m`;
         rising.textContent = flight.speed + flight.jump > 0.5 ? '▲' : flight.speed < -0.4 ? '▼' : '';
         left.textContent = `${secs} s left`;
-        while (passed < OTHERS.length && flight.best > OTHERS[passed][3]) { passing.textContent = `Above the ${OTHERS[passed][0]} kite`; passing.classList.remove('new'); void passing.offsetWidth; passing.classList.add('new'); passed++; }
+        while (passed < OTHERS.length && flight.best > KITES[passed]) tell(`Above the ${OTHERS[passed++][0]} kite`);
+        const r = flight.release;
+        if (r && r !== praised) { // how well timed that was
+          praised = r;
+          praise = r.good > 0.75 ? 'Great release' : r.good > 0.45 ? 'Good release' : '';
+          if (praise) { shine = r.good; tell(`${praise}, up ${Math.round(r.metres)} m`, true); } else if (Math.abs(r.off) < 1.6) tell(r.off < 0 ? 'A little early' : 'A little late');
+        }
         const next = flight.windAt(t + 1.4) >= GUST ? 'Let go' : 'Hold'; // said a moment before, as saying it takes time
-        if (next !== shown && t > 1) { shown = next; announce(`${next}. ${text} metres.`); }
+        if (next !== shown && t > 1) { shown = next; announce(`${praise ? `${praise}. ` : ''}${next}. ${text} metres.`); praise = ''; }
         drawWave();
       }
       return true;
