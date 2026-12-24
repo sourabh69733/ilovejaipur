@@ -197,8 +197,12 @@ async function create({ tapped, watch, params, onFail }) {
   const nav = createNav({
     camera, canvas, keys: $('#map'), size: index.size, street, landmark: monumentBox, reduced, invalidate: () => invalidate(), floor: (x, z) => (world?.ready ? world.heightAt(x, z) : 0),
     onMode: (foot) => guide.mode(foot), onCatch: (on, refused) => guide.caught(on, refused), onWalk: () => guide.did('walk'), onLook: () => guide.did('look'), onMiss: () => guide.miss(), onLeave: () => $('#close').focus(),
-    onPov: () => { self?.changed(); guide.did('look'); }, bump: crowd?.bump, pov,
+    onPov: () => { self?.changed(); eyes(); guide.did('look'); }, bump: crowd?.bump, pov,
   });
+  // Your own eyes, or behind yourself at the distance you had
+  let behind = nav.pov.back || 3.8;
+  function eyes() { const { back } = nav.pov; if (back) behind = back; $('#eyes').setAttribute('aria-pressed', String(!back)); }
+  $('#eyes').addEventListener('click', () => { nav.setPov({ back: nav.pov.back ? 0 : behind }); announce(nav.pov.back ? 'You see yourself from behind.' : 'You see through your own eyes.'); });
   let self = null;
   if (crowd) {
     self = createSelf({ sheet: $('#self'), button: $('#me'), nav, wear: (o) => { crowd.me.wear(o); invalidate(); }, onShow: (on) => { if (on) ui?.hide(); $('#map').classList.toggle('posing', on); } });
@@ -247,7 +251,9 @@ async function create({ tapped, watch, params, onFail }) {
         if (firstView) announce(on ? `On foot${current ? ` at ${current.name}` : ''}.` : 'Seen from above.');
         $('#me').hidden = !on || !self;
         $('#walk').textContent = on ? 'See from above' : current?.button ?? 'Walk the street';
-        name('[data-do=in]', on ? 'Walk forward' : 'Zoom in'); name('[data-do=out]', on ? 'Walk back' : 'Zoom out');
+        $('#eyes').hidden = $('#me').hidden;
+        $('.bottom').scrollLeft = 0;
+        for (const [way, walk, zoom, arrow, sign] of [['in', 'Walk forward', 'Zoom in', '↑', '+'], ['out', 'Walk back', 'Zoom out', '↓', '−']]) { const b = `[data-do=${way}]`; name(b, on ? walk : zoom); $(b).textContent = on ? arrow : sign; }
         say();
       },
       caught(on, refused) { held = on; drag = !!refused; clearTimeout(until); if (on) until = setTimeout(() => { done.add('free'); say(); }, 5000); say(); },
@@ -692,6 +698,7 @@ async function create({ tapped, watch, params, onFail }) {
     const now = Date.now(), today = sunTimes(now), ms = mode === 'now' ? now : times[mode](today), s = sunAt(ms);
     $('#when').textContent = mode !== 'now' ? `Preview: ${mode}, ${clock(ms)} today`
       : `Jaipur now: ${clock(now)}. ${now < today.rise ? `Sunrise at ${clock(today.rise)}.` : now < today.set ? `Sunset at ${clock(today.set)}.` : 'The sun has set.'}`;
+    $('#clock').lastElementChild.textContent = atHour && mode === params.get('time') ? clock(ms) : `${mode[0].toUpperCase()}${mode.slice(1)}, ${clock(ms)}`;
     if (real) { // people, open shops and traffic follow the hour
       life = { ...builder.lifeAt(hourAt(ms)), hour: hourAt(ms) };
       shared.uOpen.value = life.open;
@@ -860,9 +867,14 @@ async function create({ tapped, watch, params, onFail }) {
     b.addEventListener('click', () => { drives = !drives; lastMove = performance.now(); show(); invalidate(); });
   }
   for (const b of document.querySelectorAll('[data-time]')) {
-    b.addEventListener('click', () => { mode = b.dataset.time; markTime(); setTime(true); });
+    b.addEventListener('click', () => { mode = b.dataset.time; markTime(); setTime(true); if ($('.top.open')) { announce($('#when').textContent); unfold(false); $('#clock').focus({ preventScroll: true }); } });
   }
   const markTime = () => { for (const b of document.querySelectorAll('[data-time]')) b.setAttribute('aria-pressed', String(b.dataset.time === mode)); };
+  // On a phone the times are behind one button
+  const unfold = (on) => { $('.top').classList.toggle('open', on); $('#clock').setAttribute('aria-expanded', String(on)); };
+  $('#clock').addEventListener('click', () => { unfold(!$('.top.open')); if ($('.top.open')) $('#stats').open = false; });
+  $('.top').addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.top.open')) { unfold(false); $('#clock').focus({ preventScroll: true }); e.stopPropagation(); } });
+  canvas.addEventListener('pointerdown', () => unfold(false));
   // A tap takes one step, holding keeps going.
   for (const b of document.querySelectorAll('[data-do]')) {
     const key = { in: '+', out: '-', left: 'ArrowLeft', right: 'ArrowRight' }[b.dataset.do];

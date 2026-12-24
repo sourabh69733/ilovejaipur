@@ -65,14 +65,15 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     let at = eye;
     const settle = clamp((wide - 0.35) / 0.65, 0, 1), want = (posing ? 3 : back) * settle * settle * (3 - 2 * settle);
     if (street && wide > 0 && want > 0.01) { // over the shoulder, so you do not stand in your own way
-      const a = view.turn * RAD, k = Math.min(1, want / 3), side = (narrow ? 0.12 : 0.6) * k, up = (posing ? 0 : 0.32) * k, late = Math.min(1, want / 2.5), full = [eye[0] - lag[0] * late + Math.cos(a) * side - d[0] * want, eye[1] + up - d[1] * want, eye[2] - lag[1] * late - Math.sin(a) * side - d[2] * want]; // it follows you a moment later
+      const a = view.turn * RAD, k = Math.min(1, want / 3), side = narrow ? (posing ? 0.04 : -0.19) * want : 0.6 * k, // on a phone you walk on the right, clear of the pad
+        up = (posing ? 0 : 0.32) * k, late = Math.min(1, want / 2.5), full = [eye[0] - lag[0] * late + Math.cos(a) * side - d[0] * want, eye[1] + up - d[1] * want, eye[2] - lag[1] * late - Math.sin(a) * side - d[2] * want]; // it follows you a moment later
       const free = (foot && !flight ? room(eye, full) : 1) * want;
       seat = !dt || flight ? free : seat + (free - seat) * (1 - Math.exp(-dt * (free < seat ? 22 : 4))); // in quickly, out gently
       at = full.map((v, i) => eye[i] + (v - eye[i]) * seat / want);
     } else seat = 0;
     if (foot && !reduced.matches) { camera.fov += kick * (narrow ? 5 : 7); at[1] += Math.sin(strides) * bob * (seat > 0.6 ? 0.3 : 1); }
     me.body = seat > 0.75 || !foot || !!flight;
-    target.set(at[0] + d[0], at[1] + d[1] - (narrow ? (posing ? 0.34 : 0.24) : 0.07) * Math.min(1, seat / 3), at[2] + d[2]); // you stand a little above the buttons
+    target.set(at[0] + d[0], at[1] + d[1] - (narrow ? (posing ? 0.34 : 0.13) : 0.07) * Math.min(1, seat / 3), at[2] + d[2]); // you stand a little above the buttons
     camera.position.set(...at);
     camera.lookAt(target);
     target.set(...view.target);
@@ -123,6 +124,7 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
   const here = () => { const e = eyeOf(view); return street.local(e[0], e[2]); };
   const standing = ({ u, v, tilt, turn }) => { const [x, z] = street.world(u, v); return fromEye([x, level(x, z) + tall(), z], { distance: AHEAD, tilt, turn }); };
   const stand = (place) => { // go on foot if it is close, else fly there
+    if (place.up && camera.aspect < 0.8) place = { ...place, tilt: place.up }; // a phone's narrow view shows the top of a tall building only if it looks up
     const near = street.nearest(place.u, place.v); // never inside a wall or a stall
     if (near.off > 0.01) place = { ...place, u: near.u, v: near.v };
     if (foot && !flight) {
@@ -138,12 +140,12 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     }
     go(standing({ ...place, tilt: place.tilt ?? 91, turn: place.turn ?? street.along(place.u, place.v, view.turn) }), true);
   };
-  // To the street below the view, or to the place's first stand if none is near
+  // To the street below the view, or to the place's first stand if the view is at its monument or no street is near
   const down = () => {
     if (!street) return;
     const near = street.nearest(...street.local(view.target[0], view.target[2]));
-    const first = home(), close = Math.hypot(near.u - first.u, near.v - first.v) < 45;
-    stand(near.off > 60 || close ? first : { u: near.u, v: near.v });
+    const first = home(), close = Math.hypot(near.u - first.u, near.v - first.v) < 45, [x, , z] = view.target, there = landmark && x > landmark.min.x && x < landmark.max.x && z > landmark.min.z && z < landmark.max.z;
+    stand(near.off > 60 || close || there ? first : { u: near.u, v: near.v });
   };
   const rise = () => {
     if (!foot) return;
@@ -201,8 +203,8 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     const [px, , pz] = eyeOf(view), lift = level(px, pz) - me.y, follow = Math.exp(-dt * 9);
     view.target[1] += Math.abs(lift) < 0.002 ? lift : lift * (1 - Math.exp(-dt * 13));
     lag = Math.hypot(...lag) < 0.004 ? [0, 0] : lag.map((v) => v * follow);
-    // The body turns the way it goes. With your own eyes it faces where you look.
-    const goes = Math.atan2(-me.vx, -me.vz) / RAD, to = posing && me.speed < 0.2 ? view.turn + 180 : back < CLOSE && !posing ? view.turn : me.speed > 0.3 ? goes : me.turn;
+    // The body turns the way it goes. With your own eyes, or put down before something to see, it faces where you look.
+    const goes = Math.atan2(-me.vx, -me.vz) / RAD, to = posing && me.speed < 0.2 ? view.turn + 180 : back < CLOSE && !posing ? view.turn : me.speed > 0.3 ? goes : facing && !walk ? facing.turn : me.turn;
     me.turn += shortest(me.turn, to) * (1 - Math.exp(-dt * 12));
     // On the way to a place tapped, the view swings round behind you, and at the end to what is there to see
     if (facing && (!walk || walk.rest < 6)) {

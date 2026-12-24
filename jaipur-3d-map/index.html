@@ -88,6 +88,7 @@
       <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../">Jaipur guide</a></li><li aria-current="page">Jaipur in 3D</li></ol></nav>
       <h1>Walk around Jaipur in 3D</h1>
       <p class="lead">Five famous places you can fly over and walk through, in the light of Jaipur right now. Five more are on the map with their hours and prices.</p>
+      <div id="linked" hidden><img width="640" height="480" alt="" hidden><p></p></div>
       <p id="message" role="status" hidden></p>
       <p><button id="start" class="go3d" type="button" hidden>Start exploring</button></p>
       <p class="small" id="startnote" hidden>Downloads about half a megabyte to start, and up to 3 MB if you visit all five.</p>
@@ -340,8 +341,9 @@
     <div id="notice" role="alert" hidden><p></p><div></div><button type="button" class="shut" aria-label="Close this message">✕</button></div>
 
     <div class="panel top">
+      <button type="button" id="clock" aria-expanded="false" aria-controls="when times"><span class="sr">Time of day: </span><span></span></button>
       <p id="when" aria-live="polite"></p>
-      <div class="seg" role="group" aria-label="Time of day">
+      <div class="seg" id="times" role="group" aria-label="Time of day">
         <button type="button" data-time="now" aria-pressed="true">Now</button>
         <button type="button" data-time="sunrise" aria-pressed="false">Sunrise</button>
         <button type="button" data-time="midday" aria-pressed="false">Midday</button>
@@ -362,9 +364,10 @@
     <p id="hint" class="hint" role="status"></p>
     <div class="panel bottom" role="group" aria-label="Go to">
       <button type="button" id="walk" class="go" hidden>Walk the street</button>
-      <button type="button" id="me" aria-expanded="false" aria-controls="self" hidden>My character</button>
+      <button type="button" id="eyes" aria-pressed="false" hidden>My eyes</button>
       <button type="button" id="places" aria-expanded="false" aria-controls="list" hidden>Places</button>
       <span id="spots"></span>
+      <button type="button" id="me" aria-expanded="false" aria-controls="self" hidden>My character</button>
     </div>
     <nav id="list" class="sheet" aria-label="Places" hidden><header><h2>Places</h2><button type="button" class="shut" aria-label="Close the list">✕</button></header><ol></ol></nav>
     <section id="self" class="sheet" aria-label="My character" hidden></section>
@@ -383,7 +386,7 @@
         <div id="tests" hidden><p><button type="button" id="bench">Run test (1 min)</button> <button type="button" id="copy">Copy</button></p><pre id="readout"></pre></div>
         <dl>
           <dt>From above</dt><dd>Drag to move. Scroll or pinch to zoom. Right-drag, or twist two fingers, to turn. Click a red street or path at a place built in 3D to go down there. Places lists them all.</dd>
-          <dt>On foot</dt><dd>W A S D walk and Shift runs. Click the view to look around with the mouse, and press Esc to free it, or drag instead. On a touch screen push the round pad to walk, to its edge to run, and drag anywhere else to look. Scroll or pinch to move the camera: all the way in is your own eyes, all the way out goes back up. My character changes your clothes, point of view and field of view.</dd>
+          <dt>On foot</dt><dd>W A S D walk and Shift runs. Click the view to look around with the mouse, and press Esc to free it, or drag instead. On a touch screen push the round pad to walk, to its edge to run, and drag anywhere else to look. Scroll or pinch to move the camera: all the way in is your own eyes, all the way out goes back up. My eyes switches between your own eyes and the view from behind you. My character changes your clothes and field of view.</dd>
           <dt>Keys</dt><dd>From above: arrows or WASD move, + and − zoom, Shift and arrows turn, Enter goes down to the street. On foot: WASD walk, Shift runs, left and right arrows turn, Page Up and Page Down look up and down, V changes the point of view.</dd>
         </dl>
       </div>
