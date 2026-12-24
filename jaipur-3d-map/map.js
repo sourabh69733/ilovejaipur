@@ -320,13 +320,17 @@ async function create({ tapped, watch, params }) {
     guide.say();
   }
   // Builds what is near or chosen, lets go of what is far, and hides what cannot be seen
+  let settled = { x: 0, z: 0, id: null };
   function manage() {
     pick();
+    const { x, z } = nav.target, id = chosen && hostOf(chosen.id), moved = firstView && !nav.flying && !(changing && !changing.ms) && (id !== settled.id || Math.hypot(x - settled.x, z - settled.z) > 1200); // at another place now
+    if (moved) settled = { x, z, id };
     if (ui && world) for (const id of Object.keys(BUILDS)) {
       const all = [id, guestOf(id)].filter(Boolean).map((k) => ui.byId.get(k)), mine = all.includes(chosen), d = Math.min(...all.map((info) => distanceTo(info.at[0], -info.at[1]))), near = NEAR[id];
       if (!live.has(id) && (mine || (d < near.build && nav.span < near.span))) build(id);
-      else if (live.has(id) && !mine && (d > (phone ? near.phone ?? near.drop : near.drop) || nav.span > 3200)) drop(live.get(id));
+      else if (live.has(id) && !mine && (d > (phone || moved ? near.phone ?? near.drop : near.drop) || nav.span > 3200)) drop(live.get(id));
     }
+    if (moved) letGo();
     for (const p of live.values()) {
       const show = nav.span < 3200 && distanceTo(p.at.x, p.at.z) < 2600 + nav.span;
       if (p.made) p.made.group.visible = p.made.mirror.visible = show;
@@ -416,7 +420,21 @@ async function create({ tapped, watch, params }) {
     totals.memory += size;
     return g;
   };
+  // After a move to another place the tiles left behind are let go, so a long visit holds no more than a short one.
+  function letGo() {
+    matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(matrix);
+    for (const t of tiles.values()) {
+      const far = t.middle.distanceTo(camera.position) > reachNow + ROUND * 2;
+      if (t.state !== 'ready' || (!far && (frustum.intersectsSphere(t.ball) || t.middle.distanceTo(nav.target) < TILE * 1.2))) continue;
+      for (const o of t.objects) { o.removeFromParent(); o.geometry.dispose(); }
+      totals.loaded--; totals.memory -= t.held;
+      Object.assign(t, { state: 'none', mesh: null, objects: [], held: 0 });
+    }
+  }
   function addTile([t, data]) {
+    const before = totals.memory;
+    t.objects = [];
     const at = [t.x * TILE, 0, -t.y * TILE];
     const add = (group, object, scale, ball) => {
       object.position.set(...at);
@@ -425,6 +443,7 @@ async function create({ tapped, watch, params }) {
       object.updateMatrix();
       object.geometry.boundingSphere = ball;
       group.add(object);
+      t.objects.push(object);
       return object;
     };
     const ball = (scale) => new Sphere(new Vector3(TILE / 2, data.highest / 2, -TILE / 2).divideScalar(scale), (ROUND + 20) / scale);
@@ -440,7 +459,7 @@ async function create({ tapped, watch, params }) {
       m.renderOrder = -3;
     }
     if (data.lamps.position.length) add(lamps, new Points(geometry(data.lamps, 0), materials.lamp), 1, ball(1));
-    t.state = 'ready';
+    t.state = 'ready'; t.held = totals.memory - before;
     totals.loaded++; totals.bytes += data.bytes; totals.slowestTile = Math.max(totals.slowestTile, data.ms);
     if (t.middle.distanceTo(nav.target) < shadowHalf + ROUND) shadowStale = true;
   }
