@@ -14,7 +14,7 @@ export function createPlace({ renderer, phone, world, look, lampMaterial, onChan
   group.position.set(MIDDLE[0], level, -MIDDLE[1]);
   mirror.position.copy(group.position);
   mirror.scale.y = -1; // the palace upside down under the water, seen through it as its reflection
-  const materials = { solid: look.stretchMaterial(), holes: look.stretchMaterial(true), small: look.stretchMaterial(false, true), front: look.photoMaterial(true), flat: look.pavedMaterial() };
+  const materials = { solid: look.stretchMaterial(), holes: look.stretchMaterial(true), small: look.stretchMaterial(false, true), front: look.photoMaterial(true), flat: look.pavedMaterial(true) };
   materials.flat.depthWrite = true; // the water must not show through the deck where the lake's bed is left out
   const meshes = [], memory = { bytes: 0, download: 0, gz: 0 }; // gz: the ground file, which the page's own list of files leaves out
   let under = null, walk = null, people = null, crowd = null, life = { crowd: 1 }, disposed = false, timing = 0, picture = null, built = false;

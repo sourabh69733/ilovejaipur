@@ -182,13 +182,14 @@ function build(view, seed, real) {
       for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; sp.push(Math.round((x + Math.cos(a) * half) / FINE), 0, Math.round(-(y + Math.sin(a) * half) / FINE), 0); st.push(...c, 255); }
       for (let k = 1; k < 7; k++) si.push(o, o + k, o + k + 1);
     }
-    let walked = 14;
+    let walked = 14, metres = 0; // metres: along the street so far, kept as the height of its corners for the lamps' light
     for (let k = 0; k < n; k++) {
       const a = dirs[Math.max(0, k - 1)], b = dirs[Math.min(n - 2, k)];
       let mx = -(a[1] + b[1]), my = a[0] + b[0];
       const l = Math.hypot(mx, my) || 1; mx /= l; my /= l;
       const reach = half / Math.max(0.7, mx * -b[1] + my * b[0]);
-      for (const side of [1, -1]) { sp.push(Math.round((q[k][0] + mx * reach * side) / FINE), 0, Math.round(-(q[k][1] + my * reach * side) / FINE), 0); st.push(...c, width >= 7 ? 255 : 90); }
+      if (real && k && width >= 7) metres += dirs[k - 1][2];
+      for (const side of [1, -1]) { sp.push(Math.round((q[k][0] + mx * reach * side) / FINE), Math.round(Math.min(metres, 1600) / FINE), Math.round(-(q[k][1] + my * reach * side) / FINE), 0); st.push(...c, width < 7 ? 90 : real && side < 0 ? 254 : 255); }
       if (k) { const o = sp.length / 4 - 4; si.push(o, o + 1, o + 3, o, o + 3, o + 2); }
       if (k < n - 1 && width >= 7) {
         for (; walked < b[2]; walked += 28) if (!ours(q[k][0] + b[0] * walked, q[k][1] + b[1] * walked)) lamps.push(q[k][0] + b[0] * walked - b[1] * (half + 1), 6, -(q[k][1] + b[1] * walked + b[0] * (half + 1)));
