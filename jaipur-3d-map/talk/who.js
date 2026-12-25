@@ -11,9 +11,10 @@ export const WHO = [
 ];
 const NEAR = 3.6, SEEN = 28;
 
-// The mark over whoever you can talk to, and the Talk button once you are close. person(w): their Person, or null
-export function createMarks({ box, button, camera, canvas, person, announce }) {
-  const at = new Vector3(), marks = WHO.map((w) => { const e = document.createElement('i'); e.className = 'talkmark'; e.hidden = true; box.append(e); return { w, e }; });
+// The mark over whoever you can talk to, and over an auto you can drive, and the button once you are close. who: rows as above, or
+// { id, button, said }. person(w): their Person, or any { x, y, z }, or null
+export function createMarks({ who = WHO, box, button, camera, canvas, person, announce }) {
+  const at = new Vector3(), marks = who.map((w) => { const e = document.createElement('i'); e.className = 'talkmark'; e.hidden = true; box.append(e); return { w, e }; });
   let close = null;
   return {
     get close() { return close; },
@@ -30,7 +31,7 @@ export function createMarks({ box, button, camera, canvas, person, announce }) {
       if (now === close) return;
       close = now;
       button.hidden = !now;
-      if (now) { button.firstChild.textContent = `Talk to ${now.name}`; announce(`${now.name} is here. Press E to talk.`); }
+      if (now) { button.firstChild.textContent = now.button ?? `Talk to ${now.name}`; announce(now.said ?? `${now.name} is here. Press E to talk.`); }
     },
   };
 }

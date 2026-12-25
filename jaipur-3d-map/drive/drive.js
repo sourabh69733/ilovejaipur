@@ -1,0 +1,289 @@
+// Driving an auto-rickshaw by Hawa Mahal: what you see and what you do. How it moves is in ride.js, the way round in route.js.
+// Loaded only when somebody asks for it. While it is open its own traffic is on the road in place of the usual one.
+import { Group, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, Vector3, Sphere, Frustum } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
+import { createRoute } from './route.js';
+import { createRide, KINDS, CRUISE } from './ride.js';
+import FARES from './fares.js';
+
+const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+const style = make('link', { rel: 'stylesheet', href: new URL('drive.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
+let turnOf = 0; // whose turn it is to ride
+
+// traffic: how busy the hour is, 0 to 1. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
+export async function createDrive({ box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, onLeave, onCard }) {
+  if (!style.isConnected) document.head.append(style);
+  await styled;
+  const still = reduced.matches, route = createRoute(), many = Math.round((phone ? 52 : 76) * clamp(traffic, 0.45, 1)), lent = stretch.lend(), group = new Group();
+  const worldTurn = (h) => { const [x, z] = street.world(Math.cos(h), Math.sin(h)), [x0, z0] = street.world(0, 0); return Math.atan2(-(x - x0), -(z - z0)) * 180 / Math.PI; };
+  const facing = (h) => (worldTurn(h) + 180) * Math.PI / 180; // for somebody on foot
+  lent.group.add(group);
+
+  /* ---------- what is drawn ---------- */
+  const matrix = new Matrix4(), ONE = new Matrix4(), fleet = {};
+  const add = (geometry, material, count, to) => { const m = new InstancedMesh(geometry, material, count); m.frustumCulled = false; m.receiveShadow = true; m.setMatrixAt(0, ONE); to.add(m); return m; };
+  for (const kind of Object.keys(KINDS)) if (lent.shapes[kind]) fleet[kind] = add(lent.shapes[kind].geometry, lent.shapes[kind].material, many, group);
+  // Yours in parts: what leans, the front wheel, and the shade below it, which does neither
+  const mine = new Group(), body = new Group(), fork = new Group(), own = lent.shapes.auto, parts = { body: [], fork: [], shade: [] };
+  { const { position } = own.geometry.attributes, index = own.geometry.index.array, all = (k, f) => f(k) && f(k + 1) && f(k + 2);
+    for (let k = 0; k < index.length; k += 3) {
+      const part = !own.fine ? 'body' : all(k, (i) => position.getY(index[i]) < 0.02) ? 'shade' : all(k, (i) => position.getX(index[i]) > 0.9 && position.getY(index[i]) < 0.6) ? 'fork' : 'body';
+      parts[part].push(index[k], index[k + 1], index[k + 2]);
+    } }
+  const FORK = 1.08, pieces = [];
+  for (const [part, to] of [['body', body], ['fork', fork], ['shade', mine]]) {
+    if (!parts[part].length) continue;
+    const g = new BufferGeometry();
+    for (const [name, a] of Object.entries(own.geometry.attributes)) g.setAttribute(name, a);
+    g.setIndex(new BufferAttribute(new Uint16Array(parts[part]), 1));
+    pieces.push(add(g, own.material, 1, to));
+    if (part === 'fork') pieces.at(-1).position.x = -FORK;
+  }
+  fork.position.x = FORK;
+  body.add(fork); mine.add(body); group.add(mine);
+
+  /* ---------- a ride ---------- */
+  let ride, fare, person, stage, told, gone = false, clock = 0, rested = 0, shown = 0, lines = [];
+  const eye = { turn: 0, back: 6, tilt: 0, u: 0, v: 0, first: true }, sway = { roll: 0, dRoll: 0, pitch: 0, dPitch: 0, speed: 0, pull: 0 };
+  const SEAT = -0.62, DOOR = 1.15; // metres behind the middle, and to the kerb side
+  function begin() {
+    ride = createRide({ route, rnd: Math.random, many });
+    fare = FARES[turnOf++ % FARES.length];
+    stage = ''; told = new Set(); lines = []; words.hidden = true; eye.first = true; helped = 0;
+    crowd.remove('fare');
+    const [a] = route.sides(ride.stops.pickup), [u, v, h] = route.at(ride.stops.pickup, a - 1.75), [x, z] = street.world(u, v);
+    crowd.add('fare', { y: 0, people: [[0, x, z, facing(h + Math.PI / 2), { pose: 'hail', y: street.floor(x, z), outfit: fare.outfit }]] });
+    person = crowd.list('fare')[0];
+    person.own = true;
+    how.textContent = touch() ? 'Drag left or right to steer. It drives by itself.' : 'A and D steer. It drives by itself. S brakes, W goes faster.';
+    how.classList.remove('gone');
+    box.replaceChildren(goal, hoot, leaveButton, where, words, how, brake);
+    announce(`You are driving. ${touch() ? 'Drag left or right to steer.' : 'A and D steer, S brakes, W goes faster.'} Somebody waits for you a little ahead.`);
+    brake.focus({ preventScroll: true });
+  }
+  const tell = (text) => { lines.push(text); };
+  // The passenger: at the kerb, getting in, on the back seat, getting out
+  function passenger(dt) {
+    const { me } = ride, at = (along, aside) => [me.u + Math.cos(me.h) * along - Math.sin(me.h) * aside, me.v + Math.sin(me.h) * along + Math.cos(me.h) * aside];
+    const walk = (goal, speed) => {
+      const [x, z] = street.world(...goal), dx = x - person.x, dz = z - person.z, d = Math.hypot(dx, dz), step = Math.min(d, speed * dt);
+      if (d > 0.02) { person.x += dx / d * step; person.z += dz / d * step; person.turn += shortest(Math.atan2(dx, dz) - person.turn) * Math.min(1, dt * 9); }
+      person.y = street.floor(person.x, person.z);
+      person.animate(dt, d > 0.05 ? speed : 0);
+      return d;
+    };
+    if (ride.stage === 'pickup') {
+      const [x, z] = street.world(me.u, me.v), near = ride.rest < 45;
+      person.pose = near ? 'hail' : 'easy';
+      person.turn += shortest(Math.atan2(x - person.x, z - person.z) - person.turn) * Math.min(1, dt * 3);
+      person.animate(dt, 0);
+    } else if (ride.stage === 'board' && ride.waited < 1.7) { person.pose = 'easy'; walk(at(SEAT, -DOOR), 1.9); } else if (ride.stage === 'board' || ride.stage === 'ride' || (ride.stage === 'leave' && ride.waited < 0.5)) {
+      const [x, z] = street.world(...at(SEAT, -0.05));
+      if (person.pose !== 'sit') { person.pose = 'easy'; person.animate(0.5, 0); }
+      Object.assign(person, { x, z, y: 0.16 + body.position.y, turn: facing(me.h), pose: 'sit', vx: 0, vz: 0 });
+    } else {
+      if (person.pose === 'sit') { [person.x, person.z] = street.world(...at(SEAT, -DOOR)); person.pose = 'easy'; }
+      walk(at(SEAT + 0.6, -2.5), 1.4);
+    }
+  }
+  function finish() {
+    const s = Math.round(ride.time), text = s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} s`, title = make('h2', { textContent: 'You are at Hawa Mahal', tabIndex: -1 });
+    const button = (textContent, onclick, className = '') => make('button', { type: 'button', textContent, onclick, className });
+    let_go();
+    box.replaceChildren(make('section', { className: 'drivecard' }, title, make('p', { textContent: `“${fare.end}”` }), make('p', { textContent: `The ride took ${text}.` }),
+      make('p', { className: 'row' }, button('Drive again', begin, 'main'), button('Postcard', () => onCard()), button('Leave', leave))));
+    title.focus({ preventScroll: true });
+  }
+
+  /* ---------- on the screen ---------- */
+  const goal = make('p', { className: 'goal', hidden: true }), hoot = make('p', { className: 'hoot', hidden: true }), leaveButton = make('button', { type: 'button', className: 'stop', textContent: '✕ Leave', onclick: leave });
+  const far = make('b'), to = make('span'), where = make('p', { className: 'where' }, far, to), saying = make('span'), words = make('p', { className: 'fare', hidden: true }, make('b', { textContent: 'Passenger' }), saying);
+  const how = make('p', { className: 'how' }), brake = make('button', { type: 'button', className: 'brake', textContent: 'Brake' });
+  for (const e of [goal, hoot, where]) e.setAttribute('aria-hidden', 'true');
+  const at = new Vector3(), pinned = (e, u, v, y) => {
+    const [x, z] = street.world(u, v), w = canvas.clientWidth;
+    at.set(x, y, z).project(camera);
+    const on = at.z < 1 && Math.abs(at.x) < 1.1 && Math.abs(at.y) < 1;
+    e.hidden = !on;
+    if (on) e.style.transform = `translate(${clamp((at.x + 1) / 2 * w, 70, w - 70).toFixed(1)}px, ${((1 - at.y) / 2 * canvas.clientHeight).toFixed(1)}px) translate(-50%, -130%)`;
+  };
+  let hooter = null, helped = 0;
+
+  /* ---------- the controls: a thumb or the mouse anywhere, or the keys ---------- */
+  const keys = new Set(), NAMES = { a: 'left', ArrowLeft: 'left', d: 'right', ArrowRight: 'right', s: 'brake', ArrowDown: 'brake', ' ': 'brake', w: 'fast', ArrowUp: 'fast' };
+  let thumb = null, braking = null;
+  const FULL = touch() ? 62 : 110; // how far you drag for all of it
+  const hand = () => {
+    const x = thumb ? clamp((thumb.x - thumb.from) / FULL, -1, 1) : 0, keyed = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+    return { steer: keyed || Math.sign(x) * Math.abs(x) ** 1.25, brake: keys.has('brake') || braking !== null, fast: keys.has('fast') };
+  };
+  const let_go = () => { keys.clear(); thumb = braking = null; brake.classList.remove('on'); };
+  const press = (e) => {
+    if (e.button > 0 || ride.stage === 'done') return;
+    if (e.target === brake) { braking = e.pointerId; brake.classList.add('on'); e.preventDefault(); return; }
+    if (e.target.closest('button') || thumb) return;
+    e.preventDefault();
+    thumb = { id: e.pointerId, from: e.clientX, x: e.clientX };
+  };
+  const drag = (e) => { if (thumb?.id !== e.pointerId) return; thumb.x = e.clientX; thumb.from = clamp(thumb.from, thumb.x - FULL, thumb.x + FULL); }; // the middle comes along, so turning back works at once
+  const lift = (e) => { if (thumb?.id === e.pointerId) thumb = null; if (braking === e.pointerId) { braking = null; brake.classList.remove('on'); } };
+  const keydown = (e) => {
+    if (box.closest('.carding') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); leave(); return; }
+    const name = NAMES[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (!name || ride.stage === 'done' || (e.key === ' ' && e.target.closest?.('button') && e.target !== brake)) return;
+    e.preventDefault(); e.stopPropagation();
+    keys.add(name);
+    brake.classList.toggle('on', keys.has('brake'));
+  };
+  const keyup = (e) => { const name = NAMES[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (!name) return; keys.delete(name); if (e.key === ' ' && e.target === brake) e.preventDefault(); if (name === 'brake') brake.classList.remove('on'); };
+  const menu = (e) => e.preventDefault();
+  box.addEventListener('pointerdown', press); box.addEventListener('contextmenu', menu);
+  for (const [name, f] of [['pointermove', drag], ['pointerup', lift], ['pointercancel', lift], ['blur', let_go]]) addEventListener(name, f);
+  addEventListener('keydown', keydown, true); addEventListener('keyup', keyup, true);
+
+  /* ---------- people keep off the road you are on ---------- */
+  crowd.me.space = (x, z) => {
+    const { me } = ride, [u, v] = street.local(x, z);
+    if (Math.abs(u - me.u) + Math.abs(v - me.v) > 90) return null;
+    const p = route.find(u, v, me.s, 64), [a, b] = route.sides(p.s);
+    if (p.off > 12 || p.d < a - 1.5 || p.d > b + 1.5) return null;
+    const h = route.at(p.s)[2], way = p.d > b - 0.6 ? 1 : -1, [x0, z0] = street.world(0, 0), [x1, z1] = street.world(-Math.sin(h) * way, Math.cos(h) * way);
+    return [x1 - x0, z1 - z0];
+  };
+
+  /* ---------- the camera ---------- */
+  // Behind and above, higher than any vehicle, so it cannot end up in one. It swings round a moment after you.
+  function look(dt) {
+    const { me } = ride, tall = camera.aspect < 0.8, long = tall ? 6.6 : 5.9, high = tall ? 3.5 : 2.95, k = still ? 1 : 1 - Math.exp(-dt * 3.4), fast = still ? 0 : clamp(me.speed / CRUISE, 0, 1.25);
+    if (eye.first) Object.assign(eye, { turn: me.h, back: long });
+    eye.turn += shortest(me.h - eye.turn) * (eye.first ? 1 : k);
+    eye.back += ((still ? long : long + (me.speed - sway.pull) * 0.12 + fast * 0.5) - eye.back) * (still ? 1 : 1 - Math.exp(-dt * 4));
+    eye.first = false;
+    let back = eye.back;
+    const place = (b) => { const [x, z] = street.world(me.u - Math.cos(eye.turn) * b, me.v - Math.sin(eye.turn) * b); return [x, high, z]; };
+    for (let b = 1.6; b <= back; b += 0.3) if (street.wall(...place(b))) { back = Math.max(1.6, b - 0.4); break; }
+    camera.position.set(...place(back));
+    const lead = 7 + fast * 2, mid = eye.turn + shortest(me.h - eye.turn) * 0.45, [x, z] = street.world(me.u + Math.cos(mid) * lead, me.v + Math.sin(mid) * lead);
+    camera.fov = (tall ? 66 : 52) + fast * 6;
+    camera.lookAt(x, tall ? 0.75 : 1.05, z);
+    camera.updateMatrixWorld();
+  }
+
+  /* ---------- drawing ---------- */
+  const frustum = new Frustum(), view = new Matrix4(), ball = new Sphere(new Vector3(), 2.3);
+  // away: nobody within so many metres of here, [u, v, metres], for a picture
+  function draw(away = null) {
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const most = phone ? 150 : 280, count = Object.fromEntries(Object.keys(fleet).map((k) => [k, 0]));
+    for (const o of ride.cars) {
+      const [x, z] = street.world(o.u, o.v), mesh = fleet[o.kind];
+      if (!mesh || Math.hypot(x - camera.position.x, z - camera.position.z) > most || (away && Math.hypot(o.u - away[0], o.v - away[1]) < away[2])) continue;
+      ball.center.set(x, 1, z);
+      if (!frustum.intersectsSphere(ball)) continue;
+      matrix.makeRotationY(Math.atan2(Math.cos(o.h), Math.sin(o.h))).setPosition(o.v, 0, -o.u);
+      mesh.setMatrixAt(count[o.kind]++, matrix);
+    }
+    let sum = pieces.reduce((t, m) => t + m.geometry.index.count / 3, 0);
+    for (const [kind, mesh] of Object.entries(fleet)) { mesh.count = count[kind]; mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; sum += mesh.count * mesh.geometry.index.count / 3; }
+    lent.drawn(sum);
+    const { me } = ride;
+    mine.position.set(me.v, 0, -me.u);
+    mine.rotation.y = Math.atan2(Math.cos(me.h), Math.sin(me.h));
+  }
+  // It leans out of a bend, dips when it brakes and shakes with its engine. Springs, so it settles a moment later.
+  function lean(dt) {
+    const { me } = ride, change = clamp((me.speed - sway.speed) / Math.max(dt, 0.004), -9, 4);
+    sway.speed = me.speed; sway.pull += (me.speed - sway.pull) * Math.min(1, dt * 2.2);
+    if (still) { body.rotation.set(0, 0, 0); body.position.y = 0; } else {
+      const run = me.speed / CRUISE;
+      sway.dRoll += ((clamp(-me.force * 0.0125, -0.1, 0.1) - sway.roll) * 95 - sway.dRoll * 9) * dt; sway.roll += sway.dRoll * dt;
+      sway.dPitch += ((clamp(change * 0.0065, -0.05, 0.03) - sway.pitch) * 110 - sway.dPitch * 9) * dt; sway.pitch += sway.dPitch * dt;
+      const bump = Math.sin(clock * 9.1) * Math.sin(clock * 3.7 + 1) * 0.011 * run + Math.sin(clock * 74) * 0.0016 * (1 - run * 0.7);
+      body.rotation.set(sway.roll + Math.sin(clock * 6.3) * 0.006 * run, 0, sway.pitch + bump * 0.6);
+      body.position.y = 0.012 * run + bump;
+    }
+    fork.rotation.y += (-clamp(me.steer * 0.42 + me.turning * 0.25, -0.6, 0.6) - fork.rotation.y) * Math.min(1, dt * 12);
+  }
+
+  function leave() {
+    if (gone) return;
+    gone = true;
+    let_go();
+    box.removeEventListener('pointerdown', press); box.removeEventListener('contextmenu', menu);
+    for (const [name, f] of [['pointermove', drag], ['pointerup', lift], ['pointercancel', lift], ['blur', let_go]]) removeEventListener(name, f);
+    removeEventListener('keydown', keydown, true); removeEventListener('keyup', keyup, true);
+    box.hidden = true; box.replaceChildren();
+    crowd.me.space = null;
+    crowd.remove('fare');
+    const out = ride.stage === 'done' ? street.STANDS.hawa : kerb();
+    group.removeFromParent();
+    for (const m of Object.values(fleet)) m.dispose();
+    for (const m of pieces) { m.geometry.deleteAttribute('position'); m.dispose(); m.geometry.dispose(); }
+    lent.back();
+    onLeave(out);
+  }
+  // A clear spot beside the road, near the auto, looking the way it went
+  function kerb() {
+    let best = null, most = -Infinity;
+    for (const along of [0, 3, -3, 6, -6, 10, -10]) {
+      const s = ride.me.s + along, [a] = route.sides(s), [u, v, h] = route.at(s, a - 1.6), n = street.nearest(u, v), [x, z] = street.world(n.u, n.v), others = crowd.within(x, z, 3).reduce((d, p) => Math.min(d, Math.hypot(p.x - x, p.z - z)), 3), free = others - n.off * 2 - Math.abs(along) * 0.05;
+      if (free > most) { most = free; best = { u: n.u, v: n.v, turn: worldTurn(h), tilt: 91 }; }
+    }
+    return best;
+  }
+
+  box.hidden = false;
+  begin();
+  return {
+    leave,
+    begin,
+    focus: () => (box.querySelector('h2') ?? brake).focus({ preventScroll: true }),
+    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get hand() { return hand(); }, route,
+    // For a postcard: you across the road from Hawa Mahal, where the auto has stopped
+    get you() { const { u, v } = street.STANDS.hawa, [x, z] = street.world(u, v); return { x, y: street.floor(x, z), z }; },
+    get turn() { return street.STANDS.hawa.turn; },
+    paint() { const { u, v } = street.STANDS.hawa; draw([u, v, 9]); },
+    // One step. It places the camera last.
+    frame(dt) {
+      if (gone) return false;
+      const { me } = ride, was = ride.stage;
+      clock += dt;
+      const [x0, z0] = street.world(me.u, me.v), people = crowd.within(x0, z0, 22).filter((p) => p !== person).map((p) => street.local(p.x, p.z)), now = hand();
+      rested = was === 'done' ? rested + dt : 0;
+      if (clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) ride.step(Math.min(left, 0.026), now, people);
+      passenger(dt);
+      lean(Math.min(dt, 0.035));
+      const [x, z] = street.world(me.u, me.v);
+      nav.carry(x, z, worldTurn(me.h));
+      look(dt);
+      draw();
+
+      // What is said and shown
+      if (ride.stage !== stage) {
+        stage = ride.stage;
+        if (stage === 'board') tell(fare.start);
+        if (stage === 'done') finish();
+      }
+      if (stage === 'ride') {
+        const left = ride.rest;
+        for (const [key, from] of [['middle', 235], ['near', 62]]) if (left < from && !told.has(key)) { told.add(key); tell(fare[key]); }
+      }
+      if (lines.length && (shown <= 0 || words.hidden)) { saying.textContent = lines.shift(); words.hidden = false; shown = 2.2 + saying.textContent.length * 0.055; announce(`Passenger: ${saying.textContent}`); }
+      else if (!words.hidden && (shown -= dt) <= 0) words.hidden = true;
+      for (const s of ride.said) { hooter = { from: s.from, left: 1.8 }; hoot.textContent = s.text; }
+      if (hooter && (hooter.left -= dt) > 0) pinned(hoot, hooter.from.u, hooter.from.v, 2.1); else { hooter = null; hoot.hidden = true; }
+      if (stage === 'pickup' || stage === 'ride') {
+        const stop = stage === 'pickup' ? ride.stops.pickup : ride.stops.drop, [a] = route.sides(stop), [u, v] = route.at(stop, a - 1.2), text = `${Math.max(0, Math.round(ride.rest / 5) * 5)} m`;
+        if (far.textContent !== text) far.textContent = text;
+        to.textContent = goal.textContent = stage === 'pickup' ? 'Pick up' : 'Hawa Mahal';
+        if (ride.rest < 90) pinned(goal, u, v, 2.35); else goal.hidden = true;
+      } else goal.hidden = true;
+      where.hidden = stage !== 'pickup' && stage !== 'ride';
+      if (now.steer) helped += dt;
+      if (helped > 1.6 || clock > 14) how.classList.add('gone');
+      return rested < 45;
+    },
+  };
+}

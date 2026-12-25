@@ -1,0 +1,187 @@
+// How the auto drives, how the traffic makes room for it, and one ride from start to end. Only sums, so that Node can drive it
+// hundreds of times (tools/3d-tiles/drive-rides.mjs). Places are s, metres along the route, and d, metres to its right (route.js).
+//
+// You steer against the road: with your hands off, the auto follows it. The nearer you are to an edge or to a vehicle beside you,
+// the less it lets you turn that way, and it brakes by itself for whatever is ahead. The checks at the end of each step are only
+// there for what these miss: nothing moves into you, and you move into nothing.
+import { HALF, shortest } from './route.js';
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
+export const CRUISE = 8, FAST = 10; // metres a second: 29 and 36 km/h
+const START = 506, PICKUP = 548, DROP = 1003; // on the route: beside the stand, some shops on, and before Hawa Mahal on the way back
+const GAIN = 2.6, BRAKE = 6.5, HARD = 9;
+const LEFT = -1.45, RIGHT = 1.5; // the two rows of traffic
+export const KINDS = { // half the length and width, metres a second, and how many of a hundred
+  scooter: { long: 0.95, wide: 0.36, pace: 6.4, share: 24 }, scooter2: { long: 0.95, wide: 0.36, pace: 6, share: 22 }, auto: { long: 1.32, wide: 0.7, pace: 5.6, share: 26 },
+  car: { long: 1.96, wide: 0.85, pace: 6, share: 12 }, car2: { long: 1.96, wide: 0.85, pace: 5.8, share: 8 }, rickshaw: { long: 1.35, wide: 0.5, pace: 4.4, share: 8 },
+};
+
+// Two boxes on the ground, [u, v, heading, half length, half width]: the widest gap between them along any of their sides. Below 0 they touch.
+export function gapOf(a, b) {
+  const du = b[0] - a[0], dv = b[1] - a[1];
+  let most = -Infinity;
+  for (const h of [a[2], a[2] + Math.PI / 2, b[2], b[2] + Math.PI / 2]) {
+    const x = Math.cos(h), y = Math.sin(h), size = ([, , t, l, w]) => l * Math.abs(Math.cos(t) * x + Math.sin(t) * y) + w * Math.abs(Math.cos(t) * y - Math.sin(t) * x);
+    most = Math.max(most, Math.abs(du * x + dv * y) - size(a) - size(b));
+  }
+  return most;
+}
+
+// The same for two boxes that may be far apart: then it does not work it out
+const far = (a, b) => (Math.abs(a.u - b.u) + Math.abs(a.v - b.v) > 9);
+
+// rnd: random numbers. many: how many vehicles there are on the whole loop
+export function createRide({ route, rnd, many }) {
+  const me = { s: START, d: 0, u: 0, v: 0, h: 0, speed: 0, steer: 0, turning: 0, force: 0, slowing: 0, braked: false };
+  let stage = 'pickup', time = 0, waited = 0, held = 0, shy = 0, wedged = 0, said = [], quiet = 0, sums = 0;
+  const L = route.length, box = (o, grow = 0) => [o.u, o.v, o.h, (o.long ?? HALF.long) + grow, (o.wide ?? HALF.wide) + grow];
+  const place = (o) => { const [u, v, h] = route.at(o.s, o.d); o.u = u; o.v = v; o.h = h + (o.drift ?? 0); };
+
+  /* ---------- traffic ---------- */
+  const cars = [], bag = Object.entries(KINDS).flatMap(([kind, k]) => Array(k.share).fill(kind));
+  for (let k = 0; k < many; k++) {
+    const kind = bag[Math.floor(rnd() * bag.length)], { long, wide, pace } = KINDS[kind], row = kind !== 'rickshaw' && (wide > 0.8 || k % 2) ? 1 : -1; // rickshaws by the kerb, so the other side is never stuck behind one
+    const o = { kind, long, wide, row, s: 0, d: 0, u: 0, v: 0, h: 0, drift: 0, speed: pace * 0.8, pace: pace * (0.92 + rnd() * 0.16) * (row > 0 ? 1.12 : 0.97), side: (rnd() - 0.5) * 0.3, give: 0, behind: 0, out: 0 };
+    for (let n = 0; n < 60; n++) { // somewhere with room round it, and none just where you start
+      o.s = (k + rnd() * 0.8 + n * 0.37) / many * L;
+      if ([START - 12, START, START + 14].every((s) => Math.abs(route.ahead(s, o.s)) > 14) && cars.every((q) => q.row !== row || Math.abs(route.ahead(q.s, o.s)) > q.long + long + 2.5)) { cars.push(o); break; }
+    }
+    o.d = keep(o);
+    place(o);
+  }
+  function keep(o) { // where across the road it wants to be
+    const [a, b] = route.sides(o.s), extra = o.wide - HALF.wide, want = (o.row > 0 ? RIGHT : LEFT) + o.side + o.out;
+    return clamp(want, a + extra, b - extra);
+  }
+  function moveCars(dt) {
+    const mine = box(me);
+    for (const o of cars) {
+      o.give = Math.max(0, o.give - dt);
+      const bend = Math.abs(route.bend(o.s + 3)), before = [o.s, o.d, o.u, o.v, o.h, o.drift], was = far(me, o) ? 9 : gapOf(mine, box(o));
+      let to = Math.min(o.pace * (o.give ? 0.6 : 1), Math.sqrt(2.6 / Math.max(bend, 0.01)));
+      const follow = (gap, speed, room) => { to = Math.min(to, gap < room ? speed * Math.max(0, gap / room) : Math.sqrt(speed * speed + 6 * (gap - room))); };
+      for (const q of cars) {
+        if (q === o || Math.abs(q.d - o.d) > q.wide + o.wide + 0.15) continue;
+        const ahead = route.driven(o.s, q.s, o.d);
+        if (ahead > 0 && ahead < 30) follow(ahead - q.long - o.long, q.speed, 1.3);
+      }
+      const ahead = route.driven(o.s, me.s, o.d), soon = me.d + clamp(me.slowing ? 0 : me.speed * Math.sin(me.off ?? 0) * 0.7, -1.5, 1.5);
+      const near = Math.min(Math.abs(me.d - o.d), Math.abs(soon - o.d)) < o.wide + HALF.wide + 0.3;
+      if (ahead > 0 && ahead < 30 && near) follow(ahead - o.long - HALF.long, me.speed, 4.2); // and the camera behind you has room
+      o.speed += clamp(to - o.speed, -7 * dt, 1.8 * dt);
+      // You wait behind it: it moves over and slows down, so that you can pass
+      const wide = o.wide + HALF.wide + 0.45, over = me.speed < 0.4 && ahead > -3 && ahead < 18 && Math.abs(me.d - (o.d - o.out)) < wide ? me.d + (me.d < 0.2 ? wide : -wide) - (o.d - o.out) : null; // you have stopped: round you
+      const beside = Math.abs(ahead) < o.long + HALF.long + 1 && Math.abs(me.d - o.d) - o.wide - HALF.wide < 0.4, away = o.d < me.d ? -1 : 1;
+      o.out += clamp((beside ? away * 1.2 : over !== null ? over : o.give ? (o.row > 0 ? 0.9 : -0.9) : 0) - o.out, -1.2 * dt, 1.2 * dt);
+      let side = clamp(keep(o) - o.d, -0.9 * dt, 0.9 * dt) * Math.min(1, o.speed / 1.5);
+      if (beside && side * away < 0) side = 0; // never towards you, even if the road gets narrower
+      o.s = route.wrap(o.s + o.speed * dt / Math.max(0.4, 1 - route.bend(o.s) * o.d));
+      o.d += side;
+      o.drift += (Math.atan2(side / dt, Math.max(o.speed, 2)) - o.drift) * Math.min(1, dt * 5);
+      place(o);
+      const now = far(me, o) ? 9 : gapOf(mine, box(o));
+      if (now < 0.06 && now < was) { [o.s, o.d, o.u, o.v, o.h, o.drift] = before; o.speed = 0; }
+      if (wedged > 0.8 && was < 0.6) { // the two of you hold each other up: it makes the room, slowly, whichever way there is some
+        const { s, d } = o, [a, b] = route.sides(s), go = 0.8 * dt, aside = d + away * go;
+        const best = [[ahead < 0 ? -go : go, d], ...(aside > a - 0.9 && aside < b + 0.9 ? [[0, aside]] : [])].map(([x, y]) => { o.s = route.wrap(s + x); o.d = y; place(o); return [gapOf(mine, box(o)), o.s, o.d]; }).sort((x, y) => y[0] - x[0])[0];
+        [, o.s, o.d] = best[0] > was - 0.004 ? best : [0, s, d]; place(o);
+      }
+    }
+  }
+  const say = (o, text) => { if (quiet > 0) return; quiet = 3.2; said.push({ from: o, text }); };
+
+  /* ---------- you ---------- */
+  place(me);
+  me.d = route.sides(START)[0] + 0.4;
+  place(me);
+  const goal = () => (stage === 'pickup' ? PICKUP : stage === 'ride' ? DROP : null);
+  let along = START; // metres since the start of the route, not wrapped
+  // hand: { steer: -1 left to 1 right, brake, fast }. people: [u, v] of whoever is near
+  function step(dt, hand, people = []) {
+    sums++;
+    said = [];
+    quiet = Math.max(0, quiet - dt);
+    moveCars(dt);
+    if (stage === 'ride') time += dt;
+    if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = me.slowing = me.turning = me.force = 0; if (waited > 2.4) { stage = stage === 'board' ? 'ride' : 'done'; waited = 0; } return; }
+    if (stage === 'done') { me.speed = me.force = me.turning = 0; return; }
+    me.steer += clamp(clamp(hand.steer, -1, 1) - me.steer, -5.5 * dt, 5.5 * dt);
+    const v0 = me.speed, bend = route.bend(me.s), [u0, w0, h0] = [me.u, me.v, me.h], road = route.at(me.s)[2], off = shortest(me.h - road), rest = goal() - along;
+
+    // How far you can go to either side: the edges, a little ahead too, and whoever is beside you
+    const [a0, b0] = route.sides(me.s), [a1, b1] = route.sides(me.s + 2 + v0 * 0.5), extra = Math.abs(bend) * 0.9;
+    let lo = Math.max(a0, a1), hi = Math.min(b0, b1), may = hand.fast ? FAST : CRUISE, first = null, free = may;
+    for (const o of cars) {
+      const ahead = route.driven(me.s, o.s, me.d);
+      if (Math.abs(ahead) > 32) continue;
+      const long = o.long + HALF.long, wide = o.wide + HALF.wide + 0.22 + extra, apart = Math.abs(o.d - me.d);
+      if (Math.abs(ahead) < long + 0.7 && apart > wide - 0.45) {
+        if (o.d < me.d) lo = Math.max(lo, o.d + wide); else hi = Math.min(hi, o.d - wide);
+        if (lo > hi && ahead > -1) free = Math.min(free, o.speed * 0.7 + 0.3); // no room for both: it goes first
+      } else if (ahead > 0 && apart < wide) {
+        const gap = ahead - long - 1.1, cap = gap < 0 ? Math.max(0, o.speed + gap * 2) : Math.sqrt(o.speed ** 2 + 2 * 4.2 * gap);
+        if (cap < free) { free = cap; first = o; }
+      }
+    }
+    may = Math.min(may, free);
+    // Hoot when you come up fast, and wave you on when you have followed for a while
+    if (first && free < v0 - 1.2 && v0 > 4) say(first, 'Beep beep!');
+    held = first && free < CRUISE - 1 && !hand.brake ? held + dt : Math.max(0, held - dt * 2);
+    if (held > 1.8) { held = 0; first.give = 6; quiet = 0; say(first, 'Go ahead'); }
+    // Slow into bends, and to a stop where somebody waits or gets out
+    for (let m = 0; m <= 20; m += 2) { const b = Math.abs(route.bend(me.s + m)); may = Math.min(may, Math.sqrt(4.4 / Math.max(b, 0.005) + 2 * 3 * m)); }
+    may = Math.min(may, Math.sqrt(2 * 2.7 * Math.max(0, rest)) + 0.12);
+    let person = false;
+    const berth = shy > 1.5 ? 0.4 : 0.75; // somebody stands close beside the way and does not move on: past them, slowly
+    if (shy > 1.5) may = Math.min(may, 1.6);
+    for (const [pu, pv] of people) {
+      if (Math.abs(pu - u0) + Math.abs(pv - w0) > 24) continue;
+      const q = route.find(pu, pv, me.s, 22), on = route.driven(me.s, q.s, me.d), by = Math.abs(q.d - me.d - 0.4 * on * clamp(off, -0.5, 0.5)) - HALF.wide; // along the road, so not whoever stands on the outside of a bend
+      if (on > 0 && on < 18 && by < 0.75) { person = true; if (by < berth) may = Math.min(may, Math.sqrt(2 * 3.6 * Math.max(0, on - HALF.long - 1.5))); }
+    }
+    shy = !person ? 0 : v0 < 0.3 || shy > 1.5 ? shy + dt : shy;
+    wedged = v0 < 0.15 ? wedged + (hand.brake ? 0 : dt) : Math.max(0, wedged - dt * 3);
+    const to = hand.brake ? 0 : may, change = to - v0, hard = hand.brake && v0 > may ? HARD : v0 - may > 1 ? HARD : hand.brake ? BRAKE : 4.5;
+    me.speed = Math.max(0, v0 + clamp(change, -hard * dt, GAIN * (1 - 0.45 * v0 / CRUISE) * dt));
+    me.slowing = v0 > 0.3 && me.speed < v0 - 0.4 * dt ? (v0 - me.speed) / dt : 0;
+
+    // Steering: an angle to the road, less of it the less room there is on that side
+    const v = Math.max(me.speed, 1.5), most = 0.55 - 0.17 * clamp(v / CRUISE, 0, 1), limit = (room) => (room > 0 ? Math.asin(clamp(room * 2.1 / v, 0, 0.5)) : -Math.asin(clamp(-room * 1.4 / v, 0, 0.35)));
+    let want = me.steer * most - bend * me.speed * me.speed * 0.016; // in a bend it drifts out a little until you steer in
+    if (rest < 26) { const k = clamp((26 - rest) / 12, 0, 1); want += (clamp((a0 - me.d) * 0.22, -0.3, 0.3) - want) * k; } // to the kerb by itself
+    if (lo > hi) lo = hi = (lo + hi) / 2;
+    want = clamp(want, -limit(me.d - lo), limit(hi - me.d));
+    const rate = clamp(bend * me.speed / Math.max(0.5, 1 - bend * me.d) + (want - off) * 4.2, -me.speed / 2.3, me.speed / 2.3);
+    me.turning += (rate - me.turning) * Math.min(1, dt * 14);
+    me.h += me.turning * dt;
+    me.u += Math.cos(me.h) * me.speed * dt; me.v += Math.sin(me.h) * me.speed * dt;
+
+    // Nothing is ever driven into. Turning back out of it is always allowed.
+    const now = box(me), was = [u0, w0, h0, HALF.long, HALF.wide], touch = cars.some((o) => { if (far(me, o)) return false; const g = gapOf(now, box(o)); return g < 0.12 && g < gapOf(was, box(o)); })
+      , body = !touch && people.find(([pu, pv]) => { const p = [pu, pv, 0, 0.2, 0.2], g = gapOf(now, p); return g < 0.1 && g < gapOf(was, p); });
+    if (touch || body) { me.u = u0; me.v = w0; me.h = h0; me.speed = me.turning = 0; }
+    if (body) { // somebody stands so close that you cannot get by: over to the other side, a hand's width
+      const way = (body[1] - w0) * Math.cos(h0) - (body[0] - u0) * Math.sin(h0) > 0 ? -0.35 * dt : 0.35 * dt;
+      me.u -= Math.sin(h0) * way; me.v += Math.cos(h0) * way;
+      if (cars.some((o) => !far(me, o) && gapOf(box(me), box(o)) < 0.1)) { me.u = u0; me.v = w0; }
+    }
+    const at = route.find(me.u, me.v, me.s, 6), [a, b] = route.sides(at.s);
+    if (at.d < a - 0.15 || at.d > b + 0.15) { // the last word on the edges
+      const s = route.wrap(me.s + Math.max(route.ahead(me.s, at.s), me.speed * dt * 0.6)), d = clamp(at.d, a - 0.15, b + 0.15); // always on along it, or the inside of a sharp bend would hold you
+      const [u, w] = route.at(s, d), back = [u, w, me.h, HALF.long, HALF.wide];
+      if (!cars.some((o) => !far(me, o) && gapOf(back, box(o)) < Math.min(0.05, gapOf(now, box(o))))) { me.u = u; me.v = w; at.s = s; at.d = d; }
+    }
+    along += route.ahead(me.s, at.s);
+    me.s = route.wrap(at.s); me.d = at.d;
+    me.off = shortest(me.h - route.at(me.s)[2]);
+    me.force = me.turning * me.speed; // sideways, for how it leans
+    me.braked = !hand.brake && (person || !!first) && v0 - me.speed > 3 * dt;
+    if (rest < 0.45 && me.speed < 0.7) { me.speed = 0; waited = 0; stage = stage === 'pickup' ? 'board' : 'leave'; }
+  }
+  return {
+    me, cars, step, box,
+    get stage() { return stage; }, get time() { return time; }, get waited() { return waited; }, get said() { return said; }, get steps() { return sums; },
+    get rest() { return goal() === null ? 0 : Math.max(0, goal() - along); }, // metres to go
+    stops: { pickup: PICKUP % L, drop: DROP % L },
+  };
+}

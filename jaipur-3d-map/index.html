@@ -4,8 +4,9 @@
      data-hide="jal-mahal albert-hall"   hides those places everywhere: here, on the drawn map, in the list and in 3D. Ids are in places.json
      data-kite="off"                     takes the kite game at Jal Mahal away
      data-talk="off"                     takes the shopkeeper by Hawa Mahal and his table away
+     data-drive="off"                    takes the auto-rickshaw you can drive by Hawa Mahal away
      After any change run tools/3d-tiles/check-places.py -->
-<html lang="en" data-3d="on" data-hide="" data-kite="on" data-talk="on">
+<html lang="en" data-3d="on" data-hide="" data-kite="on" data-talk="on" data-drive="on">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -369,6 +370,7 @@
       <button type="button" id="walk" class="go" hidden>Walk the street</button>
       <button type="button" id="fly" class="go" hidden>Fly a kite</button>
       <button type="button" id="meet" class="go" hidden>Talk to a shopkeeper</button>
+      <button type="button" id="ride" class="go" hidden>Drive an auto</button>
       <button type="button" id="eyes" aria-pressed="false" hidden>My eyes</button>
       <button type="button" id="card3d" hidden>Postcard</button>
       <button type="button" id="places" aria-expanded="false" aria-controls="list" hidden>Places</button>
@@ -402,6 +404,7 @@
     <button type="button" id="talkto" hidden><span></span><kbd aria-hidden="true">E</kbd></button>
     <section id="talk" aria-label="Talking" hidden></section>
     <section id="kite" aria-label="Fly a kite" hidden></section>
+    <section id="drive" aria-label="Drive an auto" hidden></section>
     <section id="postcard" aria-label="Postcard" hidden></section>
     <section id="result" aria-label="Test result" aria-live="polite" hidden></section>
   </div>

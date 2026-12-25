@@ -150,6 +150,7 @@ async function create({ tapped, watch, params, onFail }) {
   const hemi = new HemisphereLight(), sun = new DirectionalLight();
   let open; // the street can be ready, or fail, before the rest of this function has run
   const opened = new Promise((done) => { open = done; }), later = (f) => (...a) => opened.then(() => f(...a));
+  const DRIVES = real && document.documentElement.dataset.drive !== 'off' && !HIDDEN.has('hawa-mahal');
   const TALKS = real && document.documentElement.dataset.talk !== 'off' && !HIDDEN.has('hawa-mahal');
   const stretch = real && !HIDDEN.has('hawa-mahal') ? builder.createStretch({ renderer, phone, onReady: later(stretchReady), onPhoto: later(() => { shadowStale = true; invalidate(); }), onError: later(streetFailed) }) : null;
   if (stretch) scene.add(stretch.group);
@@ -260,6 +261,7 @@ async function create({ tapped, watch, params, onFail }) {
         $('#card3d').hidden = $('#me').hidden;
         $('#fly').hidden = !on || !KITES || current?.id !== 'jal-mahal';
         $('#meet').hidden = !on || !TALKS || current?.id !== 'hawa-mahal';
+        $('#ride').hidden = !on || !DRIVES || current?.id !== 'hawa-mahal';
         $('.bottom').scrollLeft = 0;
         for (const [way, walk, zoom, arrow, sign] of [['in', 'Walk forward', 'Zoom in', '↑', '+'], ['out', 'Walk back', 'Zoom out', '↓', '−']]) { const b = `[data-do=${way}]`; name(b, on ? walk : zoom); $(b).textContent = on ? arrow : sign; }
         say();
@@ -441,7 +443,7 @@ async function create({ tapped, watch, params, onFail }) {
   // how: 'list', 'pin', 'step', 'url' (back or forward), 'open' (from the page) or 'first'
   function go(p, how) {
     carding?.close?.();
-    if (game || talk) { leaving = true; game?.leave(); talk?.end(); leaving = false; }
+    if (game || talk || drive) { leaving = true; game?.leave(); talk?.end(); drive?.leave(); leaving = false; }
     pending?.done();
     if (how !== 'url') steps.place(how !== 'first' && how !== 'open', () => urlFor(p.id));
     chosen = p;
@@ -460,7 +462,7 @@ async function create({ tapped, watch, params, onFail }) {
   let game = null, calling = false, pending = null; // pending: the step of what is being got ready
   const until = async (ok) => { for (let k = 0; k < 400 && !ok(); k++) { await new Promise((done) => setTimeout(done, 100)); if (!visible || dead) break; } return ok(); };
   async function fly() { // from the promenade or from the place's card
-    if (!KITES || game || talk || calling) return;
+    if (!KITES || game || talk || drive || calling) return;
     calling = true;
     const button = document.activeElement, layer = pending = steps.layer(() => game?.leave());
     try {
@@ -504,9 +506,12 @@ async function create({ tapped, watch, params, onFail }) {
   /* ---------- talking to people ---------- */
   const personOf = (w) => (TALKS && current?.id === w.place && stretch?.ready ? crowd.list('talk')[WHO.indexOf(w)] ?? null : null), endings = new Map();
   let talk = null;
-  const marks = TALKS ? createMarks({ box: $('#marks'), button: $('#talkto'), camera, canvas, person: personOf, announce }) : null;
+  const STANDING = { id: 'auto', button: 'Drive this auto', said: 'An auto-rickshaw you can drive is here. Press E to drive it.' };
+  const autoAt = () => { if (!DRIVES || current?.id !== 'hawa-mahal' || !stretch?.ready) return null; const [x, z] = street.world(...builder.STAND); return { x, y: 0, z }; };
+  const marks = TALKS || DRIVES ? createMarks({ who: [...(TALKS ? WHO : []), ...(DRIVES ? [STANDING] : [])], box: $('#marks'), button: $('#talkto'), camera, canvas, person: (w) => (w === STANDING ? autoAt() : personOf(w)), announce }) : null;
+  const use = (w) => (w === STANDING ? goDrive() : meet(w));
   async function meet(who = WHO[0]) { // from close by, or from the bar and the card: then you go there first
-    if (!TALKS || talk || game || carding || calling) return;
+    if (!TALKS || talk || game || drive || carding || calling) return;
     calling = true;
     const button = document.activeElement, layer = pending = steps.layer(() => talk?.leave());
     try {
@@ -556,13 +561,56 @@ async function create({ tapped, watch, params, onFail }) {
     } finally { calling = false; pending = null; busy(''); if (!talk) giveBack(layer); }
   }
   $('#meet').addEventListener('click', () => meet());
-  $('#talkto').addEventListener('click', () => marks.close && meet(marks.close));
-  $('#map').addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'e' && marks?.close && !nav.locked && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); meet(marks.close); } });
+  $('#talkto').addEventListener('click', () => marks.close && use(marks.close));
+  $('#map').addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'e' && marks?.close && !nav.locked && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); use(marks.close); } });
+  /* ---------- driving an auto ---------- */
+  let drive = null;
+  async function goDrive() { // from beside it, or from the bar and the card
+    if (!DRIVES || drive || talk || game || carding || calling) return;
+    calling = true;
+    const button = document.activeElement, layer = pending = steps.layer(() => drive?.leave());
+    try {
+      busy('Getting the auto ready…');
+      const ready = code('./drive/drive.js');
+      ready.catch(() => {});
+      if (!await until(() => !layer.open || (firstView && !nav.flying && current?.id === 'hawa-mahal' && !!stretch?.ready && !!nav.street?.walk)) || !layer.open) return;
+      self?.hide(); ui.hide(); unfold(false); $('#stats').open = false;
+      if (!nav.foot) nav.stand({ u: builder.STAND[0], v: builder.STAND[1] - 3, turn: nav.street.along(...builder.STAND, 180) });
+      if (!await until(() => !layer.open || (nav.foot && !nav.flying)) || !layer.open) return;
+      const { createDrive } = await ready;
+      for (let k = 0; k < 50 && layer.open && !stretch.dressed; k++) await new Promise((done) => setTimeout(done, 100)); // at most 5 seconds for the real auto, then the plain one
+      if (!layer.open || !nav.foot || !visible || dead) return;
+      nav.lock(true);
+      $('#map').classList.add('playing');
+      drive = await createDrive({
+        box: $('#drive'), stretch, street, camera, canvas, nav, crowd, phone, touch: () => $('#map').classList.contains('touch'), traffic: life.traffic, reduced, announce,
+        onCard: () => postcard(),
+        onLeave(at) {
+          drive = null;
+          layer.done();
+          nav.lock(false);
+          $('#map').classList.remove('playing');
+          const [x, z] = street.world(at.u, at.v);
+          nav.carry(x, z, at.turn, (camera.aspect < 0.8 && at.up) || at.tilt);
+          if (leaving) return;
+          (button?.isConnected && button.offsetParent ? button : canvas).focus({ preventScroll: true });
+          lastMove = performance.now(); invalidate();
+        },
+      });
+      if (!layer.open) drive?.leave();
+      lastMove = performance.now(); invalidate();
+    } catch (error) {
+      console.error(error);
+      drive = null;
+      notice('The auto did not load. Please try again.');
+    } finally { calling = false; pending = null; busy(''); if (!drive) giveBack(layer); }
+  }
+  $('#ride').addEventListener('click', goDrive);
   /* ---------- the postcard ---------- */
   let carding = null; // while it is open the map itself rests
   // The map from in front of you or behind you, w by h pixels. Whoever calls copies it at once: the next frame draws over it.
   function take(w, h, { turn, tilt, face }) {
-    const me = talk?.you ?? nav.me, you = crowd.me, rad = Math.PI / 180, a = turn * rad, d = [-Math.sin(tilt * rad) * Math.sin(a), -Math.cos(tilt * rad), -Math.sin(tilt * rad) * Math.cos(a)];
+    const me = talk?.you ?? drive?.you ?? nav.me, you = crowd.me, rad = Math.PI / 180, a = turn * rad, d = [-Math.sin(tilt * rad) * Math.sin(a), -Math.cos(tilt * rad), -Math.sin(tilt * rad) * Math.cos(a)];
     const long = game ? 3.9 : 3.3, side = (w > h * 1.1 ? -0.34 : game ? -0.25 : -0.17) * long, up = game ? 0.75 : 0.1, // with the kite a little from above, so that the palace shows over the railing
       eye = [me.x, me.y + 1.6, me.z], to = [Math.cos(a) * side - d[0] * long, up - d[1] * long, -Math.sin(a) * side - d[2] * long];
     let k = 1;
@@ -581,6 +629,7 @@ async function create({ tapped, watch, params, onFail }) {
     if (stretch?.ready && stretch.near(camera)) stretch.drive(0, me, camera.position);
     crowd.move(0, { camera, y: me.y, sun: sunUp && sunDir.y > 0.05 ? sunDir.toArray() : null, alone: true });
     game?.paint(h);
+    drive?.paint();
     sky.position.copy(camera.position);
     ground.position.set(camera.position.x, 0, camera.position.z);
     setDetail();
@@ -597,19 +646,19 @@ async function create({ tapped, watch, params, onFail }) {
       const { createCard } = await code('./postcard/card.js');
       if (!layer.open || !nav.foot || !visible || dead) return;
       self?.hide(); ui.hide(); unfold(false); $('#stats').open = false;
-      if (!game && !talk) nav.lock(true);
+      if (!game && !talk && !drive) nav.lock(true);
       map.classList.add('playing', 'carding');
       carding = {};
       const near = [...live.values()].filter((p) => p === current || Math.hypot(p.at.x - nav.me.x, p.at.z - nav.me.z) < 600).map((p) => p.id);
       carding = await createCard({
-        box: $('#postcard'), place: { id: current.id, name: current.name }, near, ms: shownAt, live: mode === 'now', look: game ? { turn: game.turn, tilt: 101 } : talk ? { turn: talk.turn - 20, tilt: 94 } : nav.look(), kite, told, narrow: camera.aspect < 1, take, announce,
+        box: $('#postcard'), place: { id: current.id, name: current.name }, near, ms: shownAt, live: mode === 'now', look: game ? { turn: game.turn, tilt: 101 } : talk ? { turn: talk.turn - 20, tilt: 94 } : drive ? { turn: drive.turn, tilt: 104 } : nav.look(), kite, told, narrow: camera.aspect < 1, take, announce,
         onClose() {
           carding = null;
           layer.done();
           map.classList.remove('carding');
           crowd.me.pose = 'easy';
           res = 0; resize();
-          if (game) game.focus(); else if (talk) talk.focus();
+          if (game) game.focus(); else if (talk) talk.focus(); else if (drive) drive.focus();
           else { map.classList.remove('playing'); nav.lock(false); (button?.isConnected && button.offsetParent ? button : canvas).focus({ preventScroll: true }); }
           lastMove = performance.now(); invalidate();
         },
@@ -618,7 +667,7 @@ async function create({ tapped, watch, params, onFail }) {
     } catch (error) {
       console.error(error);
       carding = null; map.classList.remove('carding'); $('#postcard').hidden = true;
-      if (!game && !talk) { map.classList.remove('playing'); nav.lock(false); }
+      if (!game && !talk && !drive) { map.classList.remove('playing'); nav.lock(false); }
       res = 0; resize();
       notice('The postcard did not load. Please try again.');
     } finally { calling = false; pending = null; busy(''); if (!carding) layer.done(); }
@@ -974,7 +1023,7 @@ async function create({ tapped, watch, params, onFail }) {
     lastTick = now;
     const dt = Math.min(gap, 50) / 1000;
     if (script) script(now);
-    const played = !!game?.frame(dt), changed = [nav.frame(now, dt, !!script), !!script, played, !!talk?.frame(dt)].some(Boolean); // a talk places the camera last
+    const played = !!game?.frame(dt), changed = [nav.frame(now, dt, !!script), !!script, played, !!talk?.frame(dt), !!drive?.frame(dt)].some(Boolean); // a talk places the camera last
     if (changed) { moving = true; lastMove = now; } else if (moving && now - lastMove > 160) { moving = false; dirty = true; }
     if (wasMoving && moving) { adapt(gap); readout.gap(gap); }
     if (moving) travel.copy(nav.target).sub(lastTarget).divideScalar(Math.max(dt, 0.008)).clampLength(0, 900); else travel.set(0, 0, 0);
@@ -986,7 +1035,7 @@ async function create({ tapped, watch, params, onFail }) {
 
     // Traffic and people move while the view does and for 8 s after, a minute if you are on foot among them. Then they slow to a
     // stop, and nothing is drawn again.
-    const cars = !!stretch?.ready && stretch.near(camera), coasting = real && drives && (cars || crowd.near(camera)) && firstView && (script || game || talk || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
+    const cars = !!stretch?.ready && stretch.near(camera), coasting = real && (drives || drive) && (cars || crowd.near(camera)) && firstView && (script || game || talk || drive || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
     const roll = coasting > 0 && (changed || now - drove > 30);
     const passed = roll ? Math.min(now - drove, 60) / 1000 * coasting : 0;
     if (roll) { if (cars) stretch.drive(passed, nav.foot ? nav.me : null, camera.position); drove = now; } else if (!coasting && drove) { drove = 0; dirty = true; }
@@ -997,6 +1046,7 @@ async function create({ tapped, watch, params, onFail }) {
       if (nav.foot && !nav.flying) { // your head follows the view
         const off = (((nav.look().turn - me.turn) % 360) + 540) % 360 - 180;
         you.lookTo = $('#self').hidden && Math.abs(off) < 130 ? clamp(off, -60, 60) * Math.PI / 180 : 0;
+        if (drive) you.on = you.body = false; // you sit in it
         if (talk) Object.assign(you, { x: talk.you.x, z: talk.you.z, vx: 0, vz: 0, turn: talk.you.turn, body: !talk.alone, lookTo: 0 });
         you.animate(dt, talk ? talk.you.speed : me.speed);
       }
@@ -1021,7 +1071,7 @@ async function create({ tapped, watch, params, onFail }) {
       sky.position.copy(camera.position);
       ground.position.set(camera.position.x, 0, camera.position.z);
       setMonument(); setDetail(); setShadow(now); signs.place();
-      marks?.draw(nav.me, nav.foot && !nav.flying && !game && !talk && !carding);
+      marks?.draw(nav.me, nav.foot && !nav.flying && !game && !talk && !drive && !carding);
       renderer.info.reset();
       const before = performance.now(), drewShadows = renderer.shadowMap.needsUpdate;
       renderer.render(scene, camera);
@@ -1094,7 +1144,7 @@ async function create({ tapped, watch, params, onFail }) {
     places: {
       go: (id, how = 'list') => go(ui.byId.get(id), how), follow, overview: () => $('#places').click(), current: () => current?.id ?? null, live: () => [...live.keys()],
       built: (id) => (id === 'hawa-mahal' ? !!stretch?.ready : builtPlace(id)), changing: () => changing, world: () => world,
-      fly, kite: () => game, meet, talk: () => talk, postcard: () => carding, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
+      fly, kite: () => game, meet, talk: () => talk, goDrive, drive: () => drive, postcard: () => carding, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
     },
   };
   let timer = 0;
@@ -1129,7 +1179,7 @@ async function create({ tapped, watch, params, onFail }) {
   await prepare(...looks.splice(now1, 1)[0]);
   await breathe();
   const data = await getPlaces, asked = params.get('place');
-  if (data) ui = createPlaces({ data, hidden: HIDDEN, failed: (id) => failed.has(hostOf(id)), camera, canvas, onKite: KITES ? fly : null, onTalk: TALKS ? meet : null, onGo: go, onOverview: () => { pending?.done(); chosen = null; steps.place(true, () => urlFor(null)); nav.fly(VIEWS.all); } });
+  if (data) ui = createPlaces({ data, hidden: HIDDEN, failed: (id) => failed.has(hostOf(id)), camera, canvas, onKite: KITES ? fly : null, onTalk: TALKS ? meet : null, onDrive: DRIVES ? goDrive : null, onGo: go, onOverview: () => { pending?.done(); chosen = null; steps.place(true, () => urlFor(null)); nav.fly(VIEWS.all); } });
   const first = ui?.byId.get(asked) ?? (HIDDEN.has('hawa-mahal') ? ui?.places.find((p) => isBuilt(p.id)) : null);
   if (first && first.id !== 'hawa-mahal') { await worldLoad; go(first, 'first'); } else nav.place(goTo[params.get('view')] ?? goTo.hawa);
   open();
@@ -1149,7 +1199,7 @@ async function create({ tapped, watch, params, onFail }) {
       if (!visible) return;
       visible = false;
       pending?.done();
-      leaving = true; carding?.close?.(); game?.leave(); talk?.end(); leaving = false;
+      leaving = true; carding?.close?.(); game?.leave(); talk?.end(); drive?.leave(); leaving = false;
       clearInterval(timer); cancelAnimationFrame(raf); raf = 0; nav.stop();
     },
     show() {
