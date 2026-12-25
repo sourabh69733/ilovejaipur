@@ -42,7 +42,7 @@ export function createRide({ route, rnd, many }) {
   const me = { s: START, d: 0, u: 0, v: 0, h: 0, speed: 0, steer: 0, turning: 0, force: 0, slowing: 0, braked: false };
   const wheel = weight(), pedal = weight(); // the steering, and the gas in manual
   let manual = false, pressed = 0; // pressed: for how long you have held the brake while standing
-  let stage = 'pickup', time = 0, waited = 0, held = 0, stood = 0, shy = 0, wedged = 0, said = [], quiet = 0, sums = 0;
+  let stage = 'pickup', time = 0, waited = 0, held = 0, stood = 0, backing = false, shy = 0, wedged = 0, said = [], quiet = 0, sums = 0;
   const L = route.length, box = (o, grow = 0) => [o.u, o.v, o.h, (o.long ?? HALF.long) + grow, (o.wide ?? HALF.wide) + grow];
   const place = (o) => { const [u, v, h] = route.at(o.s, o.d); o.u = u; o.v = v; o.h = h + (o.drift ?? 0); };
 
@@ -81,17 +81,23 @@ export function createRide({ route, rnd, many }) {
       for (const q of cars) {
         if (q === o || Math.abs(q.d - o.d) > q.wide + o.wide + 0.15) continue;
         const ahead = route.driven(o.s, q.s, o.d);
-        if (ahead > 0 && ahead < 30) follow(ahead - q.long - o.long, q.speed, 1.3);
+        if (ahead > 0 && ahead < 30) follow(ahead - q.long - o.long, Math.max(0, q.speed), 1.3);
       }
       const ahead = route.driven(o.s, me.s, o.d), soon = me.d + clamp(me.slowing ? 0 : me.speed * Math.sin(me.off ?? 0) * 0.7, -1.5, 1.5);
       const near = Math.min(Math.abs(me.d - o.d), Math.abs(soon - o.d)) < o.wide + HALF.wide + 0.3;
       if (ahead > 0 && ahead < 30 && near) follow(ahead - o.long - HALF.long, Math.max(0, me.speed), stood > 2 ? 1.6 : 4.2); // and the camera behind you has room. If you stand there it comes up and goes round
+      // You come backwards at it, or the one ahead of it has to go back for you: it goes back too, if there is room
+      const gapToYou = ahead - o.long - HALF.long, room = (q, x) => Math.abs(q.d - o.d) < q.wide + o.wide + 0.15 && x > 0;
+      o.back = Math.max(0, (o.back ?? 0) - dt);
+      if (backing && near && ahead > 0 && gapToYou < 1.8) o.back = 0.4;
+      else if (ahead > 0 && ahead < 40 && cars.some((q) => { const x = route.ahead(o.s, q.s); return q.back > 0.1 && x < 9 && room(q, x) && x - q.long - o.long < 1; })) o.back = 0.25;
+      if (o.back) to = cars.some((q) => { const x = route.ahead(q.s, o.s); return q !== o && x < 9 && room(q, x) && x - q.long - o.long < 0.4; }) ? 0 : -0.9;
       o.speed += clamp(to - o.speed, -7 * dt, 1.8 * dt);
       // You wait behind it: it moves over and slows down, so that you can pass
       const over = round(o, ahead); // you have stopped
       const beside = Math.abs(ahead) < o.long + HALF.long + 1 && Math.abs(me.d - o.d) - o.wide - HALF.wide < 0.4, away = o.d < me.d ? -1 : 1;
       o.out += clamp((over !== null && (!beside || (lane(o) + over - o.d) * away > 0) ? over : beside ? away * 1.2 : o.give ? (o.row > 0 ? 0.9 : -0.9) : 0) - o.out, -1.2 * dt, 1.2 * dt);
-      let side = clamp(keep(o) - o.d, -0.9 * dt, 0.9 * dt) * Math.max(stood > 2 && (over !== null || (keep(o) - o.d) * (o.d - me.d) > 0) ? 0.45 : 0, Math.min(1, o.speed / 1.5));
+      let side = clamp(keep(o) - o.d, -0.9 * dt, 0.9 * dt) * Math.max(stood > 2 && (over !== null || (keep(o) - o.d) * (o.d - me.d) > 0) ? 0.45 : 0, Math.min(1, Math.abs(o.speed) / 1.5));
       if (side && cars.some((q) => q !== o && (q.d - o.d) * side > 0 && Math.abs(q.d - o.d) < q.wide + o.wide + 0.2 && Math.abs(route.driven(o.s, q.s, o.d)) < q.long + o.long + 0.12)) side = 0; // somebody is there
       if (beside && side * away < 0) side = 0; // never towards you, even if the road gets narrower
       o.s = route.wrap(o.s + o.speed * dt / Math.max(0.4, 1 - route.bend(o.s) * o.d));
@@ -123,6 +129,7 @@ export function createRide({ route, rnd, many }) {
   function drive(dt, hand, v0, may, behind) {
     const gas = settle(pedal, hand.gas && !hand.brake && !hand.halt ? 1 : 0, hand.gas ? 7 : 16, dt), stops = hand.brake || hand.halt;
     pressed = hand.brake && Math.abs(v0) < 0.05 ? pressed + dt : v0 < 0 && hand.brake ? 1 : 0;
+    backing = pressed > 0.35;
     let v = v0;
     if (stops && v0 > 0) v = Math.max(0, v0 - BRAKE * dt);
     else if (pressed > 0.35) v = Math.max(v0 - 1.4 * dt, -BACKWARDS);
@@ -145,7 +152,7 @@ export function createRide({ route, rnd, many }) {
   function step(dt, hand, people = []) {
     sums++;
     said = [];
-    manual = !!hand.manual;
+    manual = !!hand.manual; backing &&= manual;
     quiet = Math.max(0, quiet - dt);
     moveCars(dt);
     if (stage === 'ride') time += dt;
@@ -196,7 +203,7 @@ export function createRide({ route, rnd, many }) {
       if (on > 0 && on < 18 && by < 0.75) { person = true; if (by < berth) may = Math.min(may, Math.sqrt(2 * (manual ? 5.5 : 3.6) * Math.max(0, on - HALF.long - (manual ? 0.8 : 1.5)))); }
     }
     shy = !person ? 0 : v0 < 0.3 || shy > 1.5 ? shy + dt : shy;
-    wedged = clamp(wedged + (Math.abs(v0) < 0.15 && !stops && (!manual || hand.gas) ? dt : 0) - Math.abs(v0) * dt * 2, 0, 2); // inching along together is no way out either
+    wedged = clamp(wedged + (Math.abs(v0) < 0.15 && (backing || (!stops && (!manual || hand.gas))) ? dt : 0) - Math.abs(v0) * dt * 2, 0, 2); // inching along together is no way out either
     if (manual) drive(dt, hand, v0, may, behind); else {
     const to = hand.brake ? 0 : may, change = to - v0, hard = hand.brake && v0 > may ? HARD : v0 - may > 1 ? HARD : hand.brake ? BRAKE : 4.5;
     me.speed = v0 < 0 ? Math.min(0, v0 + 4 * dt) : Math.max(0, v0 + clamp(change, -hard * dt, GAIN * (1 - 0.45 * v0 / CRUISE) * dt));
