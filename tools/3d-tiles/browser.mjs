@@ -63,9 +63,9 @@ export async function browser() {
 }
 export const click = (sel, text) => `const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.getClientRects().length${text ? ` && e.textContent.trim() === ${JSON.stringify(text)}` : ''}); if (!b) throw new Error('no button ${sel} ${text ?? ''}'); b.focus(); b.click();`;
 export const IDLE = "document.querySelector('#busy').hidden && !jaipur.nav.flying && !jaipur.nav.me.speed";
-export const open = async (b, place) => { // from another page, as somebody would come
+export const open = async (b, place, time = '12:00') => { // from another page, as somebody would come
   await b.go(`${BASE}credits/`);
-  await b.go(`${BASE}?debug&time=12:00&place=${place}`);
+  await b.go(`${BASE}?debug&time=${time}&place=${place}`);
   await b.run(click('#start'));
   await b.until(`window.jaipur?.places.current() === '${place}' && jaipur.places.built('${place}') && !document.querySelector('#walk').hidden && ${IDLE}`, `${place} in 3D`, 60);
 };

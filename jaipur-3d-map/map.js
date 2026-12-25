@@ -152,6 +152,7 @@ async function create({ tapped, watch, params, onFail }) {
   let open; // the street can be ready, or fail, before the rest of this function has run
   const opened = new Promise((done) => { open = done; }), later = (f) => (...a) => opened.then(() => f(...a));
   const DRIVES = real && document.documentElement.dataset.drive !== 'off' && !HIDDEN.has('hawa-mahal');
+  const LIVELY = real && document.documentElement.dataset.street !== 'off' && !HIDDEN.has('hawa-mahal');
   const TALKS = real && document.documentElement.dataset.talk !== 'off' && !HIDDEN.has('hawa-mahal');
   const stretch = real && !HIDDEN.has('hawa-mahal') ? builder.createStretch({ renderer, phone, onReady: later(stretchReady), onPhoto: later(() => { shadowStale = true; invalidate(); }), onError: later(streetFailed) }) : null;
   if (stretch) scene.add(stretch.group);
@@ -613,6 +614,17 @@ async function create({ tapped, watch, params, onFail }) {
     } finally { calling = false; pending = null; busy(''); if (!drive) giveBack(layer); }
   }
   $('#ride').addEventListener('click', goDrive);
+  /* ---------- the street by Hawa Mahal comes alive ---------- */
+  let lively = null;
+  async function enliven() { // once the map is up and the street is there
+    while (!stretch?.ready && !dead) await new Promise((done) => setTimeout(done, 500));
+    if (dead) return;
+    const { createStreetLife } = await code('./street/street.js');
+    const others = '#map > :is(button, .panel, .tools, #mini, #hint, #busy, #notice, #pad, #moves, #stats, .credit), #pins button, .talkmark';
+    lively = createStreetLife({ crowd, id: 'hawa-mahal', camera, canvas, box: $('#marks'), screen: () => [...document.querySelectorAll(others)], street, announce });
+  }
+  // On foot there, with nothing else open
+  const strolling = () => nav.foot && !nav.flying && nav.street === street && !game && !talk && !drive && !carding && !calling && !script && !$('#map .sheet:not([hidden])');
   /* ---------- the postcard ---------- */
   let carding = null; // while it is open the map itself rests
   // The map from in front of you or behind you, w by h pixels. Whoever calls copies it at once: the next frame draws over it.
@@ -655,6 +667,7 @@ async function create({ tapped, watch, params, onFail }) {
       self?.hide(); ui.hide(); unfold(false); $('#stats').open = false;
       if (!game && !talk && !drive) nav.lock(true);
       map.classList.add('playing', 'carding');
+      lively?.rest();
       carding = {};
       const near = [...live.values()].filter((p) => p === current || Math.hypot(p.at.x - nav.me.x, p.at.z - nav.me.z) < 600).map((p) => p.id);
       carding = await createCard({
@@ -1048,6 +1061,8 @@ async function create({ tapped, watch, params, onFail }) {
     const cars = !!stretch?.ready && stretch.near(camera), coasting = real && (drives || drive) && (cars || crowd.near(camera)) && firstView && (script || game || talk || drive || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
     const roll = coasting > 0 && (changed || now - drove > 30);
     const passed = roll ? Math.min(now - drove, 60) / 1000 * coasting : 0;
+    if (roll) lively?.step(passed, { me: nav.me, hour: life.hour, free: strolling(), busy: !!marks?.close });
+    else if (!coasting && drove) lively?.rest();
     if (roll) { if (cars) stretch.drive(passed, nav.foot ? nav.me : null, camera.position); drove = now; } else if (!coasting && drove) { drove = 0; dirty = true; }
     const settling = !!crowd && nav.foot && !nav.flying && nav.me.speed === 0 && crowd.me.swing > 0.004; // you put your feet together after a stop
     if (crowd && (dirty || changed || roll || settling)) {
@@ -1082,6 +1097,7 @@ async function create({ tapped, watch, params, onFail }) {
       ground.position.set(camera.position.x, 0, camera.position.z);
       setMonument(); setDetail(); setShadow(now); signs.place(); settle();
       marks?.draw(nav.me, nav.foot && !nav.flying && !game && !talk && !drive && !carding);
+      lively?.draw(dt);
       renderer.info.reset();
       const before = performance.now(), drewShadows = renderer.shadowMap.needsUpdate;
       renderer.render(scene, camera);
@@ -1154,7 +1170,7 @@ async function create({ tapped, watch, params, onFail }) {
     places: {
       go: (id, how = 'list') => go(ui.byId.get(id), how), follow, overview: () => $('#places').click(), current: () => current?.id ?? null, live: () => [...live.keys()],
       built: (id) => (id === 'hawa-mahal' ? !!stretch?.ready : builtPlace(id)), changing: () => changing, world: () => world,
-      fly, kite: () => game, meet, talk: () => talk, goDrive, drive: () => drive, postcard: () => carding, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
+      fly, kite: () => game, meet, talk: () => talk, goDrive, drive: () => drive, lively: () => lively, traffic: () => stretch, postcard: () => carding, crowd, triangles: () => (crowd?.triangles ?? 0) + [...live.values()].reduce((t, p) => t + (p.made?.triangles() ?? 0), 0),
     },
   };
   let timer = 0;
@@ -1203,6 +1219,7 @@ async function create({ tapped, watch, params, onFail }) {
     if (dead) return;
     for (const look of looks) await prepare(...look);
     for (const m of warm.children) m.geometry.dispose();
+    if (LIVELY && stretch) enliven().catch((error) => console.warn(error)); // the street does without
   })();
 
   markTime();

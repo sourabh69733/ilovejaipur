@@ -135,7 +135,9 @@ export function createCrowd({ shared, phone, outfit }) {
     const mx = me.x - p.x, mz = me.z - p.z, md = Math.hypot(mx, mz), at = shortest(Math.atan2(mx, mz) - p.turn);
     p.startled = Math.max(0, (p.startled ?? 0) - dt);
     p.glance -= dt;
-    if (me.on && md < (p.startled ? 6 : 2.6) && Math.abs(at) < 1.5) p.lookTo = clamp(at, -1.1, 1.1);
+    const heeds = p.heed === undefined ? md < 2.6 : p.heed > 0; // heed: seconds they still look at you, where street/notice.js decides who does
+    if (p.heed > 0) p.heed -= dt;
+    if (me.on && ((p.startled && md < 6) || heeds) && Math.abs(at) < 1.9) p.lookTo = clamp(at, -1.1, 1.1);
     else if (p.glance < 0) { p.glance = 1.5 + place.rnd() * 5; p.lookTo = (place.rnd() - 0.5) * (v > 0.3 ? 0.7 : 1.5); }
     p.animate(dt, v);
   }
@@ -149,6 +151,7 @@ export function createCrowd({ shared, phone, outfit }) {
     get triangles() { return folk.triangles; },
     get count() { return near.length; },
     list: (id) => places.get(id)?.list ?? [],
+    here: (id) => (places.has(id) ? here(places.get(id)) : []), // those of them who are out at this hour
     // You bump into somebody: they give way for the most part, you a little
     bump(x, z) {
       for (const p of near) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < SIZE * 2 && d > 0.001) { const k = (SIZE * 2 - d) * 0.35 / d; x += dx * k; z += dz * k; } }

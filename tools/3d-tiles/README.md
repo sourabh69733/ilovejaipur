@@ -211,6 +211,19 @@ node tools/3d-tiles/drive-rides.mjs
 node tools/3d-tiles/check-drive.mjs
 ```
 
+## The living street
+
+`jaipur-3d-map/street/` is what makes the street by Hawa Mahal a place where things happen. It loads once the map is up, and moves only while the traffic
+does. `notice.js` has the people who turn their head when you come near, and the lines a few of them say.
+
+- Turn it off: `data-street="off"` on `<html>` in index.html.
+- Change what people say: `LINES` at the top of `notice.js`. Keep out prices, real shops, Hindi, and anything a visitor could plan by.
+- After a change run the check. It walks about at four hours on three screens and looks for people in walls or stuck, and bubbles over a button:
+
+```bash
+node tools/3d-tiles/check-street.mjs
+```
+
 ## The postcard
 
 `jaipur-3d-map/postcard/card.js` loads only when somebody presses "Postcard", on foot at any of the five places or after the kite game.

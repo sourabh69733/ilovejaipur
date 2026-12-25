@@ -131,7 +131,7 @@ async function back(b) {
 
 /* ---------- with the switches off ---------- */
 async function off(b) {
-  site.switches = { kite: 'off', talk: 'off', drive: 'off' };
+  site.switches = { kite: 'off', talk: 'off', drive: 'off', street: 'off' };
   await b.size(390, 844, true);
   for (const place of ['jal-mahal', 'hawa-mahal']) {
     await open(b, place); await walk(b);
