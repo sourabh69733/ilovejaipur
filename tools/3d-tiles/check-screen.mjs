@@ -6,7 +6,7 @@
 //
 //   node tools/3d-tiles/check-screen.mjs            everything, about five minutes
 //   node tools/3d-tiles/check-screen.mjs quick      every 20th width, for while you work
-//   node tools/3d-tiles/check-screen.mjs back       one part only: screen, back or off (both parts with the switches off)
+//   node tools/3d-tiles/check-screen.mjs back       one part only: screen, driving (the auto's buttons), back or off (both parts with the switches off)
 //
 // Needs Node 22 and Google Chrome (or CHROME=/path/to/it). It serves the repo to this machine only and stops by itself.
 // ROOT=/another/copy checks that copy.
@@ -47,6 +47,26 @@ async function screen(b, label = '') {
       }
     }
   }
+}
+
+/* ---------- the auto's buttons, in automatic and in manual ---------- */
+async function driving(b) {
+  await b.size(1280, 740); await open(b, 'hawa-mahal'); await walk(b); await begin(b, 'drive');
+  const sizes = [...Array.from({ length: 13 }, (_, k) => [700 + k * 60, 740]), ...[320, 344, 360, 375, 390, 412, 430, 480, 540, 600, 620, 640, 680].map((w) => [w, 800]), ...[568, 640, 667, 740, 812, 844, 915, 932].map((w) => [w, 375]), [844, 340], [768, 560], [1024, 560]];
+  for (const manual of [false, true]) {
+    const bad = new Map();
+    for (const [w, h] of sizes) {
+      await b.size(w, h);
+      for (const what of await b.run(`const D = jaipur.places.drive(), box = document.querySelector('#drive'), map = document.querySelector('#map'), was = map.classList.contains('touch'), all = new Set(); for (const touch of [true, false]) { map.classList.toggle('touch', touch); D.choose(${!manual}); D.choose(${manual}); await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
+        const said = box.querySelector('.fare'), hid = said.hidden; said.hidden = false; said.lastChild.textContent = 'Slowly, brother, look at the lights over there on the left, it is my first time.';
+        const every = ['.stop', '.choice', '.where', '.how', '.brake', '.gas', '.fare'].map((s) => box.querySelector(s)).concat(document.querySelector('#map .credit')).filter((e) => e?.getClientRects().length).map((e) => [e.className, e.getBoundingClientRect()]);
+        for (const [i, [a, r]] of every.entries()) { if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) all.add(a + ' is partly outside the window'); for (const [c, q] of every.slice(i + 1)) if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 0.5 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 0.5) all.add(a + ' and ' + c + ' overlap'); if (/^(brake|gas)/.test(a) && Math.min(r.width, r.height) < 56) all.add(a + ' is too small'); }
+        if (box.querySelector('.gas').getClientRects().length !== ${manual ? 1 : 0}) all.add('the Gas button is there in the wrong mode'); said.hidden = hid; } map.classList.toggle('touch', was); return [...all];`)) bad.set(what, [...(bad.get(what) ?? []), `${w}x${h}`]);
+    }
+    if (!bad.size) { check(true); console.log(`  fine  driving, ${manual ? 'manual' : 'automatic'}`); }
+    for (const [what, at] of bad) check(false, `driving, ${manual ? 'manual' : 'automatic'}: ${what} (${at.length} sizes: ${at.slice(0, 5).join(', ')}${at.length > 5 ? ' ...' : ''})`);
+  }
+  await b.key('Escape'); await b.size(1280, 740);
 }
 
 /* ---------- Back ---------- */
@@ -153,5 +173,5 @@ async function off(b) {
 }
 
 await main(async (b) => {
-  for (const [name, part] of [['back', back], ['off', off], ['screen', screen]]) if (does(name)) { console.log(name); await part(b); }
+  for (const [name, part] of [['back', back], ['off', off], ['driving', driving], ['screen', screen]]) if (does(name)) { console.log(name); await part(b); }
 });
