@@ -218,6 +218,8 @@ does. `notice.js` has the people who turn their head when you come near, and the
 that peck about, fly up and settle again, and are gone at night. `litter.js` has a few leaves and scraps at the kerbs that stir when something drives past.
 `company.js` puts the people of the street together in twos and threes, at the shop fronts and round Hawa Mahal, and most groups only when it is busy, so it
 is quiet early and full in the evening. The curve is `BUSY` in `real/stretch.js`. It adds nobody. On phones people further off are drawn simpler to pay for it.
+`far.js` puts head and tail lamps on the roads beyond where the real vehicles turn round, about 450 m on. They are points in the draw call of the other
+vehicle lamps (`real/soft.js`), and their roads are copied from the tiles: change `ROADS` there if the map is baked anew.
 Birds and litter are drawn in code, one draw call each, and left out during a ride. With less motion asked for, the birds walk aside and the litter lies still.
 
 - Turn it off: `data-street="off"` on `<html>` in index.html.

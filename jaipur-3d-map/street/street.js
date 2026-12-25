@@ -1,17 +1,18 @@
-// What makes the street by Hawa Mahal a place where things happen: people in twos and threes who notice you, pigeons, and a few
-// leaves that stir. Loaded once the map is up. Everything here moves only while the traffic and the people do, so nothing is drawn
+// What makes the street by Hawa Mahal a place where things happen: people in twos and threes who notice you, pigeons, a few
+// leaves that stir, and at night the lamps of the traffic far down the roads. Loaded once the map is up. Everything here moves only while the traffic and the people do, so nothing is drawn
 // at rest. Turn it off with data-street="off" on <html> in index.html.
 import { Group } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
 import { createNotice } from './notice.js';
 import { createBirds } from './birds.js';
 import { createLitter } from './litter.js';
 import { createCompany } from './company.js';
+import { createFar } from './far.js';
 
 export function createStreetLife(o) {
   const { crowd, id, vehicles } = o, group = new Group(), notice = createNotice(o), birds = createBirds(o), litter = createLitter(o), cars = [];
   group.add(birds.mesh, litter.mesh);
   crowd.turnAt(id, 9); // the lines begin where vehicles come round the square
-  const company = createCompany(o);
+  const company = createCompany(o), far = createFar(o);
   let hour = 12, moving = false, begun = false;
   function traffic() { // where the vehicles are now, on the map: [x, z, dx, dz, half length, half width]
     cars.length = 0;
@@ -25,11 +26,12 @@ export function createStreetLife(o) {
     return cars;
   }
   return {
-    group, notice, birds, litter, company, traffic,
+    group, notice, birds, litter, company, far, traffic,
     get begun() { return begun; }, // birds and litter have been put down
     // dt: seconds the street moves on, 0 while the traffic is off. walked: seconds you moved, for the birds you walk into then
     step(dt, walked, now) {
       hour = now.hour;
+      far.step(dt);
       if (dt) notice.step(dt, now); else if (notice.now) notice.rest();
       if (!now.here) { crowd.cars = []; return; }
       const slow = now.calm || !dt, more = { you: now.me, people: crowd.here(id), traffic: traffic(), hour, slow };
@@ -40,8 +42,8 @@ export function createStreetLife(o) {
       litter.step(dt, more);
       moving = !slow; begun = true;
     },
-    // Just before a frame. here: you are on foot by Hawa Mahal and not driving
-    draw(dt, here) { notice.draw(dt); birds.draw(here && birds.awake > 0); litter.draw(here); },
+    // Just before a frame. here: you are on foot by Hawa Mahal and not driving. lamps: how much traffic has its lamps on, 0 by day
+    draw(dt, here, lamps) { far.draw(lamps); notice.draw(dt); birds.draw(here && birds.awake > 0); litter.draw(here); },
     rest() { notice.rest(); if (moving) { birds.rest(); litter.rest(); moving = false; } },
   };
 }

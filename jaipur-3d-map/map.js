@@ -655,7 +655,7 @@ async function create({ tapped, watch, params, onFail }) {
     drive?.paint();
     sky.position.copy(camera.position);
     ground.position.set(camera.position.x, 0, camera.position.z);
-    setDetail(); lively?.draw(0, aboutThere()); settle();
+    setDetail(); lively?.draw(0, aboutThere(), night > 0.05 ? life.traffic : 0); settle();
     renderer.info.reset();
     renderer.render(scene, camera);
     return canvas;
@@ -1024,7 +1024,7 @@ async function create({ tapped, watch, params, onFail }) {
   }
 
   // Just before a frame: what holds people and vehicles to the ground. The weakest levels do without the vehicles' lamps.
-  const settle = () => soft?.draw({ camera, night, low: shared.uLow.value, folk: crowd.folk, street: nav.street, crowd: life.crowd, meshes: stretch?.vehicles, birds: lively?.birds.spots, lamps: level < 5, you: !talk?.alone });
+  const settle = () => soft?.draw({ camera, night, low: shared.uLow.value, folk: crowd.folk, street: nav.street, crowd: life.crowd, meshes: stretch?.vehicles, birds: lively?.birds.spots, far: lively?.far.spots, lamps: level < 5, you: !talk?.alone });
 
   /* ---------- drawing, only when something changed ---------- */
   let level = phone ? 1 : 0, raf = 0, dirty = true, moving = false, lastMove = 0, lastTick = 0, lastStream = 0, visible = false, res = 0, slow = 0, quick = 0;
@@ -1119,7 +1119,7 @@ async function create({ tapped, watch, params, onFail }) {
       ground.position.set(camera.position.x, 0, camera.position.z);
       setMonument(); setDetail(); setShadow(now); signs.place();
       marks?.draw(nav.me, nav.foot && !nav.flying && !game && !talk && !drive && !carding);
-      lively?.draw(dt, aboutThere()); settle();
+      lively?.draw(dt, aboutThere(), night > 0.05 ? life.traffic : 0); settle();
       renderer.info.reset();
       const before = performance.now(), drewShadows = renderer.shadowMap.needsUpdate;
       renderer.render(scene, camera);

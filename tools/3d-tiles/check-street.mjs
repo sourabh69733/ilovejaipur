@@ -39,7 +39,7 @@ const STREET = `
     const me = nav.me; Object.assign(crowd.me, { x: me.x, z: me.z, vx: me.vx, vz: me.vz, on: true, body: true });
     if (how === 'meet') for (const p of here()) if (Math.hypot(p.x - me.x, p.z - me.z) < 1.6) hold('ArrowUp', false);
     const busy = !document.querySelector('#talkto').hidden;
-    road.drive(dt, me, cam.position); life.step(dt, dt, { me, hour: HOUR, here: true, free: true, busy, calm: CALM }); out.walked += me.speed * dt; crowd.move(dt, { camera: cam, y: me.y, sun: null }); life.draw(dt, true);
+    road.drive(dt, me, cam.position); life.step(dt, dt, { me, hour: HOUR, here: true, free: true, busy, calm: CALM }); out.walked += me.speed * dt; crowd.move(dt, { camera: cam, y: me.y, sun: null }); life.draw(dt, true, 1);
     const near = here().filter((p) => Math.hypot(p.x - me.x, p.z - me.z) < 7);
     out.near += near.length; out.looks += near.filter((p) => p.heed > 0).length; out.people = Math.max(out.people, near.length);
     if (N.now && N.now !== last) { out.lines.push(N.bubble.textContent); if (spoke.has(N.now.p)) wrong('somebody speaks twice'); spoke.add(N.now.p); if (busy) wrong('a line while a button to talk is there'); }
@@ -87,6 +87,24 @@ const SAY = `const { nav } = jaipur, S = nav.street, N = jaipur.places.lively().
   for (let k = 0; k < 40 && !N.now; k++) { const p = list[k * 7 % list.length], n = S.walk.nearest(p.x + Math.sin(p.turn) * 2.6, p.z + Math.cos(p.turn) * 2.6); nav.carry(n.x, n.z, Math.atan2(-(p.x - n.x), -(p.z - n.z)) * 180 / Math.PI, 94); for (let i = 0; i < 20 && !N.now; i++) await new Promise((r) => setTimeout(r, 100)); }
   return !!N.now && !N.bubble.hidden;`;
 const SILENT = "jaipur.places.lively().notice.bubble.hidden";
+// The lamps far down the roads at night: they come and go slowly, stay beyond where the real vehicles turn round, and rest with them
+const FAR = `const { nav, camera: cam } = jaipur, S = nav.street, life = jaipur.places.lively(), { far } = life, wrong = {}, dt = 1 / 60, say = (what, more = '') => { wrong[what] ??= what + ' ' + more; };
+  let most = 0, least = 1e9, both = [0, 0];
+  for (const [u, v, a, b] of [[150, 2.5, 600, -4], [-60, 0, -600, 0], [0.5, 60, 6, 600], [-4, -60, -18, -500]]) {
+    const n = S.nearest ? S.nearest(u, v) : { u, v }, [x, z] = S.world(n.u, n.v), [c, d] = S.world(a, b); nav.carry(x, z, Math.atan2(-(c - x), -(d - z)) * 180 / Math.PI, 91); nav.frame(performance.now(), dt); cam.updateMatrixWorld();
+    let was = null;
+    for (let k = 0; k < 60 * 90; k++) {
+      far.step(dt); far.draw(1);
+      const now = new Map(far.spots.map((s) => [s[6], s]));
+      if (was) for (const car of new Set([...was.keys(), ...now.keys()])) { const p = was.get(car)?.[5] ?? 0, q = now.get(car)?.[5] ?? 0; if (Math.abs(p - q) > 0.12) say('a far lamp pops', p.toFixed(2) + ' to ' + q.toFixed(2)); }
+      for (const s of far.spots) { const [e, f] = S.local(s[0], s[2]); if (e < 240 && e > -140 && Math.abs(f) < 146) say('a far lamp among the real vehicles', e.toFixed(0) + ',' + f.toFixed(0)); both[+(s[5] > 0)]++; }
+      most = Math.max(most, far.spots.length); least = Math.min(least, far.spots.length); was = now;
+    }
+  }
+  const still = JSON.stringify(far.spots.map((s) => s.slice(0, 6))); far.step(0); far.draw(1); if (JSON.stringify(far.spots.map((s) => s.slice(0, 6))) !== still) say('the far lamps move while the traffic stands');
+  far.draw(0); if (far.spots.length) say('far lamps by day'); if (least < 20) say('hardly any far lamps', least); if (!both[0] || !both[1]) say('only head lamps or only tail lamps');
+  return { wrong: Object.values(wrong), most, least };`;
+
 async function around(b) {
   await b.size(1280, 740);
   await open(b, 'hawa-mahal', '17:35'); await b.until('jaipur.places.lively()', 'the street comes alive', 20); await walk(b);
@@ -104,6 +122,7 @@ async function around(b) {
   await b.run("document.querySelector('#traffic').click()"); await wait(4000);
   check(await b.run(`return ${SILENT}`), 'a bubble stays when the traffic stops');
   const drawn = await b.run("const f = jaipur.renderer.info.render.frame; await new Promise((r) => setTimeout(r, 3000)); return jaipur.renderer.info.render.frame - f;");
+  { const { wrong, most, least } = await b.run(FAR); check(!wrong.length, wrong.join('; ')); console.log(`lamps far down the roads: ${least} to ${most}`); }
   check(drawn === 0, `${drawn} frames drawn at rest with the traffic off`);
   site.switches = { street: 'off' };
   await open(b, 'hawa-mahal', '17:35'); await walk(b); await wait(2500);

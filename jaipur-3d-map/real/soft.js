@@ -68,7 +68,7 @@ export function createSoft({ shared, phone }) {
   Object.assign(patches, { frustumCulled: false, count: 0, visible: false, renderOrder: 1 });
 
   // The lamps themselves. aim: which way it shines, and how strongly. A tail lamp's strength is below zero.
-  const ROOM = phone ? 110 : 280, spots = new BufferGeometry(), place = new Float32Array(ROOM * 3), aim = new Float32Array(ROOM * 3);
+  const ROOM = phone ? 150 : 340, spots = new BufferGeometry(), place = new Float32Array(ROOM * 3), aim = new Float32Array(ROOM * 3);
   spots.setAttribute('position', new BufferAttribute(place, 3));
   spots.setAttribute('aim', new BufferAttribute(aim, 3));
   const glow = new ShaderMaterial({
@@ -195,8 +195,9 @@ export function createSoft({ shared, phone }) {
   return {
     group, setParked, setLamps,
     // camera: as the frame will be drawn. night: 0 to 1. low: 1 while the sun is low and streets lie in shade. folk: the people
-    // drawn. street: the place's ways. meshes: vehicles. birds: [x, y, z, turn, strength] each. lamps: whether the vehicles' lights are drawn. you: false when you are not to be seen.
-    draw({ camera, night, low, folk, street, crowd, meshes = [], birds = [], lamps = true, you = true }) {
+    // drawn. street: the place's ways. meshes: vehicles. birds: [x, y, z, turn, strength] each.
+    // far: lamps further off than any vehicle that is drawn, [x, y, z, dx, dz, power] each. lamps: whether the vehicles' lights are drawn. you: false when you are not to be seen.
+    draw({ camera, night, low, folk, street, crowd, meshes = [], birds = [], far = null, lamps = true, you = true }) {
       camera.updateMatrixWorld();
       const m = camera.matrixWorld.elements;
       [cx, cy, cz] = [m[12], m[13], m[14]]; [fx, fy, fz] = [-m[8], -m[9], -m[10]]; [ox, oz] = [Math.round(cx), Math.round(cz)];
@@ -207,6 +208,7 @@ export function createSoft({ shared, phone }) {
       firm.value.set(0.12 + 0.66 * dim, 0.42 + 0.3 * dim, 0.6 + 0.2 * dim);
       if (folk) people(folk, street, night, you);
       vehicles(meshes, night, lamps && night > 0.05);
+      if (far && lamps && night > 0.05) for (const [x, y, z, dx, dz, power] of far) if (inView(x, y, z, 1200, 6)) shine(x, y, z, dx, dz, power);
       for (const [x, y, z, turn, k] of birds) put(x, y, z, turn, THING, 0.015, 0.07, k * 0.9, 0, 0, 0, 0, 0.09, 0, 0, 0);
       setCarts(street, crowd);
       for (const list of [parked, carts]) for (const t of list) { const k = inView(t.x, t.y, t.z, NEAR, 2) * t.k; if (k) put(t.x, t.y, t.z, t.turn, THING, t.w, t.l, k, 0, 0, 0, 0, t.blur, 0, 0, 0); }
