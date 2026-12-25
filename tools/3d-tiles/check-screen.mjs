@@ -10,78 +10,11 @@
 //
 // Needs Node 22 and Google Chrome (or CHROME=/path/to/it). It serves the repo to this machine only and stops by itself.
 // ROOT=/another/copy checks that copy.
-import { spawn } from 'node:child_process';
-import { createServer } from 'node:http';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { site, check, wait, main, click, open, walk, IDLE, BASE } from './browser.mjs';
 
-const ROOT = process.env.ROOT ?? fileURLToPath(new URL('../../', import.meta.url)), asked = process.argv.slice(2), quick = asked.includes('quick');
+const asked = process.argv.slice(2), quick = asked.includes('quick');
 const parts = asked.filter((a) => a !== 'quick'), does = (part) => !parts.length || parts.includes(part);
 const PLACES = ['hawa-mahal', 'jantar-mantar', 'albert-hall', 'masala-chowk', 'jal-mahal'];
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-let checks = 0;
-const problems = [], check = (ok, what) => { checks++; if (!ok) { problems.push(what); console.log(`  NOT RIGHT  ${what}`); } return ok; };
-
-/* ---------- the site, with the content policy it has when published ---------- */
-let switches = {}; // attributes of <html> to change, as you would in index.html
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
-const policy = /Content-Security-Policy: (.*)/.exec(readFileSync(join(ROOT, '_headers'), 'utf8'))[1];
-const server = createServer((q, a) => {
-  let path = normalize(decodeURIComponent(q.url.split('?')[0]));
-  try {
-    if (/\/\.|^\/(docs|tools)\b/.test(path)) throw 0;
-    if (path.endsWith('/')) path += 'index.html';
-    let body = readFileSync(join(ROOT, path));
-    if (path === '/jaipur-3d-map/index.html') body = Object.entries(switches).reduce((s, [name, value]) => s.replace(new RegExp(`(<html[^>]*) data-${name}="[^"]*"`), `$1 data-${name}="${value}"`), String(body));
-    a.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache', ...(path.startsWith('/jaipur-3d-map/') && { 'Content-Security-Policy': policy }) }).end(body);
-  } catch { a.writeHead(404).end(); }
-});
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const BASE = `http://127.0.0.1:${server.address().port}/jaipur-3d-map/`;
-
-/* ---------- Chrome ---------- */
-const chromePath = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-try { statSync(chromePath); } catch { console.log(`No Chrome at ${chromePath}. Set CHROME to where it is.`); process.exit(2); }
-async function browser() {
-  const profile = mkdtempSync(join(tmpdir(), 'check-screen-'));
-  const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--mute-audio', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), 'about:blank'], { stdio: 'ignore' });
-  let port; for (let k = 0; k < 100 && !port; k++) { await wait(100); try { port = +readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { /* not yet */ } }
-  const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
-  const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; });
-  const waiting = new Map(); let id = 0;
-  ws.onmessage = ({ data }) => {
-    const m = JSON.parse(data);
-    if (m.id) { waiting.get(m.id)?.(m); waiting.delete(m.id); }
-    if (m.method === 'Runtime.exceptionThrown') check(false, `an error on the page: ${(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text).slice(0, 300)}`);
-    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') check(false, `an error on the page: ${m.params.args.map((x) => x.value ?? x.description).join(' ').slice(0, 300)}`);
-    if (m.method === 'Network.requestWillBeSent' && !/^(blob|data|about):/.test(m.params.request.url) && !m.params.request.url.startsWith(new URL(BASE).origin)) check(false, `a request to another site: ${m.params.request.url}`);
-  };
-  const send = (method, params = {}) => new Promise((r) => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
-  const run = async (js) => {
-    const { result, error } = await send('Runtime.evaluate', { expression: `(async () => { ${js} })()`, awaitPromise: true, returnByValue: true, userGesture: true });
-    if (error || result.exceptionDetails) throw new Error(error?.message ?? result.exceptionDetails.exception?.description);
-    return result.result.value;
-  };
-  const until = async (js, what, seconds = 30) => { for (let k = 0; k < seconds * 10; k++) { if (await run(`return !!(${js})`).catch(() => false)) return true; await wait(100); } return check(false, `${what}: did not happen in ${seconds} s`); };
-  const size = (width, height, mobile = false) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
-  const go = async (url) => { await send('Page.navigate', { url }); await until(`location.pathname === ${JSON.stringify(new URL(url).pathname)} && document.readyState === 'complete'`, `opening ${url}`); };
-  const key = async (k) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: { Escape: 27 }[k] }); };
-  // The browser's own Back and Forward
-  const travel = async (by) => { const { result: { currentIndex, entries } } = await send('Page.getNavigationHistory'), to = entries[currentIndex + by]; if (!to) return false; await send('Page.navigateToHistoryEntry', { entryId: to.id }); await wait(500); return true; };
-  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  return { send, run, until, size, go, key, travel, async close() { ws.close(); chrome.kill(); await wait(500); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } };
-}
-const click = (sel, text) => `const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.getClientRects().length${text ? ` && e.textContent.trim() === ${JSON.stringify(text)}` : ''}); if (!b) throw new Error('no button ${sel} ${text ?? ''}'); b.focus(); b.click();`;
-const IDLE = "document.querySelector('#busy').hidden && !jaipur.nav.flying && !jaipur.nav.me.speed";
-const open = async (b, place) => { // from another page, as somebody would come
-  await b.go(`${BASE}credits/`);
-  await b.go(`${BASE}?debug&time=12:00&place=${place}`);
-  await b.run(click('#start'));
-  await b.until(`window.jaipur?.places.current() === '${place}' && jaipur.places.built('${place}') && !document.querySelector('#walk').hidden && ${IDLE}`, `${place} in 3D`, 60);
-};
-const walk = async (b) => { await b.run(`document.querySelector('#card:not([hidden]) .shut')?.click(); ${click('#walk')}`); await b.until(`jaipur.nav.foot && ${IDLE}`, 'walking'); };
 
 /* ---------- nothing covers anything ---------- */
 const COVERED = `const seen = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' ? [e] : [], name = (e) => e.getAttribute('aria-label') || e.id || e.className || e.tagName;
@@ -98,7 +31,7 @@ async function screen(b, label = '') {
   for (const place of PLACES) {
     await b.size(1280, 740);
     await open(b, place);
-    for (const foot of place === 'hawa-mahal' && !switches.talk ? [false, true, 'by the shop'] : [false, true]) {
+    for (const foot of place === 'hawa-mahal' && !site.switches.talk ? [false, true, 'by the shop'] : [false, true]) {
       if (foot === true) await walk(b);
       if (foot === 'by the shop') { await b.run('jaipur.nav.stand(jaipur.nav.street.STANDS.shop)'); await b.until("!document.querySelector('#talkto').hidden", 'the Talk button'); }
       for (const list of foot ? [false] : [true, false]) { // from above with the place's card, and without it
@@ -117,11 +50,11 @@ async function screen(b, label = '') {
 }
 
 /* ---------- Back ---------- */
-const STATE = "const q = (s) => document.querySelector(s), has = (s) => !q(s).hidden; return location.pathname.endsWith('/credits/') ? 'left' : q('#map').hidden ? 'page' : [new URL(location.href).searchParams.get('place') ?? 'overview', has('#kite') && 'kite', has('#talk') && 'talk', has('#postcard') && 'postcard'].filter(Boolean).join(' ')";
+const STATE = "const q = (s) => document.querySelector(s), has = (s) => !q(s).hidden; return location.pathname.endsWith('/credits/') ? 'left' : q('#map').hidden ? 'page' : [new URL(location.href).searchParams.get('place') ?? 'overview', has('#kite') && 'kite', has('#talk') && 'talk', has('#drive') && 'drive', has('#postcard') && 'postcard'].filter(Boolean).join(' ')";
 const expect = async (b, want, what) => { let is; for (let k = 0; k < 40; k++) { is = await b.run(STATE).catch(() => 'nothing'); if (is === want) break; await wait(100); } return check(is === want, `${what}: expected "${want}", got "${is}"`); };
 const backs = async (b, what, ...wants) => { for (const [k, want] of wants.entries()) { if (!await b.travel(-1)) { check(false, `${what}: no page to go back to`); return; } if (!await expect(b, want, `${what}, Back ${k + 1}`)) return; } };
-const START = { kite: click('#fly'), talk: click('#meet'), postcard: click('#card3d') }, OUT = { kite: '#kite button', talk: '#talk .stop', postcard: '#postcard header button' };
-const PLACE = { kite: 'jal-mahal', talk: 'hawa-mahal', postcard: 'albert-hall' };
+const START = { kite: click('#fly'), talk: click('#meet'), drive: click('#ride'), postcard: click('#card3d') }, OUT = { kite: '#kite button', talk: '#talk .stop', drive: '#drive .stop', postcard: '#postcard header button' };
+const PLACE = { kite: 'jal-mahal', talk: 'hawa-mahal', drive: 'hawa-mahal', postcard: 'albert-hall' };
 const begin = async (b, what) => { await b.until(`jaipur.nav.foot && ${IDLE} && !document.querySelector('#map').classList.contains('playing')`, `ready for ${what}`); await b.run(START[what]); await b.until(what === 'postcard' ? 'jaipur.places.postcard()?.close' : `jaipur.places.${what}()`, `opening ${what}`); await wait(300); };
 const shown = async (b, what) => check(await b.run("return !document.querySelector('#map').classList.contains('playing') && ['.panel.bottom', '#card'].some((s) => document.querySelector(s).getClientRects().length) && !jaipur.nav.flying"), `${what}: the map and its buttons are back`);
 const cardAfterTalk = async (b) => { // talks to the end, always with the first answer
@@ -130,7 +63,7 @@ const cardAfterTalk = async (b) => { // talks to the end, always with the first 
 };
 async function back(b) {
   await b.size(390, 844, true);
-  for (const what of ['kite', 'talk', 'postcard']) {
+  for (const what of ['kite', 'talk', 'drive', 'postcard']) {
     const place = PLACE[what];
     await open(b, place); await walk(b); await begin(b, what);
     await expect(b, `${place} ${what}`, `${what} open`);
@@ -198,30 +131,27 @@ async function back(b) {
 
 /* ---------- with the switches off ---------- */
 async function off(b) {
-  switches = { kite: 'off', talk: 'off' };
+  site.switches = { kite: 'off', talk: 'off', drive: 'off' };
   await b.size(390, 844, true);
   for (const place of ['jal-mahal', 'hawa-mahal']) {
     await open(b, place); await walk(b);
-    check(await b.run("return [...document.querySelectorAll('#fly, #meet, #talkto, .talkmark')].every((e) => !e.getClientRects().length)"), `${place}: no kite and nobody to talk to when they are off`);
+    check(await b.run("return [...document.querySelectorAll('#fly, #meet, #ride, #talkto, .talkmark')].every((e) => !e.getClientRects().length)"), `${place}: no kite, no auto to drive and nobody to talk to when they are off`);
     await begin(b, 'postcard'); await backs(b, `switches off, ${place}`, place, 'page', 'left');
   }
   const all = PLACES.splice(0); PLACES.push('hawa-mahal', 'jal-mahal');
   await screen(b, 'switches off, ');
   PLACES.splice(0, 9, ...all);
-  switches = { hide: 'jal-mahal' };
+  site.switches = { hide: 'jal-mahal' };
   await b.size(390, 844, true);
   await open(b, 'hawa-mahal'); await b.run("jaipur.places.go('albert-hall')"); await expect(b, 'albert-hall', 'one place hidden');
   await backs(b, 'one place hidden', 'hawa-mahal', 'page', 'left');
-  switches = { '3d': 'off' };
+  site.switches = { '3d': 'off' };
   await b.go(`${BASE}?place=hawa-mahal`);
   check(await b.run("return [...document.querySelectorAll('.go3d')].every((e) => e.hidden) && !document.querySelector('#page').hidden"), '3D off: the page without its 3D buttons');
   await backs(b, '3D off', 'left');
-  switches = {};
+  site.switches = {};
 }
 
-const b = await browser(), began = Date.now();
-try {
+await main(async (b) => {
   for (const [name, part] of [['back', back], ['off', off], ['screen', screen]]) if (does(name)) { console.log(name); await part(b); }
-} catch (error) { check(false, `stopped: ${error.message}`); } finally { await b.close(); server.close(); server.closeAllConnections(); }
-console.log(`${checks} checks in ${Math.round((Date.now() - began) / 1000)} s, ${problems.length} problem${problems.length === 1 ? '' : 's'}`);
-process.exit(problems.length ? 1 : 0);
+});

@@ -39,7 +39,7 @@ It opens the map in Chrome and checks two things that broke before without anybo
 
 - `screen`: no button, bar or line of text covers another, at every window width from 700 to 1440 and at phone widths, upright and
   sideways, at all five places, from above and on foot. A longer bar at the bottom scrolls. It must not wrap or reach the round buttons.
-- `back`: the browser's Back button closes a postcard, a talk or the kite game first, then goes back through the places, then closes
+- `back`: the browser's Back button closes a postcard, a talk, a drive or the kite game first, then goes back through the places, then closes
   the 3D view, then leaves. Closing something by its own button leaves no press of Back that does nothing. The code is `steps.js`.
 
 `off` does both with the switches below turned off. For one part, name it: `node tools/3d-tiles/check-screen.mjs quick back`.
@@ -180,6 +180,25 @@ It comes with the map. The rest loads when somebody starts to talk: `talk.js` is
   through every way the talk can go and finds dead ends, lines that are too long, and scenes nobody can reach. With `--script` it prints the whole script to read.
 - Add a person: a row in `who.js` and a file of lines like `madan.js`. A place other than Hawa Mahal also needs its crowd added in `map.js`.
 - He, his shop and his prices are made up, and the end card says so. Keep real shops and real prices out.
+
+## Driving an auto
+
+`jaipur-3d-map/drive/` loads only when somebody presses "Drive an auto" at Hawa Mahal or walks up to the auto parked across the road. `route.js` is
+the way round (772 m: the Hawa Mahal road, Badi Chaupar, Johari Bazaar and back), `ride.js` is how the auto and the traffic drive, `fares.js` is the
+passengers and what they say, `drive.js` is what you see and do. The lanes of the usual traffic are in `real/lanes.js`.
+
+- Turn it off: `data-drive="off"` on `<html>` in index.html. The parked auto goes too.
+- Speed: `CRUISE` and `FAST` at the top of `ride.js`, in metres a second. How much traffic: `many` at the top of `createDrive`.
+- After a change to `ride.js`, `route.js` or the road, run both. They drive badly in ten ways and check that the auto never gets stuck,
+  leaves the road or touches anybody. The second does it in Chrome, with the real crowd and the camera:
+
+```bash
+node tools/3d-tiles/drive-rides.mjs
+```
+
+```bash
+node tools/3d-tiles/check-drive.mjs
+```
 
 ## The postcard
 
