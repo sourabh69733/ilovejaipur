@@ -7,6 +7,7 @@ import { createRoute, shortest, HALF } from '../../jaipur-3d-map/drive/route.js'
 import { createRide, gapOf } from '../../jaipur-3d-map/drive/ride.js';
 import { createSway } from '../../jaipur-3d-map/drive/sway.js';
 import { swings } from './swings.mjs';
+import { manualDrivers } from './drivers.mjs';
 
 const many = +(process.argv[2] ?? 40), route = createRoute();
 export const DRIVERS = { // what each does with the controls. t: seconds, r: random numbers, m: where they are
@@ -26,8 +27,9 @@ export const DRIVERS = { // what each does with the controls. t: seconds, r: ran
     return { steer: Math.max(-1, Math.min(1, (best - me.d) * 0.9)) };
   },
 };
+const MANUAL = manualDrivers(route);
 let bad = 0;
-const names = Object.keys(DRIVERS);
+const names = [...Object.keys(DRIVERS), ...Object.keys(MANUAL)];
 console.log(`${route.length.toFixed(0)} m round. ${many} rides each.\n${'driver'.padEnd(18)}seconds  km/h  brakes itself  least gap  longest stop`);
 for (const name of names) {
   const times = [], speeds = []; let least = 9, still = 0, brakes = 0, problems = new Map();
@@ -37,20 +39,21 @@ for (const name of names) {
     const ride = createRide({ route, rnd, many: [20, 40, 56, 76][seed % 4] }), dt = [1 / 60, 1 / 30, 0.05][seed % 3];
     // Some stand right at the kerb and never move: one just past the pick-up, the rest anywhere on the way
     const standing = [547.7 + rnd() * 3, ...Array.from({ length: 7 }, () => 560 + rnd() * 420)].map((s, n) => { const at = route.wrap(s), [a, b] = route.sides(at), off = (n ? 1.3 : 1.35) + rnd() * 0.5; return route.at(at, n % 3 === 2 ? b + off : a - off); });
-    let t = 0, stopped = 0, way = 0, was = false, mark = [0, 0];
+    const mind = {}, waits = new Map(); let t = 0, stopped = 0, way = 0, was = false, mark = [0, 0];
     while (ride.stage !== 'done' && t < 900) {
-      const hand = DRIVERS[name](t, rnd, ride);
+      const hand = MANUAL[name] ? { manual: true, ...MANUAL[name](t, rnd, ride, mind) } : DRIVERS[name](t, rnd, ride), stops = hand.brake || hand.halt || (hand.manual && !hand.gas);
       ride.step(dt, hand, standing);
-      t += dt; way += ride.me.speed * dt;
+      t += dt; way += Math.abs(ride.me.speed) * dt;
       const { me, cars } = ride, [a, b] = route.sides(me.s), box = ride.box(me);
       for (const o of cars) if (Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 12) least = Math.min(least, gapOf(box, ride.box(o)));
       if (least < 0) wrong('touches a vehicle', seed, ride);
       for (const [u, v] of standing) if (Math.abs(u - me.u) + Math.abs(v - me.v) < 6 && gapOf(box, [u, v, 0, 0.2, 0.2]) < 0.02) wrong('touches somebody', seed, ride);
       if (me.d < a - 0.2 || me.d > b + 0.2) wrong('leaves the road', seed, ride);
       for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (route.room(me.u + Math.cos(me.h) * HALF.long * x - Math.sin(me.h) * HALF.wide * y, me.v + Math.sin(me.h) * HALF.long * x + Math.cos(me.h) * HALF.wide * y) < (y > 0 ? 0.24 : -0.1)) wrong('a corner is over the edge', seed, ride);
-      stopped = me.speed < 0.3 && !hand.brake && /pickup|ride/.test(ride.stage) ? stopped + dt : 0;
+      stopped = Math.abs(me.speed) < 0.3 && !stops && /pickup|ride/.test(ride.stage) ? stopped + dt : 0;
       still = Math.max(still, stopped);
-      if (hand.brake || !/pickup|ride/.test(ride.stage) || Math.abs(route.ahead(mark[0], me.s)) > 2) mark = [me.s, t]; // wheels that turn are not enough
+      for (const o of cars) { waits.set(o, o.speed < 0.2 ? (waits.get(o) ?? 0) + dt : 0); if (waits.get(o) > 60) wrong('traffic stands for a minute', seed, ride); }
+      if (stops || !/pickup|ride/.test(ride.stage) || Math.abs(route.ahead(mark[0], me.s)) > 2) mark = [me.s, t]; // wheels that turn are not enough
       if (t - mark[1] > 8) wrong('gets no further', seed, ride);
       if (me.braked && !was) brakes++;
       was = me.braked;
@@ -58,7 +61,7 @@ for (const name of names) {
     if (ride.stage !== 'done') wrong('does not get there', seed, ride);
     times.push(ride.time); speeds.push(way / t * 3.6);
   }
-  if (still > 8) problems.set('stuck', `stands still for ${still.toFixed(0)} s`);
+  if (still > (MANUAL[name] ? 12 : 8)) problems.set('stuck', `stands still for ${still.toFixed(0)} s`);
   const mid = (l) => l.sort((x, y) => x - y)[Math.floor(l.length / 2)];
   console.log(`${name.padEnd(18)}${`${mid(times).toFixed(0)} (${times[0].toFixed(0)}-${times.at(-1).toFixed(0)})`.padEnd(13)}${mid(speeds).toFixed(0).padEnd(6)}${(brakes / many).toFixed(1).padEnd(15)}${`${least.toFixed(2)} m`.padEnd(11)}${still.toFixed(1)} s${[...problems.values()].map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
   bad += problems.size;
@@ -66,9 +69,11 @@ for (const name of names) {
 
 /* ---------- how much it sways, 60 frames a second ---------- */
 const DEG = 180 / Math.PI, straight = (s) => [-6, -3, 0, 4, 8].every((d) => Math.abs(route.bend(s + d)) < 0.012), curve = (x) => Math.sign(x) * Math.abs(x) ** 1.25;
+const tap = (t) => (t % 1.6 < 0.35 ? (Math.floor(t / 1.6) % 2 ? -1 : 1) : 0), along = (ride) => manualDrivers(route).sensible(0, 0, ride); // in manual somebody has to follow the road as well
 export const HANDS = { // a key tapped, held and let go, and a thumb that drags. The most swings of the body in 10 seconds
   'keys tapped': [(t) => (t % 1.6 < 0.35 ? (Math.floor(t / 1.6) % 2 ? -1 : 1) : 0), 7.5], 'keys held 1.5 s': [(t) => (t % 5 < 1.5 ? (Math.floor(t / 5) % 2 ? -1 : 1) : 0), 6.5],
   'thumb dragged': [(t) => curve(Math.sin(t * 1.3) * 0.7), 6.5], 'hands off': [() => 0, 3],
+  'manual, along': [(t, ride) => along(ride), 5], 'manual, tapped': [(t, ride) => { const h = along(ride); return { ...h, steer: Math.max(-1, Math.min(1, h.steer + tap(t))) }; }, 7],
 };
 console.log(`\n${'steering'.padEnd(18)}most lean  swings in 10 s  view off the road  dips`);
 for (const [name, [steer, most]] of Object.entries(HANDS)) {
@@ -77,7 +82,7 @@ for (const [name, [steer, most]] of Object.entries(HANDS)) {
     let k = seed * 7919, t = 0; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; };
     const ride = createRide({ route, rnd, many: [30, 52, 76][seed % 3] }), sway = createSway(), body = [], { me } = ride;
     while (ride.stage !== 'done' && t < 300) {
-      ride.step(1 / 60, { steer: steer(t) }); t += 1 / 60;
+      const h = steer(t, ride); ride.step(1 / 60, typeof h === 'number' ? { steer: h } : { manual: true, ...h }); t += 1 / 60;
       const road = route.at(me.s)[2]; sway.step(1 / 60, me, road, route.at(me.s + me.speed * 0.4)[2]);
       if (ride.stage !== 'ride') continue;
       body.push(sway.roll * DEG); lean = Math.max(lean, Math.abs(sway.roll) * DEG); dip = Math.max(dip, Math.abs(sway.pitch) * DEG);
