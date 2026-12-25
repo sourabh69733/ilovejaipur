@@ -770,8 +770,8 @@ async function create({ tapped, watch, params, onFail }) {
       return;
     }
     clearing.on = on;
-    if (on) scene.traverse((m) => { if (m.isMesh && m.material.userData?.clear) { clearing.swapped.push([m, m.material]); m.material = m.material.userData.clear(); } });
-    else for (const [m, was] of clearing.swapped.splice(0)) m.material = was;
+    if (on) scene.traverse((m) => { if (m.isMesh && m.material.userData?.clear) { const was = m.material, now = was.userData.clear(); clearing.swapped.push([m, was, now]); m.material = now; } });
+    else for (const [m, was, now] of clearing.swapped.splice(0)) if (m.material === now) m.material = was; // not over the autos, if their photos came in between
   }
 
   // Less detail far away: only the first, larger buildings of each tile are drawn.
