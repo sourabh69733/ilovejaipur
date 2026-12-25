@@ -126,7 +126,7 @@ export function createRide({ route, rnd, many }) {
       } else if (ahead > 0 && apart < wide) {
         const gap = ahead - long - 1.1, cap = gap < 0 ? Math.max(0, o.speed + gap * 2) : Math.sqrt(o.speed ** 2 + 2 * 4.2 * gap);
         if (cap < free) { free = cap; first = o; }
-      } else if (Math.abs(ahead) < long + 3) { // not beside you yet, or not any more: it narrows your way little by little
+      } else if (Math.abs(ahead) < long + 3 && apart > wide - 0.45) { // not beside you yet, or not any more: it narrows your way little by little
         const loose = ((Math.abs(ahead) - long - 0.7) / 2.3) * 2.5;
         if (o.d < me.d) lo = Math.max(lo, o.d + wide - loose); else hi = Math.min(hi, o.d - wide + loose);
       }
