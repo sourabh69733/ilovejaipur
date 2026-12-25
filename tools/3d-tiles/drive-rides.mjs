@@ -1,7 +1,8 @@
 // Drives the auto-rickshaw by Hawa Mahal without a screen, badly, and checks every step of every ride:
 // it never touches a vehicle or a person, never leaves the road, never stays stuck, and always gets there.
 // Then it steers it as people do and measures how much it sways.
-//   node tools/3d-tiles/drive-rides.mjs [rides of each kind, 40 if left out]
+//   node tools/3d-tiles/drive-rides.mjs [rides of each kind, 40 if left out] [only these: names with a ; between them, sway for the steering]
+// The kinds do not depend on each other, so a long run goes faster as several of these at the same time.
 // The same rides in a browser, with the real crowd, the camera and the walls: node tools/3d-tiles/check-drive.mjs
 import { createRoute, shortest, HALF } from '../../jaipur-3d-map/drive/route.js';
 import { createRide, gapOf } from '../../jaipur-3d-map/drive/ride.js';
@@ -29,7 +30,7 @@ export const DRIVERS = { // what each does with the controls. t: seconds, r: ran
 };
 const MANUAL = manualDrivers(route);
 let bad = 0;
-const names = [...Object.keys(DRIVERS), ...Object.keys(MANUAL)];
+const only = process.argv[3]?.split(';'), names = [...Object.keys(DRIVERS), ...Object.keys(MANUAL)].filter((n) => !only || only.includes(n));
 console.log(`${route.length.toFixed(0)} m round. ${many} rides each.\n${'driver'.padEnd(18)}seconds  km/h  brakes itself  least gap  longest stop`);
 for (const name of names) {
   const times = [], speeds = []; let least = 9, still = 0, brakes = 0, problems = new Map();
@@ -76,7 +77,7 @@ export const HANDS = { // a key tapped, held and let go, and a thumb that drags.
   'manual, along': [(t, ride) => along(ride), 5], 'manual, tapped': [(t, ride) => { const h = along(ride); return { ...h, steer: Math.max(-1, Math.min(1, h.steer + tap(t))) }; }, 7],
 };
 console.log(`\n${'steering'.padEnd(18)}most lean  swings in 10 s  view off the road  dips`);
-for (const [name, [steer, most]] of Object.entries(HANDS)) {
+for (const [name, [steer, most]] of only && !only.includes('sway') ? [] : Object.entries(HANDS)) {
   let lean = 0, dip = 0, count = 0, seconds = 0, off = [];
   for (let seed = 1; seed <= Math.max(6, many); seed++) {
     let k = seed * 7919, t = 0; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; };
