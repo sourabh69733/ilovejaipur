@@ -3,6 +3,7 @@ import {
   Color, Vector3, Mesh, MeshLambertMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, Texture, DataTexture,
   BackSide, DoubleSide, AdditiveBlending, SRGBColorSpace, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, ACESFilmicToneMapping,
 } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
+import { STREET_LAMPS, SHORE_LAMPS, CITY_LAMPS } from './lamps.js';
 
 const atlas = new Texture(), mask = new Texture(), noise = new DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1);
 export const shared = {
@@ -111,13 +112,13 @@ export function streetMaterial() {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 tint;\nvarying vec4 vTint;\nvarying vec2 vFlat;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 tint;\nvarying vec4 vTint;\nvarying vec2 vFlat;\nvarying vec2 vPost;')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint = tint;\nvFlat = (modelMatrix * vec4(position, 1.)).xz;');
+      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x, 0., position.z); // its height holds the metres along the street\nvPost = vec2(position.y * .05, tint.a * 255. - 254.);\nvTint = tint;\nvFlat = (modelMatrix * vec4(transformed, 1.)).xz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec4 vTint;\nvarying vec2 vFlat;\n${PICTURES}${GROUND}`)
+      .replace('#include <common>', `#include <common>\nvarying vec4 vTint;\nvarying vec2 vFlat;\nvarying vec2 vPost;\n${PICTURES}${GROUND}${CITY_LAMPS}`)
       .replace('#include <color_fragment>', 'diffuseColor.rgb = asphalt(vFlat, vTint.rgb);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .74, .48) * uNight * (vTint.a * vTint.a * 1.1 + .05);');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .74, .48) * uNight * (vTint.a > .9 ? .34 + 2.6 * lampsAt(vPost) : .16);');
   };
   return material;
 }
@@ -141,6 +142,11 @@ export function makeGround() {
 }
 
 const clear = []; // the same two materials, seen through where they stand in your way
+// Vehicles, drawn many at a time, are brighter in the lamps' light. Everything else stands still and is lit by its height.
+const LAMPED = `#ifdef USE_INSTANCING\nvarying float vLamp;\n${STREET_LAMPS}\n#endif`;
+const VARIED = '#ifdef USE_INSTANCING\nvarying float vLamp;\n#endif';
+const LAMPLIT = '#ifdef USE_INSTANCING\nvLamp = lampsAt((instanceMatrix * vec4(position, 1.)).xz) * (.55 + .45 * normal.y);\n#endif';
+const INSTANCES = '#ifdef USE_INSTANCING\nglow = glow * .8 + base * vec3(1., .78, .52) * vLamp * uNight * 1.5;\n#endif';
 // The detailed stretch: atlas pictures by corner, with a colour for the parts that take one. holes: railings, leaves, parapet teeth.
 // Shop fronts show shutters when the share of shops open (uOpen) is below what they need. near: people and small things fade
 // out close to the eye, so nobody fills the screen when you walk through them. see: what stands between the camera and you fades out.
@@ -150,10 +156,10 @@ export function stretchMaterial(holes = false, near = false, see = false) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 tint;\nattribute vec4 pic;\nuniform float uOpen;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;\nvarying float vShut;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvTint = tint;\nvPic = pic;\nvAt = position;\nvSide = 1. - abs(normal.y);\nfloat when = floor(tint.a * 255. + .5);\nvShut = when > 128.5 && when < 254.5 && (when - 130.) / 118. > uOpen ? 1. : 0.;${near ? '\nif (vShut > .5) transformed = vec3(0.); // goods put away' : ''}`);
+      .replace('#include <common>', `#include <common>\n${LAMPED}\nattribute vec4 tint;\nattribute vec4 pic;\nuniform float uOpen;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;\nvarying float vShut;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvTint = tint;\nvPic = pic;\nvAt = position;\nvSide = 1. - abs(normal.y);\nfloat when = floor(tint.a * 255. + .5);\n${LAMPLIT}\nvShut = when > 128.5 && when < 254.5 && (when - 130.) / 118. > uOpen ? 1. : 0.;${near ? '\nif (vShut > .5) transformed = vec3(0.); // goods put away' : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;\nvarying float vShut;\n${see ? 'uniform vec3 uSelf, uUp;\n' : ''}${PICTURES}`)
+      .replace('#include <common>', `#include <common>\n${VARIED}\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\nvarying float vSide;\nvarying float vShut;\n${see ? 'uniform vec3 uSelf, uUp;\n' : ''}${PICTURES}`)
       .replace('#include <color_fragment>', /* glsl */`
         ${near ? 'vec2 cell = mod(floor(gl_FragCoord.xy), 4.); float order = (mod(cell.x + cell.y * 2., 4.) * 4. + mod(cell.y + cell.x * 2., 4.) + .5) / 16.;\n        if (order > smoothstep(.7, 1.9, length(vViewPosition))) discard;' : ''}
         ${see ? `vec2 cell = mod(floor(gl_FragCoord.xy), 4.); float order = (mod(cell.x + cell.y * 2., 4.) * 4. + mod(cell.y + cell.x * 2., 4.) + .5) / 16.;
@@ -170,7 +176,7 @@ export function stretchMaterial(holes = false, near = false, see = false) {
         base *= .84 + .28 * n.g;
         base *= 1. - .16 * n.b * vSide;
         vec3 glow = art.rgb * m.r * vec3(1., .80, .56) * 2.6 * uNight * vPic.w * (1. - .85 * vShut) + base * spill(max(0., vAt.y - 1.)) * uNight * .55;`)
-      .replace('#include <emissivemap_fragment>', 'diffuseColor.rgb = base;\ntotalEmissiveRadiance += glow;')
+      .replace('#include <emissivemap_fragment>', `diffuseColor.rgb = base;\n${INSTANCES}\ntotalEmissiveRadiance += glow;`)
       .replace('#include <alphatest_fragment>', holes ? '#include <alphatest_fragment>' : '');
   };
   if (near) material.customProgramCacheKey = () => 'near';
@@ -201,10 +207,10 @@ export function photoMaterial(cutout = false) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared, own);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 tint;\nattribute vec4 pic;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint = tint;\nvPic = pic;\nvAt = position;');
+      .replace('#include <common>', `#include <common>\n${LAMPED}\nattribute vec4 tint;\nattribute vec4 pic;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvTint = tint;\nvPic = pic;\nvAt = position;\n${LAMPLIT}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D uPhoto;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\n${PICTURES}`)
+      .replace('#include <common>', `#include <common>\n${VARIED}\nuniform sampler2D uPhoto;\nvarying vec4 vTint;\nvarying vec4 vPic;\nvarying vec3 vAt;\n${PICTURES}`)
       .replace('#include <color_fragment>', /* glsl */`
         vec4 art = texture2D(uPhoto, vPic.xy);
         ${cutout ? 'diffuseColor.a = art.a;' : ''}
@@ -214,7 +220,7 @@ export function photoMaterial(cutout = false) {
         ${cutout
     ? 'vec3 glow = base * vec3(1., .60, .24) * uNight * (.45 + 1.9 * exp(-up * .085));'
     : 'float dark = 1. - smoothstep(.015, .07, dot(art.rgb, vec3(.333)));\nvec3 glow = base * spill(up) * uNight * .55 + vec3(1., .66, .34) * dark * vPic.w * uNight * .9;'}`)
-      .replace('#include <emissivemap_fragment>', 'diffuseColor.rgb = base;\ntotalEmissiveRadiance += glow;');
+      .replace('#include <emissivemap_fragment>', `diffuseColor.rgb = base;\n${INSTANCES}\ntotalEmissiveRadiance += glow;`);
   };
   material.customProgramCacheKey = () => `photo${cutout}`;
   material.userData.show = (image, sharp) => {
@@ -233,8 +239,10 @@ export function photoMaterial(cutout = false) {
 }
 
 // The stretch's ground. pic holds metres across and along; tint alpha holds what it is.
-export function pavedMaterial() {
+// shore: the lamps stand in one row along Jal Mahal's promenade, not in the dividers of the old city.
+export function pavedMaterial(shore = false) {
   const material = new MeshLambertMaterial({ depthWrite: false });
+  material.customProgramCacheKey = () => `paved${shore}`;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared);
     shader.vertexShader = shader.vertexShader
@@ -242,7 +250,7 @@ export function pavedMaterial() {
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint = tint;\nvPic = pic;\nvFlat = position.xz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec4 vTint;\nvarying vec2 vPic;\nvarying vec2 vFlat;\n${PICTURES}${GROUND}`)
+      .replace('#include <common>', `#include <common>\nvarying vec4 vTint;\nvarying vec2 vPic;\nvarying vec2 vFlat;\nuniform float uOpen;\n${PICTURES}${GROUND}${shore ? SHORE_LAMPS : STREET_LAMPS}`)
       .replace('#include <color_fragment>', /* glsl */`
         float kind = floor(vTint.a * 255. + .5);
         vec3 base;
@@ -265,8 +273,9 @@ export function pavedMaterial() {
         }
         diffuseColor.rgb = base;`)
       .replace('#include <emissivemap_fragment>', /* glsl */`
-        float lamp = exp(-pow(abs(fract(vPic.y / 26.) - .5) * 26. / 9., 2.));
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .80, .58) * uNight * (kind < 2.5 ? .9 + 2.1 * lamp : 1.25);`);
+        ${shore ? 'float lamp = lampsAt(vec2(kind < 1.5 ? vPic.x + 20.5 : vPic.x, vPic.y)), rest = .22;'
+    : 'float lamp = lampsAt(vFlat), rest = kind < 2.5 ? .42 : .34 + .75 * uOpen * smoothstep(9., 15., min(abs(vFlat.x), abs(vFlat.y)));      // and the shops light the pavement before them'}
+        totalEmissiveRadiance += diffuseColor.rgb * uNight * (vec3(1., .80, .58) * rest + vec3(1., .74, .47) * 3.2 * lamp);`);
   };
   return material;
 }

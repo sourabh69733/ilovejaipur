@@ -8,13 +8,13 @@ import FARES from './fares.js';
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
 const style = make('link', { rel: 'stylesheet', href: new URL('drive.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
-let turnOf = 0; // whose turn it is to ride
+let turnOf = 0, way = null; // whose turn it is to ride, and the way round, worked out once
 
 // traffic: how busy the hour is, 0 to 1. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
 export async function createDrive({ box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, onLeave, onCard }) {
   if (!style.isConnected) document.head.append(style);
   await styled;
-  const still = reduced.matches, route = createRoute(), many = Math.round((phone ? 52 : 76) * clamp(traffic, 0.45, 1)), lent = stretch.lend(), group = new Group();
+  const still = reduced.matches, route = way ??= createRoute(), many = Math.round((phone ? 52 : 76) * clamp(traffic, 0.45, 1)), lent = stretch.lend(), group = new Group();
   const worldTurn = (h) => { const [x, z] = street.world(Math.cos(h), Math.sin(h)), [x0, z0] = street.world(0, 0); return Math.atan2(-(x - x0), -(z - z0)) * 180 / Math.PI; };
   const facing = (h) => (worldTurn(h) + 180) * Math.PI / 180; // for somebody on foot
   lent.group.add(group);
@@ -23,15 +23,19 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
   const matrix = new Matrix4(), ONE = new Matrix4(), fleet = {};
   const add = (geometry, material, count, to) => { const m = new InstancedMesh(geometry, material, count); m.frustumCulled = false; m.receiveShadow = true; m.setMatrixAt(0, ONE); to.add(m); return m; };
   for (const kind of Object.keys(KINDS)) if (lent.shapes[kind]) fleet[kind] = add(lent.shapes[kind].geometry, lent.shapes[kind].material, many, group);
-  // Yours in parts: what leans, the front wheel, and the shade below it, which does neither
-  const mine = new Group(), body = new Group(), fork = new Group(), own = lent.shapes.auto, parts = { body: [], fork: [], shade: [] };
+  // The same for soft.js, which draws the dark patch under them and their lamps: also those just out of view. Yours first, as there is room for so many lamps
+  const under = (name, count) => ({ visible: true, count: 0, geometry: lent.shapes[name].geometry, instanceMatrix: { array: new Float32Array(count * 16) }, matrixWorld: lent.group.matrixWorld, userData: { name } });
+  const underMine = under('auto', 1), underRest = Object.fromEntries(Object.keys(fleet).map((kind) => [kind, under(kind, many)]));
+  lent.onRoad([underMine, ...Object.values(underRest)]);
+  // Yours in parts: what leans, and the front wheel
+  const mine = new Group(), body = new Group(), fork = new Group(), own = lent.shapes.auto, parts = { body: [], fork: [] };
   { const { position } = own.geometry.attributes, index = own.geometry.index.array, all = (k, f) => f(k) && f(k + 1) && f(k + 2);
     for (let k = 0; k < index.length; k += 3) {
-      const part = !own.fine ? 'body' : all(k, (i) => position.getY(index[i]) < 0.02) ? 'shade' : all(k, (i) => position.getX(index[i]) > 0.9 && position.getY(index[i]) < 0.6) ? 'fork' : 'body';
+      const part = own.fine && all(k, (i) => position.getX(index[i]) > 0.9 && position.getY(index[i]) < 0.6) ? 'fork' : 'body';
       parts[part].push(index[k], index[k + 1], index[k + 2]);
     } }
   const FORK = 1.08, pieces = [];
-  for (const [part, to] of [['body', body], ['fork', fork], ['shade', mine]]) {
+  for (const [part, to] of [['body', body], ['fork', fork]]) {
     if (!parts[part].length) continue;
     const g = new BufferGeometry();
     for (const [name, a] of Object.entries(own.geometry.attributes)) g.setAttribute(name, a);
@@ -65,6 +69,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
   // The passenger: at the kerb, getting in, on the back seat, getting out
   function passenger(dt) {
     const { me } = ride, at = (along, aside) => [me.u + Math.cos(me.h) * along - Math.sin(me.h) * aside, me.v + Math.sin(me.h) * along + Math.cos(me.h) * aside];
+    person.aboard = false; // the patch under them (soft.js): none while they sit
     const walk = (goal, speed) => {
       const [x, z] = street.world(...goal), dx = x - person.x, dz = z - person.z, d = Math.hypot(dx, dz), step = Math.min(d, speed * dt);
       if (d > 0.02) { person.x += dx / d * step; person.z += dz / d * step; person.turn += shortest(Math.atan2(dx, dz) - person.turn) * Math.min(1, dt * 9); }
@@ -80,7 +85,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     } else if (ride.stage === 'board' && ride.waited < 1.7) { person.pose = 'easy'; walk(at(SEAT, -DOOR), 1.9); } else if (ride.stage === 'board' || ride.stage === 'ride' || (ride.stage === 'leave' && ride.waited < 0.5)) {
       const [x, z] = street.world(...at(SEAT, -0.05));
       if (person.pose !== 'sit') { person.pose = 'easy'; person.animate(0.5, 0); }
-      Object.assign(person, { x, z, y: 0.16 + body.position.y, turn: facing(me.h), pose: 'sit', vx: 0, vz: 0 });
+      Object.assign(person, { x, z, y: 0.16 + body.position.y, turn: facing(me.h), pose: 'sit', vx: 0, vz: 0, aboard: true });
     } else {
       if (person.pose === 'sit') { [person.x, person.z] = street.world(...at(SEAT, -DOOR)); person.pose = 'easy'; }
       walk(at(SEAT + 0.6, -2.5), 1.4);
@@ -181,12 +186,25 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const most = phone ? 150 : 280, count = Object.fromEntries(Object.keys(fleet).map((k) => [k, 0]));
+    const put = (r, m) => m.toArray(r.instanceMatrix.array, r.count++ * 16);
+    for (const r of [underMine, ...Object.values(underRest)]) r.count = 0;
+    const room = !phone ? Infinity : camera.aspect > 1 ? 10000 : 13000; // triangles for the traffic, the nearest first: a phone held sideways sees a lot of street already
+    let left = room;
+    const near = [];
     for (const o of ride.cars) {
-      const [x, z] = street.world(o.u, o.v), mesh = fleet[o.kind];
-      if (!mesh || Math.hypot(x - camera.position.x, z - camera.position.z) > most || (away && Math.hypot(o.u - away[0], o.v - away[1]) < away[2])) continue;
+      const [x, z] = street.world(o.u, o.v), far = Math.hypot(x - camera.position.x, z - camera.position.z);
+      if (fleet[o.kind] && far < most && !(away && Math.hypot(o.u - away[0], o.v - away[1]) < away[2])) near.push([far - (o.drawn ? 12 : 0), o, x, z]); // those drawn a moment ago first, so none flickers at the limit
+    }
+    for (const [, o, x, z] of near.sort((a, b) => a[0] - b[0])) {
+      const mesh = fleet[o.kind], cost = mesh.geometry.index.count / 3;
       ball.center.set(x, 1, z);
-      if (!frustum.intersectsSphere(ball)) continue;
+      const seen = frustum.intersectsSphere(ball);
+      o.drawn = seen && left >= cost;
+      if (seen && left < cost) continue;
       matrix.makeRotationY(Math.atan2(Math.cos(o.h), Math.sin(o.h))).setPosition(o.v, 0, -o.u);
+      put(underRest[o.kind], matrix);
+      if (!seen) continue;
+      left -= cost;
       mesh.setMatrixAt(count[o.kind]++, matrix);
     }
     let sum = pieces.reduce((t, m) => t + m.geometry.index.count / 3, 0);
@@ -195,6 +213,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     const { me } = ride;
     mine.position.set(me.v, 0, -me.u);
     mine.rotation.y = Math.atan2(Math.cos(me.h), Math.sin(me.h));
+    put(underMine, matrix.makeRotationY(mine.rotation.y).setPosition(mine.position));
   }
   // It leans out of a bend, dips when it brakes and shakes with its engine. Springs, so it settles a moment later.
   function lean(dt) {

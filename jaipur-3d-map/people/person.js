@@ -89,7 +89,7 @@ export class Person {
     const [d0, d1, d2, d3, d4, d5] = this.dyes, w = this.outfit, a = this.arms, sari = this.kind === 'sari';
     table.set([
       this.x - ox, this.y, this.z - oz, this.turn, 1.42, 1.38, 1.46, 1.5, a[0] + this.breath, a[1], a[2] + this.breath, a[3], 0.1 + this.breath, 0, this.look, this.nod,
-      d0, d1, d2, d3, d4, d5, this.extras, this.scale, 0.04 + this.breath * 0.4, sari ? 0.95 : 0.92, w.broad, 0.53 - 0.93 * this.scale, w.sleeves ? 1 : 0, 0, 0, 0,
+      d0, d1, d2, d3, d4, d5, this.extras, this.scale, 0.04 + this.breath * 0.4, sari ? 0.95 : 0.92, w.broad, 0.53 - 0.93 * this.scale, w.sleeves ? 1 : 0, 0, this.aboard ? 1 : 0, 0,
     ], o);
   }
 }

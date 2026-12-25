@@ -161,6 +161,15 @@ put a visitor down. The camera is 3.8 m behind, so look at a new one at both siz
 visitor. Strangers keep out of the way by themselves (`inWay` in `people/crowd.js`), and so does traffic (`dodge` in `real/stretch.js`).
 `up` is the tilt on a phone, for a building whose top would be cut off.
 
+## Evening light
+
+There are no real lights after sunset. `real/soft.js` draws the soft dark under everybody and every vehicle, and the vehicles' lamps with their light on
+the road, in two draw calls. `real/lamps.js` holds the pools of light under the street lamps, which are worked out in the ground's own materials.
+
+- Move a lamp post, and its pool has to move in `lamps.js` too. The posts of Albert Hall, the garden and Masala Chowk are found by themselves (`ram-niwas.js`).
+- A new kind of vehicle needs a row in `LAMPS` in `soft.js` for its lamps. Its dark patch comes by itself if it is among `vehicles` in `real/stretch.js`.
+- Strengths are in one line each: `firm.value.set` for the patches, `kind.power * 1.5` for the light on the road.
+
 ## The kite game
 
 `jaipur-3d-map/kite/` loads only when somebody presses "Fly a kite" at Jal Mahal. `flight.js` is how the kite flies, `sky.js` draws it, `game.js` is the rest.
@@ -189,6 +198,8 @@ passengers and what they say, `drive.js` is what you see and do. The lanes of th
 
 - Turn it off: `data-drive="off"` on `<html>` in index.html. The parked auto goes too.
 - Speed: `CRUISE` and `FAST` at the top of `ride.js`, in metres a second. How much traffic: `many` at the top of `createDrive`.
+- Phones draw the nearest vehicles up to a number of triangles, `left` in `draw`. Held sideways a busy ride comes to about 196,000 in all. The limit is 200,000.
+- While you drive, `lent.onRoad` tells `real/soft.js` what is on the road, for the dark patches and the lamps.
 - After a change to `ride.js`, `route.js` or the road, run both. They drive badly in ten ways and check that the auto never gets stuck,
   leaves the road or touches anybody. The second does it in Chrome, with the real crowd and the camera:
 

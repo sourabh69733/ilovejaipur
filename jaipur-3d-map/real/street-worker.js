@@ -253,10 +253,12 @@ function hull(K, f, outline, d0, d1, tint, glass = []) {
     if (k % 2 === 0) { const e = outline[(k + 2) % outline.length]; for (const [d, flip] of [[d1, 1], [d0, 0]]) { const q = [[mx, my], a, b, e].map(([x, y]) => f(x, y, d)); K.quad(...(flip ? q : [q[0], q[3], q[2], q[1]]), PLAIN, tint, { normal: f(0, 0, flip ? 1 : -1).map((v, j) => v - f(0, 0, 0)[j]) }); } }
   });
 }
-const underneath = (K, f, l, w) => K.quad(f(-l, 0.03, w), f(l, 0.03, w), f(l, 0.03, -w), f(-l, 0.03, -w), PLAIN, solid('#2A2723'), { normal: [0, 1, 0] });
+const under = []; // what stands on wheels: [x, z, x ahead, z ahead, half length, half width], for the soft patch below it (soft.js)
+let parked = []; // those of them that are always there
+const underneath = (f, l, w) => { const o = f(0, 0, 0), a = f(1, 0, 0); under.push([o[0], o[2], a[0] - o[0], a[2] - o[2], l, w]); };
 // A parked scooter as seen from far off
 function farScooter(K, f, paint) {
-  underneath(K, f, 0.85, 0.26); for (const s of [-0.62, 0.64]) box(K, f, s - 0.2, s + 0.2, 0.04, 0.46, -0.05, 0.05, BLACK, { faces: 'flrb' });
+  underneath(f, 0.85, 0.26); for (const s of [-0.62, 0.64]) box(K, f, s - 0.2, s + 0.2, 0.04, 0.46, -0.05, 0.05, BLACK, { faces: 'flrb' });
   hull(K, f, [[-0.88, 0.5], [-0.78, 0.74], [-0.05, 0.72], [0.02, 0.36]], -0.16, 0.16, paint); box(K, f, -0.75, 0.02, 0.74, 0.84, -0.13, 0.13, BLACK, { faces: 'flrbt' });
   hull(K, f, [[0.38, 0.3], [0.32, 1.08], [0.44, 1.06], [0.54, 0.34]], -0.16, 0.16, paint); box(K, f, 0.34, 0.38, 1.0, 1.06, -0.33, 0.33, BLACK, { faces: 'flrbt' });
 }
@@ -264,7 +266,7 @@ function farScooter(K, f, paint) {
 function scooter(K, f, paint, rider) {
   const o = f(0, 0, 0), lean = rider ? 0 : 0.09, g = (s, y, d) => f(s, y, d + y * lean), long = (s, y, d) => g(y, -s, d); // long: a lathe lying along the scooter
   const grey = solid('#8F9296'), all = (n, c) => Array(n).fill(c);
-  underneath(K, f, 0.85, 0.26);
+  underneath(f, 0.85, 0.26);
   for (const s of [-0.62, 0.66]) { // tyre and hub
     const side = (x, y, z) => g(s + x, 0.25 + z, y);
     lathe(K, side, [[-0.05, 0.15, 0.15], [-0.045, 0.23, 0.23], [0, 0.25, 0.25], [0.045, 0.23, 0.23], [0.05, 0.15, 0.15]], 8, all(4, BLACK));
@@ -293,25 +295,25 @@ function scooter(K, f, paint, rider) {
   }
 }
 function auto(K, f) {
-  const green = solid('#2E6B43'), yellow = solid('#E0B62C'); underneath(K, f, 1.35, 0.7);
+  const green = solid('#2E6B43'), yellow = solid('#E0B62C'); underneath(f, 1.35, 0.7);
   wheel(K, f, -0.8, 0.58, 0.24, 0.07); wheel(K, f, -0.8, -0.58, 0.24, 0.07); wheel(K, f, 1.12, 0, 0.24, 0.06);
   hull(K, f, [[-1.32, 0.35], [-1.34, 0.95], [0.35, 0.85], [0.5, 0.35]], -0.66, 0.66, green); hull(K, f, [[0.5, 0.35], [0.72, 1.02], [1.16, 0.98], [1.36, 0.45]], -0.46, 0.46, green);
   hull(K, f, [[-1.36, 1.55], [-1.2, 1.78], [0.55, 1.8], [0.78, 1.62]], -0.7, 0.7, yellow); hull(K, f, [[-1.34, 0.95], [-1.36, 1.55], [-0.75, 1.6], [-0.6, 0.95]], -0.68, 0.68, yellow);
   K.quad(f(0.72, 1.02, 0.6), f(0.72, 1.02, -0.6), f(0.76, 1.64, -0.66), f(0.76, 1.64, 0.66), PLAIN, solid('#27313A')); box(K, f, -0.6, 0.5, 0.85, 1.6, -0.5, 0.5, BLACK, { faces: 'fb' });
 }
 function car(K, f, paint) {
-  underneath(K, f, 1.95, 0.85); for (const s of [-1.2, 1.22]) for (const e of [-0.74, 0.74]) wheel(K, f, s, e, 0.3, 0.08);
+  underneath(f, 1.95, 0.85); for (const s of [-1.2, 1.22]) for (const e of [-0.74, 0.74]) wheel(K, f, s, e, 0.3, 0.08);
   hull(K, f, [[-1.9, 0.32], [-1.94, 0.78], [-1.7, 0.95], [1.1, 0.95], [1.85, 0.78], [1.92, 0.32]], -0.8, 0.8, paint); hull(K, f, [[-1.6, 0.95], [-1.2, 1.46], [0.35, 1.48], [1.08, 0.95]], -0.71, 0.71, solid('#1E262C'));
   box(K, f, -1.16, 0.32, 1.46, 1.5, -0.7, 0.7, paint, { faces: 'flrbt' }); box(K, f, 1.86, 1.94, 0.6, 0.72, -0.68, 0.68, PALE, { faces: 'r' }); box(K, f, -1.96, -1.9, 0.64, 0.78, -0.7, 0.7, solid('#8E1B1B'), { faces: 'l' });
 }
 function rickshaw(K, f, rider) {
-  const red = solid(pick(['#A32C2C', '#B5472D', '#274B8F'])); underneath(K, f, 1.2, 0.4); wheel(K, f, -0.6, 0.46, 0.36, 0.03); wheel(K, f, -0.6, -0.46, 0.36, 0.03); wheel(K, f, 1.1, 0, 0.34, 0.03);
+  const red = solid(pick(['#A32C2C', '#B5472D', '#274B8F'])); underneath(f, 1.2, 0.4); wheel(K, f, -0.6, 0.46, 0.36, 0.03); wheel(K, f, -0.6, -0.46, 0.36, 0.03); wheel(K, f, 1.1, 0, 0.34, 0.03);
   box(K, f, -0.9, -0.2, 0.75, 0.92, -0.42, 0.42, red, { faces: 'flrbt' }); box(K, f, -0.98, -0.86, 0.9, 1.4, -0.42, 0.42, red, { faces: 'flrbt' }); hull(K, f, [[-1.02, 1.4], [-0.9, 1.95], [-0.3, 2.0], [-0.1, 1.86]], -0.46, 0.46, red);
   box(K, f, -0.3, 1.1, 0.55, 0.61, -0.03, 0.03, IRON, { faces: 'fbt' }); box(K, f, 0.35, 0.6, 0.95, 1.0, -0.1, 0.1, BLACK, { faces: 'flrbt' }); if (rider) { post(K, f, 0.45, 0, 1, 1.55, 0.18, 0.2, 5, pick(CLOTH)); post(K, f, 0.5, 0, 1.58, 1.82, 0.1, 0.1, 5, solid('#8A5A3C')); box(K, f, 0.4, 0.7, 0.6, 1.0, -0.16, 0.16, CLOTH[11], { faces: 'flrbt' }); }
 }
 function cart(K, f) {
   for (const s of [-0.7, 0.7]) for (const e of [-0.45, 0.45]) wheel(K, f, s, e, 0.3, 0.03);
-  box(K, f, -1.1, 1.1, 0.72, 0.86, -0.6, 0.6, solid('#7A5A3C'), { faces: 'flrbtu' }); underneath(K, f, 1, 0.5);
+  box(K, f, -1.1, 1.1, 0.72, 0.86, -0.6, 0.6, solid('#7A5A3C'), { faces: 'flrbtu' }); underneath(f, 1, 0.5);
   for (let k = 0; k < 5; k++) { const s = -0.85 + k * 0.42, c = solid(pick(['#E08A1E', '#F0C23A', '#5F8F3A', '#C23B2E', '#E9DFC8', '#B4552A'])); hull(K, f, [[s - 0.2, 0.86], [s - 0.1, 1.06], [s + 0.1, 1.06], [s + 0.2, 0.86]], -0.5, 0.5, c); }
   if (rnd() < 0.6) { const c = pick(CLOTH); post(K, f, 0.9, 0.3, 0.86, 2.3, 0.03, 0.03, 4, IRON); for (let k = 0; k < 8; k++) { const q = (j, r, y) => f(0.4 + Math.cos(j * Math.PI / 4) * r, y, 0.1 + Math.sin(j * Math.PI / 4) * r); K.quad(q(k + 1, 1.5, 2.2), q(k, 1.5, 2.2), q(k, 0.02, 2.7), q(k + 1, 0.02, 2.7), PLAIN, k % 2 ? c : PALE); } }
 }
@@ -406,10 +408,11 @@ function life() {
   seed = 991;
   const at = (u, v, turn) => frame(v, -u, Math.cos(turn), Math.sin(turn)), small = (u, v) => area(areaOf(v, -u)).small;
   // Rows of parked two-wheelers, nose to the kerb
-  for (const [u0, u1, v0, v1, face] of [[116, 240, -13, -12.9, 0], [58, 238, 10.2, 8.8, Math.PI], [-134, -60, -12.8, -12.8, 0], [-134, -58, 9.9, 9.8, Math.PI]]) for (let u = u0; u < u1; u += 0.95) { if ((u > 126 && u < 136 && v0 < 0) || rnd() < 0.5 + 0.35 * Math.sin(u * 0.13)) continue; const A = STALL && v0 > 0 && Math.abs(u - STALL[0]) < 4 ? { bikes: new Kit(), farBikes: new Kit() } /* room before the stall */ : area(`${areaOf(v0, -u)} ${Math.floor(u / 62)}`) /* 62 m at a time, so only the near ones are drawn finely */, f = at(u, v0 + (v1 - v0) * (u - u0) / (u1 - u0), face + between(-0.2, 0.2)), paint = pick(PAINT); scooter(A.bikes, f, paint, false); farScooter(A.farBikes, f, paint); }
+  for (const [u0, u1, v0, v1, face] of [[116, 240, -13, -12.9, 0], [58, 238, 10.2, 8.8, Math.PI], [-134, -60, -12.8, -12.8, 0], [-134, -58, 9.9, 9.8, Math.PI]]) for (let u = u0; u < u1; u += 0.95) { if ((u > 126 && u < 136 && v0 < 0) || rnd() < 0.5 + 0.35 * Math.sin(u * 0.13)) continue; const A = STALL && v0 > 0 && Math.abs(u - STALL[0]) < 4 ? { bikes: new Kit(), farBikes: new Kit() } /* room before the stall */ : area(`${areaOf(v0, -u)} ${Math.floor(u / 62)}`) /* 62 m at a time, so only the near ones are drawn finely */, f = at(u, v0 + (v1 - v0) * (u - u0) / (u1 - u0), face + between(-0.2, 0.2)), paint = pick(PAINT); scooter(A.bikes, f, paint, false); under.pop(); farScooter(A.farBikes, f, paint); if (!A.solid) under.pop(); }
   for (const [u, v, t] of [[150, 9.8, 1.55], [158, 9.8, 1.6], [205, -13.6, 1.57], [-95, 10.2, 1.57], [-118, -13.1, 1.6], [8.5, 12 + 60, 0], [-13.4, 92, 0.02], [9, -98, -0.05], [40, 34, 0.8], [-44, 34, 2.3]]) car(small(u, v), at(u, v, t), pick(PAINT));
   for (const [u, v, t] of [[38, -40, 0.4], [40, -44, 0.6], [36, -47, 0.2], [-37, -44, 1], [42, 44, 2], [-24, 40, 2]]) rickshaw(small(u, v), at(u, v, t), false);
-  if (STALL) stall(small(...STALL), frame(STALL[1], -STALL[0], 0, 1));
+  if (STALL) { stall(small(...STALL), frame(STALL[1], -STALL[0], 0, 1)); under.push([STALL[1], -STALL[0], 0, 1, 1.05, 0.24]); }
+  parked = [...under]; // without the carts below, which come and go: soft.js finds them in the list of things
   // Carts are drawn last in their area, sorted by how busy the street must be for them to be there, so the page shows fewer of
   // them at night by drawing less of the list. People are only placed here: the main thread draws them.
   const crowd = [], people = [];
@@ -456,6 +459,6 @@ onmessage = async ({ data: { url, stall: open } }) => {
     for (const [layer, k] of Object.entries(palace)) parts.push({ name: 'hawa', layer, ...k.out() });
     const flat = { position: new Float32Array(paved.p), pic: new Float32Array(paved.t), tint: new Uint8Array(paved.c), index: new Uint16Array(paved.i) }, moving = vehicles(), bulbs = new Float32Array(lamps);
     const buffers = [...parts, flat, ...moving.map((m) => m[1])].flatMap((p) => Object.values(p).filter(ArrayBuffer.isView).map((a) => a.buffer));
-    postMessage({ pictures, noise, parts, flat, moving, bulbs, people, map, things, ms: [t1 - t0, performance.now() - t1, t3 - t2] }, [map.dist.buffer, map.floor.buffer, map.solid.buffer, ...pictures, noise.buffer, bulbs.buffer, ...buffers]);
+    postMessage({ pictures, noise, parts, flat, moving, bulbs, people, map, things, parked, ms: [t1 - t0, performance.now() - t1, t3 - t2] }, [map.dist.buffer, map.floor.buffer, map.solid.buffer, ...pictures, noise.buffer, bulbs.buffer, ...buffers]);
   } catch (error) { postMessage({ error: String(error.stack ?? error) }); }
 };

@@ -29,7 +29,10 @@ export function createRoute() {
   };
   const points = Array.from({ length: N }, (_, k) => on(middle, k * step));
   const bend = points.map((_, k) => { let sum = 0; for (let e = -2; e <= 2; e++) sum += shortest(points[(k + e + 1 + N) % N][2] - points[(k + e - 1 + N) % N][2]) / 2 / step; return sum / 5; });
-  const reach = (k, way) => { const [u, v, h] = points[k], most = Math.min(WIDEST, bend[k] * way > 0.05 ? 1 / Math.abs(bend[k]) - 2.8 : 9); let d = 0; while (d < most && room(u - Math.sin(h) * way * (d + 0.1), v + Math.cos(h) * way * (d + 0.1)) > HALF.wide + CLEAR) d += 0.1; return d; };
+  const reach = (k, way) => { const [u, v, h] = points[k], most = Math.min(WIDEST, bend[k] * way > 0.05 ? 1 / Math.abs(bend[k]) - 2.8 : 9); let n = 0; // steps of 10 cm
+    while (n / 10 < most) { const d = (n + 1) / 10, more = room(u - Math.sin(h) * way * d, v + Math.cos(h) * way * d) - HALF.wide - CLEAR; if (more <= 0) break; n += Math.max(1, Math.min(Math.floor(more * 10), Math.ceil(most * 10) - n)); } // nothing is nearer than the room there is, so that far can be skipped
+    return n / 10;
+  };
   const raw = points.map((_, k) => [reach(k, -1), reach(k, 1)]);
   const sides = raw.map((_, k) => [0, 1].map((e) => { let sum = 0; for (let j = -4; j <= 4; j++) { let least = 9; for (let i = -4; i <= 4; i++) least = Math.min(least, raw[(k + i + j + 2 * N) % N][e]); sum += least; } return sum / 9; })); // the least within 4 m, made smooth
   const wrap = (s) => ((s % middle.length) + middle.length) % middle.length;

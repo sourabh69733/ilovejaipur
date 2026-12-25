@@ -91,7 +91,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   const materials = { solid: stretchMaterial(), holes: stretchMaterial(true), small: stretchMaterial(false, true), hawa: monumentMaterial(), flat: pavedMaterial(), photo: photoMaterial(), front: photoMaterial(true), auto: photoMaterial() };
   const autos = document.documentElement.dataset.drive === 'off' ? PARKED : [...PARKED, STAND];
   const meshes = [], moving = [], memory = { bytes: 0 };
-  let away = false, dressed = false, returned = null, ready = false, people = null, timing = null, front = false, parked = null, riding = null, life = { crowd: 1, open: 1, traffic: 1 };
+  let away = false, others = [], dressed = false, returned = null, ready = false, people = null, standing = [], timing = null, front = false, parked = null, riding = null, life = { crowd: 1, open: 1, traffic: 1 };
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -127,7 +127,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         mesh.name = name;
         mesh.frustumCulled = false;
         mesh.receiveShadow = true;
-        mesh.userData = { triangles: part.index.length / 3 * mesh.count, full: mesh.count };
+        mesh.userData = { name, triangles: part.index.length / 3 * mesh.count, full: mesh.count };
         group.add(mesh);
         if (name === 'auto') riding = mesh;
         if (!still) { moving.push(mesh); continue; }
@@ -142,6 +142,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       ground.setThings([...data.things, ...autos.map(([u, v, t]) => { const a = Math.sin(t), b = Math.cos(t); return [v - b, -u - a, v + b, -u + a, 0.7, 0, 'crowd']; })]);
       ground.setLife(life);
       memory.bytes += ground.bytes;
+      standing = data.parked;
       timing = data.ms;
       ready = true;
       onReady(data.bulbs, group.matrixWorld);
@@ -172,7 +173,10 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       }
       if (!await showPhoto('models/auto.webp', materials.auto)) return;
       if (away) await new Promise((done) => { returned = done; }); // not under somebody who drives a plain one
-      for (const [mesh, use] of [[riding, index], [parked, index.slice(0, body)]]) { // nobody sits in the parked ones
+      // The last ten triangles of the body are a hard dark disc below it. The soft patch (soft.js) is there instead. Nobody sits in the parked ones.
+      const plain = index.slice(0, body - 30), manned = new Uint16Array(all - 30);
+      manned.set(plain); manned.set(index.subarray(body), plain.length);
+      for (const [mesh, use] of [[riding, manned], [parked, plain]]) {
         mesh.geometry.dispose();
         mesh.geometry = shape({ position, normal, pic, tint, index: use });
         mesh.material = materials.auto;
@@ -277,6 +281,8 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     },
     get ready() { return ready; },
     get people() { return people; }, // [how busy it must be, x, z] on the map
+    get vehicles() { return parked ? [...(away ? others : moving), parked] : moving; }, // for the patch under them and their lamps (soft.js)
+    get standing() { return standing; }, // what is parked for good, in the street's own axes
     get timing() { return timing; },
     drive(seconds, at, eye) { walker = at && local(at.x, at.z); lens = [...local(eye.x, eye.z), eye.y]; if (ready) placeTraffic(seconds); },
     // On foot at another place the roofs between hide the traffic
@@ -306,7 +312,8 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     lend() {
       away = true; drawn = null;
       const shapes = Object.fromEntries(moving.map((m) => [m.name, { geometry: m.geometry, material: m.material === materials.auto ? materials.auto : materials.solid, fine: m.material === materials.auto }]));
-      return { group, shapes, drawn(n) { drawnElse = n; }, back() { away = false; drawn = null; drawnElse = 0; returned?.(); } };
+      // list: what is on the road instead, for soft.js: { visible, count, geometry, instanceMatrix: { array }, matrixWorld, userData: { name } }
+      return { group, shapes, onRoad(list) { others = list; }, drawn(n) { drawnElse = n; }, back() { away = false; others = []; drawn = null; drawnElse = 0; returned?.(); } };
     },
     // Which pieces cast shadows. Returns their triangles. On phones people and vehicles only have the dark patch below them.
     casters(middle, half) {

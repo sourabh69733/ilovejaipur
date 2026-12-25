@@ -14,6 +14,7 @@ import { createSelf, createPad, outfit, pov } from './people/self.js';
 import { getJson, urlOf, code } from './get.js';
 import { createMasses } from './places/masses.js';
 import { WHO, createMarks } from './talk/who.js';
+import { createSoft } from './real/soft.js';
 
 // Where Hawa Mahal's front stands, and the way it faces.
 const PLACE = { x: 2159.4, z: -2100.8 };
@@ -156,6 +157,8 @@ async function create({ tapped, watch, params, onFail }) {
   if (stretch) scene.add(stretch.group);
   const crowd = real ? createCrowd({ shared, phone, outfit: outfit() }) : null; // everybody on foot, you too
   if (crowd) scene.add(crowd.group);
+  const soft = real ? createSoft({ shared, phone }) : null; // the soft dark under people and vehicles, and the vehicles' lamps
+  if (soft) scene.add(soft.group);
   const world = real ? createWorld({ scene, shared, sky: sky.material.uniforms }) : null;
   const sunDir = new Vector3(0, 1, 0);
   sky.material.uniforms.sun.value = sunDir;
@@ -185,6 +188,9 @@ async function create({ tapped, watch, params, onFail }) {
     points.matrixAutoUpdate = false;
     points.matrix.copy(at);
     lamps.add(points);
+    lamps.updateMatrixWorld(true);
+    soft.setLamps('hawa-mahal', points);
+    soft.setParked(stretch.standing, at);
     totals.memory += stretch.memory.bytes;
     crowd.add('hawa-mahal', { people: stretch.people, y: 0, walk: street, seed: 77, perLane: phone ? 4 : 7, lanes: street.LANES.map(([a, b, c, d]) => [...street.world(a, b), ...street.world(c, d)]) });
     if (TALKS) crowd.add('talk', { y: 0, people: WHO.map(({ at, you, outfit }) => { const [x, z] = street.world(...at), [a, b] = street.world(...you); return [0, x, z, Math.atan2(a - x, b - z), { pose: 'easy', y: 0, outfit }]; }) });
@@ -373,6 +379,7 @@ async function create({ tapped, watch, params, onFail }) {
       scene.add(p.made.group, p.made.mirror);
       return p.made.ready.then(() => {
         if (live.get(id) !== p) return;
+        for (const m of p.made.group.children) if (m.isPoints) soft.setLamps(id, m);
         const enter = (q, { walk, people }) => {
           if (HIDDEN.has(q.id)) return;
           q.street = walk; q.landmark = walk.LANDMARK;
@@ -632,7 +639,7 @@ async function create({ tapped, watch, params, onFail }) {
     drive?.paint();
     sky.position.copy(camera.position);
     ground.position.set(camera.position.x, 0, camera.position.z);
-    setDetail();
+    setDetail(); settle();
     renderer.info.reset();
     renderer.render(scene, camera);
     return canvas;
@@ -981,6 +988,9 @@ async function create({ tapped, watch, params, onFail }) {
     readout.shadow();
   }
 
+  // Just before a frame: what holds people and vehicles to the ground. The weakest levels do without the vehicles' lamps.
+  const settle = () => soft?.draw({ camera, night, low: shared.uLow.value, folk: crowd.folk, street: nav.street, crowd: life.crowd, meshes: stretch?.vehicles, lamps: level < 5, you: !talk?.alone });
+
   /* ---------- drawing, only when something changed ---------- */
   let level = phone ? 1 : 0, raf = 0, dirty = true, moving = false, lastMove = 0, lastTick = 0, lastStream = 0, visible = false, res = 0, slow = 0, quick = 0;
   let script = null; // the test moves the camera through this
@@ -1070,7 +1080,7 @@ async function create({ tapped, watch, params, onFail }) {
       if (outside) { fog.near = Math.max(fog.near, 1200); fog.far = Math.max(fog.far, 7000 + wide * 2); }
       sky.position.copy(camera.position);
       ground.position.set(camera.position.x, 0, camera.position.z);
-      setMonument(); setDetail(); setShadow(now); signs.place();
+      setMonument(); setDetail(); setShadow(now); signs.place(); settle();
       marks?.draw(nav.me, nav.foot && !nav.flying && !game && !talk && !drive && !carding);
       renderer.info.reset();
       const before = performance.now(), drewShadows = renderer.shadowMap.needsUpdate;
@@ -1167,7 +1177,9 @@ async function create({ tapped, watch, params, onFail }) {
     const ready = renderer.compileAsync(scene, camera);
     scene.remove(warm);
     [sun.visible, sun.castShadow] = was;
-    return ready;
+    // three asks the browser about a shader when something first wears it, and the frame waits for the answer: 0.2 s when the first
+    // lake came into view halfway through a ride. So all of them are asked about here.
+    return ready.then(() => { for (const program of renderer.info.programs) program.getUniforms(); });
   };
   const looks = [[true, true], [true, false], [false, false]];
   setTime(true);
