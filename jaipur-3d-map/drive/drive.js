@@ -9,7 +9,7 @@ import FARES from './fares.js';
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
 const style = make('link', { rel: 'stylesheet', href: new URL('drive.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
-let turnOf = 0, way = null; // whose turn it is to ride, and the way round, worked out once
+let turnOf = 0, way = null, manual = false; // whose turn it is to ride, the way round, worked out once, and whether you drive all of it yourself. Kept until the page is closed
 
 // traffic: how busy the hour is, 0 to 1. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
 export async function createDrive({ box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, onLeave, onCard }) {
@@ -62,11 +62,23 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     crowd.add('fare', { y: 0, people: [[0, x, z, facing(h + Math.PI / 2), { pose: 'hail', y: street.floor(x, z), outfit: fare.outfit }]] });
     person = crowd.list('fare')[0];
     person.own = true;
-    how.textContent = touch() ? 'Drag left or right to steer. It drives by itself.' : 'A and D steer. It drives by itself. S brakes, W goes faster.';
-    how.classList.remove('gone');
-    box.replaceChildren(goal, hoot, leaveButton, where, words, how, brake);
-    announce(`You are driving. ${touch() ? 'Drag left or right to steer.' : 'A and D steer, S brakes, W goes faster.'} Somebody waits for you a little ahead.`);
+    box.replaceChildren(goal, hoot, leaveButton, choice, where, words, how, brake, gas);
+    explain();
+    announce(`You are driving. ${manual ? 'Manual.' : 'Automatic.'} ${how.textContent} Somebody waits for you a little ahead.`);
     brake.focus({ preventScroll: true });
+  }
+  // Which buttons there are, and what the line at the bottom says
+  function explain() {
+    how.textContent = manual ? (touch() ? 'Hold Gas, drag with the other thumb to steer. Brake stops, then goes back.' : 'W is gas, A and D steer, Space brakes. S brakes and then goes back.')
+      : touch() ? 'Drag left or right to steer. It drives by itself.' : 'A and D steer. It drives by itself. S brakes, W goes faster.';
+    how.classList.remove('gone'); said = clock; helped = 0;
+    box.classList.toggle('manual', manual);
+    gas.hidden = !manual;
+    for (const [b, on] of [[automatic, !manual], [byHand, manual]]) b.setAttribute('aria-pressed', String(on));
+  }
+  function choose(on) {
+    if (on !== manual) { manual = on; let_go(); explain(); announce(`${manual ? 'Manual' : 'Automatic'}. ${how.textContent}`); }
+    brake.focus({ preventScroll: true }); // so that Space is the brake again
   }
   const tell = (text) => { lines.push(text); };
   // The passenger: at the kerb, getting in, on the back seat, getting out
@@ -81,11 +93,11 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
       return d;
     };
     if (ride.stage === 'pickup') {
-      const [x, z] = street.world(me.u, me.v), near = ride.rest < 45;
+      const [x, z] = street.world(me.u, me.v), near = Math.abs(ride.rest) < 45;
       person.pose = near ? 'hail' : 'easy';
       person.turn += shortest(Math.atan2(x - person.x, z - person.z) - person.turn) * Math.min(1, dt * 3);
       person.animate(dt, 0);
-    } else if (ride.stage === 'board' && ride.waited < 1.7) { person.pose = 'easy'; walk(at(SEAT, -DOOR), 1.9); } else if (ride.stage === 'board' || ride.stage === 'ride' || (ride.stage === 'leave' && ride.waited < 0.5)) {
+    } else if (ride.stage === 'board' && ride.waited < 1.7) { person.pose = 'easy'; walk(at(SEAT, -DOOR), manual ? 2.7 : 1.9); } else if (ride.stage === 'board' || ride.stage === 'ride' || (ride.stage === 'leave' && ride.waited < 0.5)) {
       const [x, z] = street.world(...at(SEAT, -0.05));
       if (person.pose !== 'sit') { person.pose = 'easy'; person.animate(0.5, 0); }
       Object.assign(person, { x, z, y: 0.16 + body.position.y, turn: facing(me.h), pose: 'sit', vx: 0, vz: 0, aboard: true });
@@ -106,7 +118,8 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
   /* ---------- on the screen ---------- */
   const goal = make('p', { className: 'goal', hidden: true }), hoot = make('p', { className: 'hoot', hidden: true }), leaveButton = make('button', { type: 'button', className: 'stop', textContent: '✕ Leave', onclick: leave });
   const far = make('b'), to = make('span'), where = make('p', { className: 'where' }, far, to), saying = make('span'), words = make('p', { className: 'fare', hidden: true }, make('b', { textContent: 'Passenger' }), saying);
-  const how = make('p', { className: 'how' }), brake = make('button', { type: 'button', className: 'brake', textContent: 'Brake' });
+  const how = make('p', { className: 'how' }), brake = make('button', { type: 'button', className: 'brake', textContent: 'Brake' }), gas = make('button', { type: 'button', className: 'gas', textContent: 'Gas' });
+  const automatic = make('button', { type: 'button', textContent: 'Automatic', onclick: () => choose(false) }), byHand = make('button', { type: 'button', textContent: 'Manual', onclick: () => choose(true) }), choice = make('div', { className: 'choice', role: 'group', ariaLabel: 'How the auto drives' }, automatic, byHand);
   for (const e of [goal, hoot, where]) e.setAttribute('aria-hidden', 'true');
   const at = new Vector3(), pinned = (e, u, v, y) => {
     const [x, z] = street.world(u, v), w = canvas.clientWidth;
@@ -115,36 +128,44 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     e.hidden = !on;
     if (on) e.style.transform = `translate(${clamp((at.x + 1) / 2 * w, 70, w - 70).toFixed(1)}px, ${((1 - at.y) / 2 * canvas.clientHeight).toFixed(1)}px) translate(-50%, -130%)`;
   };
-  let hooter = null, helped = 0;
+  let hooter = null, helped = 0, said = 0; // said: when the line at the bottom came up
 
   /* ---------- the controls: a thumb or the mouse anywhere, or the keys ---------- */
-  const keys = new Set(), NAMES = { a: 'left', ArrowLeft: 'left', d: 'right', ArrowRight: 'right', s: 'brake', ArrowDown: 'brake', ' ': 'brake', w: 'fast', ArrowUp: 'fast' };
-  let thumb = null, braking = null;
+  const keys = new Set(), NAMES = { a: 'left', ArrowLeft: 'left', d: 'right', ArrowRight: 'right', s: 'brake', ArrowDown: 'brake', ' ': 'halt', w: 'fast', ArrowUp: 'fast' };
+  let thumb = null, foot = null; // the pointer that steers, and the one on a pedal: { id, on: 'brake' or 'gas' }
   const FULL = touch() ? 62 : 110; // how far you drag for all of it
   const hand = () => {
     const x = thumb ? clamp((thumb.x - thumb.from) / FULL, -1, 1) : 0, keyed = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
-    return { steer: keyed || Math.sign(x) * Math.abs(x) ** 1.25, brake: keys.has('brake') || braking !== null, fast: keys.has('fast') };
+    const steer = keyed || Math.sign(x) * Math.abs(x) ** 1.25, slow = keys.has('brake') || foot?.on === 'brake', halt = keys.has('halt'), go = keys.has('fast');
+    return manual ? { manual, steer, gas: go || foot?.on === 'gas', brake: slow, halt } : { steer, brake: slow || halt, fast: go };
   };
-  const let_go = () => { keys.clear(); thumb = braking = null; brake.classList.remove('on'); };
+  const pedals = () => { const now = hand(); brake.classList.toggle('on', !!(now.brake || now.halt)); gas.classList.toggle('on', !!now.gas); };
+  const let_go = () => { keys.clear(); thumb = foot = null; pedals(); };
   const press = (e) => {
     if (e.button > 0 || ride.stage === 'done') return;
-    if (e.target === brake) { braking = e.pointerId; brake.classList.add('on'); e.preventDefault(); return; }
+    if (e.target === brake || e.target === gas) { foot = { id: e.pointerId, on: e.target === gas ? 'gas' : 'brake' }; pedals(); e.preventDefault(); return; }
     if (e.target.closest('button') || thumb) return;
     e.preventDefault();
     thumb = { id: e.pointerId, from: e.clientX, x: e.clientX };
   };
-  const drag = (e) => { if (thumb?.id !== e.pointerId) return; thumb.x = e.clientX; thumb.from = clamp(thumb.from, thumb.x - FULL, thumb.x + FULL); }; // the middle comes along, so turning back works at once
-  const lift = (e) => { if (thumb?.id === e.pointerId) thumb = null; if (braking === e.pointerId) { braking = null; brake.classList.remove('on'); } };
+  const drag = (e) => {
+    if (foot?.id === e.pointerId && manual) { // a thumb slides from one pedal to the other
+      const a = brake.getBoundingClientRect(), b = gas.getBoundingClientRect(), on = Math.abs(e.clientX - (a.left + a.right) / 2) <= Math.abs(e.clientX - (b.left + b.right) / 2) ? 'brake' : 'gas';
+      if (on !== foot.on) { foot.on = on; pedals(); }
+    }
+    if (thumb?.id !== e.pointerId) return; thumb.x = e.clientX; thumb.from = clamp(thumb.from, thumb.x - FULL, thumb.x + FULL); // the middle comes along, so turning back works at once
+  };
+  const lift = (e) => { if (thumb?.id === e.pointerId) thumb = null; if (foot?.id === e.pointerId) { foot = null; pedals(); } };
   const keydown = (e) => {
     if (box.closest('.carding') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); leave(); return; }
     const name = NAMES[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-    if (!name || ride.stage === 'done' || (e.key === ' ' && e.target.closest?.('button') && e.target !== brake)) return;
+    if (!name || ride.stage === 'done' || (e.key === ' ' && e.target.closest?.('button') && e.target !== brake && e.target !== gas)) return;
     e.preventDefault(); e.stopPropagation();
-    keys.add(name);
-    brake.classList.toggle('on', keys.has('brake'));
+    keys.add(e.key === ' ' && e.target === gas ? 'fast' : name); // Space on the Gas button is the gas, for whoever goes from button to button
+    pedals();
   };
-  const keyup = (e) => { const name = NAMES[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (!name) return; keys.delete(name); if (e.key === ' ' && e.target === brake) e.preventDefault(); if (name === 'brake') brake.classList.remove('on'); };
+  const keyup = (e) => { const name = NAMES[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (!name) return; keys.delete(name); if (e.key === ' ') { if (e.target === gas) keys.delete('fast'); if (e.target === brake || e.target === gas) e.preventDefault(); } pedals(); };
   const menu = (e) => e.preventDefault();
   box.addEventListener('pointerdown', press); box.addEventListener('contextmenu', menu);
   for (const [name, f] of [['pointermove', drag], ['pointerup', lift], ['pointercancel', lift], ['blur', let_go]]) addEventListener(name, f);
@@ -255,7 +276,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     leave,
     begin,
     focus: () => (box.querySelector('h2') ?? brake).focus({ preventScroll: true }),
-    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get hand() { return hand(); }, get sway() { return sway; }, route,
+    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get manual() { return manual; }, choose, get hand() { return hand(); }, get sway() { return sway; }, route,
     // For a postcard: you across the road from Hawa Mahal, where the auto has stopped
     get you() { const { u, v } = street.STANDS.hawa, [x, z] = street.world(u, v); return { x, y: street.floor(x, z), z }; },
     get turn() { return street.STANDS.hawa.turn; },
@@ -297,7 +318,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
       } else goal.hidden = true;
       where.hidden = stage !== 'pickup' && stage !== 'ride';
       if (now.steer) helped += dt;
-      if (helped > 1.6 || clock > 14) how.classList.add('gone');
+      if (manual ? clock - said > 12 : helped > 1.6 || clock - said > 14) how.classList.add('gone');
       return rested < 45;
     },
   };

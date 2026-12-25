@@ -5,7 +5,13 @@
 .where { position: absolute; top: 12px; right: 12px; margin: 0; padding: 7px 16px 8px; border-radius: 16px; background: rgb(255 246 233 / .94); text-align: right; font-size: 14px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .where b { display: block; font: 600 22px/1.15 'Fraunces', Georgia, serif; color: var(--maroon); }
 #drive .brake { position: absolute; left: 18px; bottom: 48px; width: 96px; height: 96px; border-radius: 28px; background: var(--maroon); color: var(--cream); font-size: 17px; }
+#drive .gas { position: absolute; left: 126px; bottom: 48px; width: 96px; height: 96px; border-radius: 28px; background: #2F6B4A; color: var(--cream); font-size: 17px; }
+#drive [hidden] { display: none; }
 #drive .brake.on { background: var(--rose); transform: scale(.96); }
+#drive .gas.on { background: #3F8F63; transform: scale(.96); }
+.choice { position: absolute; top: 12px; left: 128px; display: flex; gap: 2px; padding: 2px; border-radius: 24px; background: rgb(255 246 233 / .94); }
+#drive .choice button { min-height: 44px; padding: 0 14px; background: none; font-size: 14px; }
+#drive .choice button[aria-pressed=true] { background: var(--maroon); color: var(--cream); }
 .how { position: absolute; left: 50%; bottom: 60px; max-width: calc(100% - 260px); transform: translateX(-50%); margin: 0; padding: 9px 18px; border-radius: 20px; background: rgb(42 17 24 / .86); color: var(--cream); font-weight: 600; text-align: center; transition: opacity .5s; }
 .how.gone { opacity: 0; }
 .fare { position: absolute; top: 84px; left: 50%; width: min(460px, calc(100% - 24px)); transform: translateX(-50%); margin: 0; padding: 18px 18px 12px; border-radius: 16px; background: rgb(42 17 24 / .88); color: var(--cream); font-size: 17px; line-height: 1.4; }
@@ -19,6 +25,8 @@
 .drivecard p { margin: 0 0 8px; }
 .drivecard .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
 #drive button.main { background: var(--maroon); color: var(--cream); padding: 0 26px; }
-@media (max-width: 620px) { .how { left: 130px; right: 12px; bottom: 60px; max-width: none; transform: none; font-size: 15px; } }
-@media (max-height: 480px) { .fare { top: 24px; width: min(420px, calc(100% - 330px)); padding: 16px 14px 9px; font-size: 15px; } #drive .brake { bottom: 30px; width: 88px; height: 80px; } .how { bottom: 34px; } .drivecard { bottom: 24px; padding: 12px 16px; } }
-@media (prefers-reduced-motion: reduce) { .how { transition: none; } #drive .brake.on { transform: none; } }
+@media (max-width: 960px) { #drive.manual .how { left: 236px; right: 12px; width: fit-content; max-width: none; transform: none; } }
+@media (max-width: 620px) { .how { left: 130px; right: 12px; bottom: 60px; max-width: none; transform: none; font-size: 15px; } .choice { top: 68px; left: 12px; } .fare { top: 136px; }
+  #drive.manual .how { left: 12px; bottom: 158px; width: auto; } #drive.manual :is(.brake, .gas) { width: 88px; } #drive.manual .gas { left: 116px; } }
+@media (max-height: 480px) { .choice { top: 12px; left: 128px; } .fare { width: min(420px, calc(100% - 330px)); padding: 16px 14px 9px; font-size: 15px; } #drive :is(.brake, .gas) { bottom: 30px; width: 88px; height: 80px; } #drive .gas { left: 116px; } .how { bottom: 34px; } #drive.manual .how { left: 216px; bottom: 34px; right: 12px; max-width: none; width: fit-content; transform: none; } .fare { top: 76px; } .drivecard { bottom: 24px; padding: 12px 16px; } }
+@media (prefers-reduced-motion: reduce) { .how { transition: none; } #drive :is(.brake, .gas).on { transform: none; } }
