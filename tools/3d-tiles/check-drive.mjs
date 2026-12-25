@@ -5,13 +5,14 @@
 //   node tools/3d-tiles/check-drive.mjs          20 rides, about two minutes
 //   node tools/3d-tiles/check-drive.mjs 60       as many as you like
 //   node tools/3d-tiles/check-drive.mjs 20 manual    only the rides in manual, for while you work
+//   node tools/3d-tiles/check-drive.mjs 20 sway      one part only: sway, phone or laptop. The three can run at the same time
 //
 // Needs Node 22 and Google Chrome. The rides run as fast as they can be worked out. drive-rides.mjs is the same without a browser.
 import { check, wait, main, open, walk, BASE } from './browser.mjs';
 import { swings } from './swings.mjs';
 import { manualDrivers } from './drivers.mjs';
 
-const rides = +(process.argv[2] ?? 20), only = process.argv[3] === 'manual';
+const rides = +(process.argv[2] ?? 20), asked = process.argv.slice(3), only = asked.includes('manual'), parts = asked.filter((a) => a !== 'manual'), does = (part) => !parts.length || parts.includes(part);
 const DRIVE = `
   const { gapOf } = await import('${BASE}drive/ride.js'), D = jaipur.places.drive(), S = jaipur.nav.street, { crowd } = jaipur.places, cam = jaipur.camera;
   const MANUAL = MANUALLY && (${manualDrivers})(D.route), mind = {};
@@ -107,7 +108,7 @@ async function rest(b) { // needs about two minutes
 
 await main(async (b) => {
   console.log(`\nsteering                         most lean  swings in 10 s  horizon off level`);
-  for (const [w, h, mobile] of only ? [] : [[390, 844, true], [844, 390, true], [1280, 740, false]]) {
+  for (const [w, h, mobile] of only || !does('sway') ? [] : [[390, 844, true], [844, 390, true], [1280, 740, false]]) {
     await b.size(w, h, mobile);
     await open(b, 'hawa-mahal'); await walk(b); await b.run('jaipur.places.goDrive()');
     if (!await b.until('jaipur.places.drive()', 'the auto', 20)) return;
@@ -119,6 +120,7 @@ await main(async (b) => {
     }
   }
   for (const [w, h, mobile, time] of [[390, 844, true, '17:00'], [1280, 740, false, '20:00']]) {
+    if (!does(mobile ? 'phone' : 'laptop')) continue;
     await b.size(w, h, mobile);
     await open(b, 'hawa-mahal');
     await b.run(`jaipur.setTime('${time === '20:00' ? 'night' : 'midday'}')`);
