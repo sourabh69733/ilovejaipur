@@ -16,6 +16,12 @@ const STREET = `
   let t = 0, clock = performance.now() + 1e6, last = null, turn = 0, left = 0, how = 'walk', from = null; // from: where each person stood, to see who is stuck
   const air = new Map(), blown = new Map(), wrong = (what, more = '') => { out.wrong[what] ??= what + ' after ' + t.toFixed(0) + ' s ' + more; }, spoke = new Set(), hold = (k, on) => nav.hold(k, on);
   const here = () => crowd.here('hawa-mahal').filter((p) => p.need <= 1), was = new Map(here().map((p) => [p, S.walk.room(p.x, p.z)]));
+  if (CALM) { // less motion is asked for while birds and leaves are in the air: they come down at once
+    const go = (calm) => life.step(dt, dt, { me: nav.me, hour: HOUR, here: true, free: false, busy: false, calm }), up = () => [life.birds.list.filter((o) => o.state === 'fly').length, life.litter.list.filter((o) => o.up).length];
+    go(false); for (const o of life.birds.list) o.alarm = 0.01; for (const o of life.litter.list) Object.assign(o, { up: true, y: o.y + 0.5, vx: 1 }); go(false); go(false);
+    const [a, b] = up(); if (!a || !b) wrong('nothing was in the air to begin with', a + ' ' + b);
+    go(true); const [c, d] = up(); if (c || d) wrong('left in the air when less motion is asked for', c + ' birds, ' + d + ' leaves');
+  }
   while (t < SECONDS) {
     if (left <= 0) { // a new thing to do: walk somewhere, run, stand about, or go up to somebody
       const r = rnd(), me = nav.me;
@@ -52,7 +58,8 @@ const STREET = `
       if (from) for (const [p, x, z] of from.list) if (p.path && p.path === from.path.get(p) && Math.hypot(p.x - x, p.z - z) < 0.5) wrong('somebody stuck', S.local(p.x, p.z).map((c) => c.toFixed(1)).join());
       from = { t, list: here().map((p) => [p, p.x, p.z]), path: new Map(here().map((p) => [p, p.path])) };
     }
-    const { birds, litter } = life, cars = life.traffic(), inside = (x, y, z) => y < 1.7 && cars.some(([a, b, dx, dz, l, w]) => { const ox = x - a, oz = z - b; return Math.abs(ox * dx + oz * dz) < l && Math.abs(oz * dx - ox * dz) < w; });
+    const { birds, litter } = life, cars = life.traffic(), inside = (x, y, z, by = 0) => y < 1.7 && cars.some(([a, b, dx, dz, l, w]) => { const ox = x - a, oz = z - b; return Math.abs(ox * dx + oz * dz) < l - by && Math.abs(oz * dx - ox * dz) < w - by; });
+    for (const p of here()) if (inside(p.x, 0, p.z, 0.1)) wrong('somebody inside a vehicle', S.local(p.x, p.z).map((c) => c.toFixed(1)) + (p.lane ? ' stroller' : p.path ? ' walking' : ' standing'));
     out.birds = Math.max(out.birds, birds.list.filter((o) => o.state !== 'away').length);
     const folk = here().filter((p) => Math.hypot(p.x - me.x, p.z - me.z) < 62);
     for (const o of birds.list) {
@@ -115,7 +122,7 @@ await main(async (b) => {
       await open(b, 'hawa-mahal', time);
       if (!await b.until('jaipur.places.lively()', 'the street comes alive', 20)) return;
       await walk(b);
-      const o = await b.run(STREET.replace('hourNow', String(+time.slice(0, 2) + time.slice(3) / 60)).replace('CALM', String(calm)).replace('SEED', String(k * 77 + w)).replace('SECONDS', String(minutes * 60)));
+      const o = await b.run(STREET.replace('hourNow', String(+time.slice(0, 2) + time.slice(3) / 60)).replaceAll('CALM', String(calm)).replace('SEED', String(k * 77 + w)).replace('SECONDS', String(minutes * 60)));
       console.log(`${time}  ${`at most ${o.people}`.padEnd(13)}${`${o.near ? Math.round(o.looks / o.near * 100) : 0}% of the time`.padEnd(16)}${String(o.lines.length).padEnd(7)}${`${o.walked.toFixed(0)} m`.padEnd(12)}${String(o.birds).padEnd(7)}${String(o.flights).padEnd(9)}${o.stirred}`);
       check(o.lines.every((l, i) => !o.lines.slice(Math.max(0, i - 8), i).includes(l)), `${w}x${h} at ${time}: a line is said again too soon`);
       const wrong = Object.values(o.wrong);

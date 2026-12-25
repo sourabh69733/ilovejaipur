@@ -16,7 +16,7 @@ const LINES = [
   { text: 'Good evening!', when: [17, 23] }, { text: 'It all looks better with the lamps on.', when: [18, 24] }, { text: 'Busy tonight!', when: [18, 21.5] }, { text: 'Still out? So am I.', when: [21.5, 24] },
   { text: 'What is the hurry?', run: true }, { text: 'Slowly! The street is not going away.', run: true }, { text: 'Somebody is late.', run: true },
 ];
-const NEAR = 7, SEEN = 11, GAP = [9, 17]; // metres they notice you from, metres a bubble stays up to, seconds between two lines
+const NEAR = 7, SEEN = 11, HAIL = 20, GAP = [9, 17]; // metres they notice you from, metres a bubble stays up to, metres the first line may come from, seconds between two lines
 const shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
 
 // crowd: people/crowd.js. id: whose people. box: where the bubble goes. screen: what it keeps off, a list of elements.
@@ -25,7 +25,7 @@ export function createNotice({ crowd, id, camera, canvas, box, screen, street, a
   bubble.className = 'remark'; bubble.hidden = true;
   box.append(bubble);
   for (const p of crowd.list(id)) p.heed = 0; // from now on they look at you only when it is said here
-  let quiet = 3, deck = [], now = null, wide = 0, high = 0, taken = [], stale = 0, lost = 0, place = 0;
+  let quiet = 2.5, met = false, alone = 0, deck = [], now = null, wide = 0, high = 0, taken = [], stale = 0, lost = 0, place = 0;
 
   const said = []; // the last eight
   function pick(hour, running) { // a line that fits, and none of the last eight. Nothing left: nobody speaks
@@ -63,16 +63,16 @@ export function createNotice({ crowd, id, camera, canvas, box, screen, street, a
   };
   function say(p, me, hour) {
     const line = pick(hour, me.speed > 2.5);
-    if (!line) return;
+    if (!line) return false;
     bubble.textContent = line.text;
     bubble.style.opacity = 0; bubble.hidden = false;
     wide = bubble.offsetWidth; high = bubble.offsetHeight; place = 0;
     look();
     camera.updateMatrixWorld();
-    if (hidden(p, me) || !spot(p)) { bubble.hidden = true; deck.unshift(line); quiet = 0.4; return; }
-    p.spoke = true; said.push(line); if (said.length > 8) said.shift();
+    if (hidden(p, me) || !spot(p)) { bubble.hidden = true; deck.unshift(line); quiet = 0.4; return false; }
+    p.spoke = met = true; said.push(line); if (said.length > 8) said.shift();
     const stands = !p.path && !(p.lane && !(p.wait > 0)), left = 2.2 + line.text.length * 0.055;
-    now = { p, left, was: stands ? { face: p.face, pose: p.pose } : null };
+    now = { p, left, far: Math.max(SEEN, Math.hypot(p.x - me.x, p.z - me.z) + 5), was: stands ? { face: p.face, pose: p.pose } : null };
     p.heed = Math.max(p.heed, left);
     if (stands) { // they turn to you, and back afterwards. Who walks says it on the way
       p.face = now.face = Math.atan2(me.x - p.x, me.z - p.z);
@@ -80,6 +80,7 @@ export function createNotice({ crowd, id, camera, canvas, box, screen, street, a
       p.wait = Math.max(p.wait, left + 0.5);
     }
     announce(`Somebody says: ${line.text}`);
+    return true;
   }
   function done() {
     if (!now) return;
@@ -87,6 +88,22 @@ export function createNotice({ crowd, id, camera, canvas, box, screen, street, a
     if (was) { if (p.face === face) p.face = was.face; if (p.pose === 'talk') p.pose = was.pose; }
     now = null; bubble.hidden = true;
     quiet = GAP[0] + rnd() * (GAP[1] - GAP[0]);
+  }
+  // The first line does not wait for luck: the nearest one you can see says it. Nobody there: somebody comes past you
+  function first(me, hour) {
+    quiet = 0.4;
+    camera.updateMatrixWorld();
+    const seen = crowd.here(id).map((p) => [Math.hypot(p.x - me.x, p.z - me.z), p]).filter(([d, p]) => d > 1.1 && d < HAIL && !p.spoke && !hidden(p, me) && at.set(p.x, p.y + 1.7, p.z).project(camera).z < 1 && Math.abs(at.x) < 0.9 && Math.abs(at.y) < 0.9).sort((a, b) => a[0] - b[0]);
+    for (const [, p] of seen.slice(0, 4)) if (say(p, me, hour)) { p.looks = (p.looks ?? 0) + 1; p.mull = p.heed + 9 + rnd() * 14; return; }
+    if (++alone % 6 !== 3 || alone > 27) return; // after a second and a half, then every few seconds, five at most
+    const m = camera.matrixWorld.elements, turn = Math.atan2(-m[8], -m[10]);
+    let to = null;
+    for (let k = 0; k < 40 && !to; k++) { // off the road, where you look and where you will be
+      const d = 3.5 + Math.floor(k / 5) * 2, a = turn + [0, 0.13, -0.13, 0.24, -0.24][k % 5], x = me.x + Math.sin(a) * d + (me.vx ?? 0) * 3, z = me.z + Math.cos(a) * d + (me.vz ?? 0) * 3;
+      if (!street.road(...street.local(x, z)) && street.walk.room(x, z) > 0.5 && !street.wall(x, 1.5, z)) to = { x, z };
+    }
+    if (!to) return;
+    crowd.here(id).filter((p) => !p.lane && !p.fixed && !p.path && !p.spoke).map((p) => [Math.hypot(p.x - to.x, p.z - to.z), p]).filter(([d]) => d > 3 && d < 32).sort((a, b) => a[0] - b[0]).slice(0, 3).some(([, p]) => crowd.call(id, p, to.x, to.z));
   }
   return {
     get now() { return now; }, bubble,
@@ -105,9 +122,10 @@ export function createNotice({ crowd, id, camera, canvas, box, screen, street, a
         }
         if (p.heed > 0 && !now && !busy && quiet < 0 && !p.spoke && d > 1.1) say(p, me, hour);
       }
+      if (!met && !now && !busy && quiet < 0) first(me, hour);
       if (!now) return;
       now.left -= dt; stale -= dt;
-      if (now.left < 0 || busy || Math.hypot(now.p.x - me.x, now.p.z - me.z) > SEEN) done();
+      if (now.left < 0 || busy || Math.hypot(now.p.x - me.x, now.p.z - me.z) > now.far) done();
     },
     // Just before a frame, with the camera as it will be drawn
     draw(dt) {

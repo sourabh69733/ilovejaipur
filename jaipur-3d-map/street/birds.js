@@ -199,7 +199,6 @@ export function createBirds({ shared, phone, street, camera, rnd = Math.random }
     step(dt, { you, people, traffic, hour, slow }) {
       me = you; calm = slow; folk = people.filter((p) => Math.abs(p.x - you.x) < 62 && Math.abs(p.z - you.z) < 62); cars = traffic;
       this.awake = awake(hour);
-      if (calm) for (const b of list) if (b.state === 'fly') settle(b, b.way.to[0], b.way.to[2]);
       for (const flock of flocks) { // stays near you
         const d = flock.at ? Math.hypot(flock.at[0] - you.x, flock.at[1] - you.z) : Infinity;
         if (d < 58 || !this.awake || flock.birds.some((b) => b.state === 'fly')) continue;

@@ -9,6 +9,7 @@ import { createLitter } from './litter.js';
 export function createStreetLife(o) {
   const { crowd, id, vehicles } = o, group = new Group(), notice = createNotice(o), birds = createBirds(o), litter = createLitter(o), cars = [];
   group.add(birds.mesh, litter.mesh);
+  crowd.turnAt(id, 9); // the lines begin where vehicles come round the square
   let hour = 12, moving = false, begun = false;
   function traffic() { // where the vehicles are now, on the map: [x, z, dx, dz, half length, half width]
     cars.length = 0;
@@ -28,8 +29,10 @@ export function createStreetLife(o) {
     step(dt, walked, now) {
       hour = now.hour;
       if (dt) notice.step(dt, now); else if (notice.now) notice.rest();
-      if (!now.here) return;
+      if (!now.here) { crowd.cars = []; return; }
       const slow = now.calm || !dt, more = { you: now.me, people: crowd.here(id), traffic: traffic(), hour, slow };
+      crowd.cars = dt ? cars : [];
+      if (slow && moving) { birds.rest(); litter.rest(); } // calm begins: whatever is up is put down
       birds.step(dt || walked, more);
       litter.step(dt, more);
       moving = !slow; begun = true;
