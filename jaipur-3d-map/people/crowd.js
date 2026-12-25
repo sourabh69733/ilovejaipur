@@ -84,6 +84,8 @@ export function createCrowd({ shared, phone, outfit }) {
       p.wait -= dt;
       const dx = p.home[0] - p.x, dz = p.home[1] - p.z, d = Math.hypot(dx, dz); // back to their spot after being pushed
       if (d > 0.25) { wx = dx / d * Math.min(0.8, d); wz = dz / d * Math.min(0.8, d); }
+      p.stuck = d > 0.25 && Math.hypot(p.vx, p.vz) < 0.1 ? p.stuck + dt : 0;
+      if (p.stuck > 1.5) { p.home = [p.x, p.z]; p.stuck = 0; } // something is in the way: here is fine too
       if (p.walks && p.wait < 0) send(p, place);
     }
     const going0 = me.space && place.walk ? Math.hypot(wx, wz) : 0;
@@ -92,7 +94,7 @@ export function createCrowd({ shared, phone, outfit }) {
     if (out) { wx = out[0] * 1.7; wz = out[1] * 1.7; p.path = null; p.home = [p.x + out[0], p.z + out[1]]; p.wait = 2; p.startled = 0.3; if (p.lane) p.dir = p.lane[2] * out[0] + p.lane[3] * out[1] > p.lane[0] * out[0] + p.lane[1] * out[1] ? 1 : -1; }
     else if (soon) { wx = wz = 0; if (p.lane) p.dir = -p.dir; else { p.path = null; p.home = [p.x, p.z]; p.wait = 3; p.face = p.turn + 2.4; } }
     // Look ahead: step to the side of whoever would be in the way in the next two seconds
-    const going = Math.hypot(wx, wz), brisk = me.on ? Math.hypot(me.vx, me.vz) : 0;
+    const x0 = p.x, z0 = p.z, going = Math.hypot(wx, wz), brisk = me.on ? Math.hypot(me.vx, me.vz) : 0;
     for (const q of others) {
       if (q === p) continue;
       const dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz;
@@ -112,6 +114,7 @@ export function createCrowd({ shared, phone, outfit }) {
       const gap = SIZE * 2 - d; // never inside one another
       if (gap > 0) { const push = q === me ? 1 : 0.5; p.x -= dx / d * gap * push; p.z -= dz / d * gap * push; if (q === me) p.startled = 1.4; }
     }
+    if (place.walk && (p.x !== x0 || p.z !== z0)) [p.x, p.z] = slide(place.walk, x0, z0, p.x, p.z); // nor pushed into a wall
     // Nobody changes speed at once
     const ax = wx - p.vx, az = wz - p.vz, a = Math.hypot(ax, az), k = Math.min(1, (p.startled ? 11 : 4.2) * dt / (a || 1));
     p.vx += ax * k; p.vz += az * k;
@@ -120,7 +123,7 @@ export function createCrowd({ shared, phone, outfit }) {
       const [x0, z0, x1, z1] = p.lane, l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, d = -(nx - x0) * uz + (nz - z0) * ux, over = d - clamp(d, -0.6, 0.6);
       nx += uz * over; nz -= ux * over;
     }
-    if (place.walk && (p.walks || p.lane || p.startled)) { // walls: slide along them
+    if (place.walk && (p.walks || p.lane || p.startled || Math.hypot(p.vx, p.vz) > 0.02)) { // walls: slide along them
       const [sx, sz] = slide(place.walk, p.x, p.z, nx, nz), off = Math.hypot(sx - nx, sz - nz);
       if (off > 0.001 && off < 3) { p.vx = (sx - p.x) / dt; p.vz = (sz - p.z) / dt; const v = Math.hypot(p.vx, p.vz); if (v > 1.6) { p.vx *= 1.6 / v; p.vz *= 1.6 / v; } nx = sx; nz = sz; }
     }

@@ -214,11 +214,14 @@ node tools/3d-tiles/check-drive.mjs
 ## The living street
 
 `jaipur-3d-map/street/` is what makes the street by Hawa Mahal a place where things happen. It loads once the map is up, and moves only while the traffic
-does. `notice.js` has the people who turn their head when you come near, and the lines a few of them say.
+does. `notice.js` has the people who turn their head when you come near, and the lines a few of them say. `birds.js` has the pigeons: a few flocks near you
+that peck about, fly up and settle again, and are gone at night. `litter.js` has a few leaves and scraps at the kerbs that stir when something drives past.
+Both are drawn in code, one draw call each, and left out during a ride. With less motion asked for, the birds walk aside and the litter lies still.
 
 - Turn it off: `data-street="off"` on `<html>` in index.html.
 - Change what people say: `LINES` at the top of `notice.js`. Keep out prices, real shops, Hindi, and anything a visitor could plan by.
-- After a change run the check. It walks about at four hours on three screens and looks for people in walls or stuck, and bubbles over a button:
+- After a change run the check. It walks about at four hours on three screens and looks for people in walls or stuck, bubbles over a button,
+  and birds or litter in walls, vehicles or the camera:
 
 ```bash
 node tools/3d-tiles/check-street.mjs

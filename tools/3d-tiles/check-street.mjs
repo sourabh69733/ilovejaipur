@@ -1,5 +1,6 @@
 // Walks about on the street by Hawa Mahal in Chrome, at several hours, on a phone and a laptop, and checks every step:
-// nobody is inside a wall or stuck, what people say stays on the screen, off the buttons, and nobody speaks twice.
+// nobody is inside a wall or stuck, what people say stays on the screen, off the buttons, and nobody speaks twice. The pigeons and
+// the litter are never in walls, vehicles, people or the camera, and the pigeons do fly up and settle again.
 //
 //   node tools/3d-tiles/check-street.mjs          3 minutes of street at each hour and size, about a minute in all
 //   node tools/3d-tiles/check-street.mjs 10       as many minutes as you like
@@ -10,28 +11,28 @@ import { check, main, open, site, wait, walk } from './browser.mjs';
 const minutes = +(process.argv[2] ?? 3);
 const STREET = `
   const { nav, camera: cam } = jaipur, S = nav.street, { crowd } = jaipur.places, life = jaipur.places.lively(), road = jaipur.places.traffic(), N = life.notice, HOUR = hourNow;
-  const out = { wrong: {}, lines: [], looks: 0, near: 0, people: 0, buttons: 0 }, dt = 1 / 30, buttons = [...document.querySelectorAll('#map button, #map .panel, #mini, #hint, #pad, #stats, #map .credit, .talkmark')];
+  const out = { wrong: {}, walked: 0, flights: 0, landed: 0, stirred: 0, birds: 0, brushed: 0, onYou: 0, lines: [], looks: 0, near: 0, people: 0, buttons: 0 }, dt = 1 / 30, buttons = [...document.querySelectorAll('#map button, #map .panel, #mini, #hint, #pad, #stats, #map .credit, .talkmark')];
   let q = SEED; const rnd = () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; };
   let t = 0, clock = performance.now() + 1e6, last = null, turn = 0, left = 0, how = 'walk', from = null; // from: where each person stood, to see who is stuck
-  const wrong = (what, more = '') => { out.wrong[what] ??= what + ' after ' + t.toFixed(0) + ' s ' + more; }, spoke = new Set(), hold = (k, on) => nav.hold(k, on);
+  const air = new Map(), blown = new Map(), wrong = (what, more = '') => { out.wrong[what] ??= what + ' after ' + t.toFixed(0) + ' s ' + more; }, spoke = new Set(), hold = (k, on) => nav.hold(k, on);
   const here = () => crowd.here('hawa-mahal').filter((p) => p.need <= 1), was = new Map(here().map((p) => [p, S.walk.room(p.x, p.z)]));
   while (t < SECONDS) {
     if (left <= 0) { // a new thing to do: walk somewhere, run, stand about, or go up to somebody
       const r = rnd(), me = nav.me;
-      hold('w', false); hold('Shift', false); how = r < 0.35 ? 'walk' : r < 0.45 ? 'run' : r < 0.65 ? 'stand' : 'meet'; left = 3 + rnd() * 6;
+      hold('ArrowUp', false); hold('Shift', false); how = r < 0.35 ? 'walk' : r < 0.45 ? 'run' : r < 0.65 ? 'stand' : 'meet'; left = 3 + rnd() * 6;
       let [x, z] = [me.x, me.z]; turn += (rnd() - 0.5) * 200;
       if (rnd() < 0.3 || S.walk.room(x, z) < 0.05) { const all = here(), p = all[Math.floor(rnd() * all.length)], n = S.walk.nearest(p.x + rnd() * 8 - 4, p.z + rnd() * 8 - 4); x = n.x; z = n.z; } // near somebody else
       const list = here().filter((p) => Math.hypot(p.x - x, p.z - z) < 20);
       if (how === 'meet' && list.length) { const p = list[Math.floor(rnd() * list.length)]; turn = Math.atan2(-(p.x - x), -(p.z - z)) * 180 / Math.PI; }
       nav.carry(x, z, turn, 94);
-      if (how !== 'stand') hold('w', true); if (how === 'run') hold('Shift', true);
+      if (how !== 'stand') hold('ArrowUp', true); if (how === 'run') hold('Shift', true);
     }
     left -= dt; t += dt; clock += dt * 1000;
     nav.frame(clock, dt); cam.updateMatrixWorld();
     const me = nav.me; Object.assign(crowd.me, { x: me.x, z: me.z, vx: me.vx, vz: me.vz, on: true, body: true });
-    if (how === 'meet') for (const p of here()) if (Math.hypot(p.x - me.x, p.z - me.z) < 1.6) hold('w', false);
+    if (how === 'meet') for (const p of here()) if (Math.hypot(p.x - me.x, p.z - me.z) < 1.6) hold('ArrowUp', false);
     const busy = !document.querySelector('#talkto').hidden;
-    road.drive(dt, me, cam.position); life.step(dt, { me, hour: HOUR, free: true, busy, calm: false }); crowd.move(dt, { camera: cam, y: me.y, sun: null }); life.draw(dt);
+    road.drive(dt, me, cam.position); life.step(dt, dt, { me, hour: HOUR, here: true, free: true, busy, calm: CALM }); out.walked += me.speed * dt; crowd.move(dt, { camera: cam, y: me.y, sun: null }); life.draw(dt, true);
     const near = here().filter((p) => Math.hypot(p.x - me.x, p.z - me.z) < 7);
     out.near += near.length; out.looks += near.filter((p) => p.heed > 0).length; out.people = Math.max(out.people, near.length);
     if (N.now && N.now !== last) { out.lines.push(N.bubble.textContent); if (spoke.has(N.now.p)) wrong('somebody speaks twice'); spoke.add(N.now.p); if (busy) wrong('a line while a button to talk is there'); }
@@ -51,10 +52,26 @@ const STREET = `
       if (from) for (const [p, x, z] of from.list) if (p.path && p.path === from.path.get(p) && Math.hypot(p.x - x, p.z - z) < 0.5) wrong('somebody stuck', S.local(p.x, p.z).map((c) => c.toFixed(1)).join());
       from = { t, list: here().map((p) => [p, p.x, p.z]), path: new Map(here().map((p) => [p, p.path])) };
     }
-    BIRDS
+    const { birds, litter } = life, cars = life.traffic(), inside = (x, y, z) => y < 1.7 && cars.some(([a, b, dx, dz, l, w]) => { const ox = x - a, oz = z - b; return Math.abs(ox * dx + oz * dz) < l && Math.abs(oz * dx - ox * dz) < w; });
+    out.birds = Math.max(out.birds, birds.list.filter((o) => o.state !== 'away').length);
+    const folk = here().filter((p) => Math.hypot(p.x - me.x, p.z - me.z) < 62);
+    for (const o of birds.list) {
+      const flies = o.state === 'fly', flew = air.get(o); if (flies && !flew) out.flights++; if (flew && !flies) out.landed++; air.set(o, flies);
+      if (o.state === 'away') continue;
+      const up = o.y - S.floor(o.x, o.z), at = S.local(o.x, o.z).map((c) => c.toFixed(1)) + ' ' + o.state + ' ' + up.toFixed(2) + ' m up', close = (p) => Math.hypot(p.x - o.x, p.z - o.z);
+      if (flies && up > 0.4 ? S.wall(o.x, o.y, o.z) : S.walk.room(o.x, o.z) < 0.04) wrong('a bird inside a wall', at);
+      if (flies && up < 1.7 && S.walk.room(o.x, o.z) < 0.02) wrong('a bird through something parked', at);
+      if (!flies && Math.abs(up) > 0.05) wrong('a bird off the ground', at);
+      if (inside(o.x, up, o.z)) wrong('a bird inside a vehicle', at);
+      if (up < 1.6 && folk.some((p) => close(p) < 0.16)) out.brushed += dt;
+      if (up < 1.6 && close(me) < 0.2) out.onYou += dt;
+      if (flies && o.shown && Math.hypot(o.shown[0] - cam.position.x, o.shown[1] - cam.position.y, o.shown[2] - cam.position.z) < 0.9) wrong('a bird in the camera', at);
+    }
+    for (const o of litter.list) { if (!o.on) continue; if (o.up) { if (t - (blown.get(o) ?? -9) > 1) out.stirred++; blown.set(o, t); } if (S.walk.room(o.x, o.z) < 0.02) wrong('litter inside a wall'); if (o.y - S.floor(o.x, o.z) > 1.2) wrong('litter up in the air'); }
   }
-  hold('w', false); hold('Shift', false); life.rest();
+  hold('ArrowUp', false); hold('Shift', false); life.rest();
   if (!N.bubble.hidden) wrong('a bubble left behind');
+  if (life.birds.list.some((o) => o.state === 'fly') || life.litter.list.some((o) => o.up)) wrong('something hangs in the air at rest');
   return out;`;
 
 // Somebody says something now, if there is anybody. Then it has to go when something else opens
@@ -91,17 +108,24 @@ await main(async (b) => {
   await around(b);
   for (const [w, h, mobile] of [[390, 844, true], [844, 390, true], [1280, 740, false]]) {
     await b.size(w, h, mobile);
-    console.log(`\n${w}x${h}${mobile ? ', phone' : ''}\nhour   people near  looking at you  lines`);
-    for (const [k, time] of ['07:00', '12:30', '17:35', '20:00'].entries()) {
+    console.log(`\n${w}x${h}${mobile ? ', phone' : ''}\nhour   people near  looking at you  lines  you walked  birds  flights  litter stirred`);
+    for (const [k, time] of [...['07:00', '12:30', '17:35', '20:00'], ...(w === 1280 ? ['12:31'] : [])].entries()) {
+      const calm = time === '12:31'; // once more, for somebody who asks for less motion: no bird flies up
+      if (calm) console.log('with less motion');
       await open(b, 'hawa-mahal', time);
       if (!await b.until('jaipur.places.lively()', 'the street comes alive', 20)) return;
       await walk(b);
-      const o = await b.run(STREET.replace('hourNow', String(+time.slice(0, 2) + time.slice(3) / 60)).replace('SEED', String(k * 77 + w)).replace('SECONDS', String(minutes * 60)).replace('BIRDS', ''));
-      console.log(`${time}  ${`at most ${o.people}`.padEnd(13)}${`${o.near ? Math.round(o.looks / o.near * 100) : 0}% of the time`.padEnd(16)}${o.lines.length}, ${new Set(o.lines).size} different`);
+      const o = await b.run(STREET.replace('hourNow', String(+time.slice(0, 2) + time.slice(3) / 60)).replace('CALM', String(calm)).replace('SEED', String(k * 77 + w)).replace('SECONDS', String(minutes * 60)));
+      console.log(`${time}  ${`at most ${o.people}`.padEnd(13)}${`${o.near ? Math.round(o.looks / o.near * 100) : 0}% of the time`.padEnd(16)}${String(o.lines.length).padEnd(7)}${`${o.walked.toFixed(0)} m`.padEnd(12)}${String(o.birds).padEnd(7)}${String(o.flights).padEnd(9)}${o.stirred}`);
+      check(o.lines.every((l, i) => !o.lines.slice(Math.max(0, i - 8), i).includes(l)), `${w}x${h} at ${time}: a line is said again too soon`);
       const wrong = Object.values(o.wrong);
       check(!wrong.length, `${w}x${h} at ${time}: ${wrong.join('; ')}`);
       check(time === '07:00' || minutes < 3 || o.lines.length, `${w}x${h} at ${time}: nobody said anything`);
       check(o.lines.length <= minutes * 60 / 9 + 1, `${w}x${h} at ${time}: too many lines`);
+      check(o.walked > minutes * 20, `${w}x${h} at ${time}: walked only ${o.walked.toFixed(0)} m`);
+      check(calm ? o.birds > 6 && !o.flights : time === '20:00' ? !o.birds : o.birds > 6 && o.flights > minutes * 2 && o.landed > o.flights * 0.8, `${w}x${h} at ${time}: ${o.birds} birds, ${o.flights} flights, ${o.landed} landed`);
+      check(calm ? !o.stirred : o.stirred > 0, `${w}x${h} at ${time}: the litter stirred ${o.stirred} times`);
+      check(o.brushed < o.birds * 0.2 + 0.1 && o.onYou < 0.5, `${w}x${h} at ${time}: birds stand in people for ${o.brushed.toFixed(1)} s, in you for ${o.onYou.toFixed(1)} s`);
       check(!o.near || o.looks < o.near * 0.7, `${w}x${h} at ${time}: everybody stares`);
     }
   }

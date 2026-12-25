@@ -27,8 +27,9 @@ export function createNotice({ crowd, id, camera, canvas, box, screen, street, a
   for (const p of crowd.list(id)) p.heed = 0; // from now on they look at you only when it is said here
   let quiet = 3, deck = [], now = null, wide = 0, high = 0, taken = [], stale = 0, lost = 0, place = 0;
 
-  function pick(hour, running) { // a line that fits, and none again before most of them have been said
-    const fits = (l) => (running ? l.run : !l.run) && (!l.when || (hour >= l.when[0] && hour < l.when[1]));
+  const said = []; // the last eight
+  function pick(hour, running) { // a line that fits, and none of the last eight. Nothing left: nobody speaks
+    const fits = (l) => !said.includes(l) && (running ? l.run : !l.run) && (!l.when || (hour >= l.when[0] && hour < l.when[1]));
     let k = deck.findIndex(fits);
     if (k < 0) { deck.push(...LINES.map((l) => [rnd(), l]).sort((a, b) => a[0] - b[0]).map((l) => l[1]).filter((l) => !deck.includes(l))); k = deck.findIndex(fits); }
     return k < 0 ? null : deck.splice(k, 1)[0];
@@ -69,7 +70,7 @@ export function createNotice({ crowd, id, camera, canvas, box, screen, street, a
     look();
     camera.updateMatrixWorld();
     if (hidden(p, me) || !spot(p)) { bubble.hidden = true; deck.unshift(line); quiet = 0.4; return; }
-    p.spoke = true;
+    p.spoke = true; said.push(line); if (said.length > 8) said.shift();
     const stands = !p.path && !(p.lane && !(p.wait > 0)), left = 2.2 + line.text.length * 0.055;
     now = { p, left, was: stands ? { face: p.face, pose: p.pose } : null };
     p.heed = Math.max(p.heed, left);

@@ -621,10 +621,14 @@ async function create({ tapped, watch, params, onFail }) {
     if (dead) return;
     const { createStreetLife } = await code('./street/street.js');
     const others = '#map > :is(button, .panel, .tools, #mini, #hint, #busy, #notice, #pad, #moves, #stats, .credit), #pins button, .talkmark';
-    lively = createStreetLife({ crowd, id: 'hawa-mahal', camera, canvas, box: $('#marks'), screen: () => [...document.querySelectorAll(others)], street, announce });
+    const made = createStreetLife({ crowd, id: 'hawa-mahal', camera, canvas, box: $('#marks'), screen: () => [...document.querySelectorAll(others)], street, announce, shared, phone, vehicles: () => stretch.vehicles });
+    scene.add(made.group);
+    for (const look of [[true, true], [true, false], [false, false]]) await prepare(...look); // its shaders, for day and night
+    lively = made; invalidate();
   }
-  // On foot there, with nothing else open
-  const strolling = () => nav.foot && !nav.flying && nav.street === street && !game && !talk && !drive && !carding && !calling && !script && !$('#map .sheet:not([hidden])');
+  // On foot there and not driving, and also with nothing else open
+  const aboutThere = () => nav.foot && !nav.flying && nav.street === street && !drive && !script;
+  const strolling = () => aboutThere() && !game && !talk && !carding && !calling && !$('#map .sheet:not([hidden])');
   /* ---------- the postcard ---------- */
   let carding = null; // while it is open the map itself rests
   // The map from in front of you or behind you, w by h pixels. Whoever calls copies it at once: the next frame draws over it.
@@ -651,7 +655,7 @@ async function create({ tapped, watch, params, onFail }) {
     drive?.paint();
     sky.position.copy(camera.position);
     ground.position.set(camera.position.x, 0, camera.position.z);
-    setDetail(); settle();
+    setDetail(); lively?.draw(0, aboutThere()); settle();
     renderer.info.reset();
     renderer.render(scene, camera);
     return canvas;
@@ -1002,7 +1006,7 @@ async function create({ tapped, watch, params, onFail }) {
   }
 
   // Just before a frame: what holds people and vehicles to the ground. The weakest levels do without the vehicles' lamps.
-  const settle = () => soft?.draw({ camera, night, low: shared.uLow.value, folk: crowd.folk, street: nav.street, crowd: life.crowd, meshes: stretch?.vehicles, lamps: level < 5, you: !talk?.alone });
+  const settle = () => soft?.draw({ camera, night, low: shared.uLow.value, folk: crowd.folk, street: nav.street, crowd: life.crowd, meshes: stretch?.vehicles, birds: lively?.birds.spots, lamps: level < 5, you: !talk?.alone });
 
   /* ---------- drawing, only when something changed ---------- */
   let level = phone ? 1 : 0, raf = 0, dirty = true, moving = false, lastMove = 0, lastTick = 0, lastStream = 0, visible = false, res = 0, slow = 0, quick = 0;
@@ -1061,7 +1065,7 @@ async function create({ tapped, watch, params, onFail }) {
     const cars = !!stretch?.ready && stretch.near(camera), coasting = real && (drives || drive) && (cars || crowd.near(camera)) && firstView && (script || game || talk || drive || !nav.locked) ? clamp((lastMove + (nav.foot ? 61500 : 9500) - now) / 1500, 0, 1) : 0;
     const roll = coasting > 0 && (changed || now - drove > 30);
     const passed = roll ? Math.min(now - drove, 60) / 1000 * coasting : 0;
-    if (roll) lively?.step(passed, { me: nav.me, hour: life.hour, free: strolling(), busy: !!marks?.close });
+    if (roll || (!drives && (changed || (lively && !lively.begun && aboutThere())))) lively?.step(passed, dt, { me: talk?.you ?? nav.me, hour: life.hour, here: aboutThere(), free: strolling(), busy: !!marks?.close, calm: reduced.matches });
     else if (!coasting && drove) lively?.rest();
     if (roll) { if (cars) stretch.drive(passed, nav.foot ? nav.me : null, camera.position); drove = now; } else if (!coasting && drove) { drove = 0; dirty = true; }
     const settling = !!crowd && nav.foot && !nav.flying && nav.me.speed === 0 && crowd.me.swing > 0.004; // you put your feet together after a stop
@@ -1095,9 +1099,9 @@ async function create({ tapped, watch, params, onFail }) {
       if (outside) { fog.near = Math.max(fog.near, 1200); fog.far = Math.max(fog.far, 7000 + wide * 2); }
       sky.position.copy(camera.position);
       ground.position.set(camera.position.x, 0, camera.position.z);
-      setMonument(); setDetail(); setShadow(now); signs.place(); settle();
+      setMonument(); setDetail(); setShadow(now); signs.place();
       marks?.draw(nav.me, nav.foot && !nav.flying && !game && !talk && !drive && !carding);
-      lively?.draw(dt);
+      lively?.draw(dt, aboutThere()); settle();
       renderer.info.reset();
       const before = performance.now(), drewShadows = renderer.shadowMap.needsUpdate;
       renderer.render(scene, camera);

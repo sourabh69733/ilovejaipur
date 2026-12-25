@@ -37,6 +37,7 @@ export const STREET = {
   floor: (x, z) => ground?.height(x, z) ?? 0,
   get walk() { return ground; },
   LANES: STROLLS,
+  road: (u, v) => onRoad(u, v),
   local: (x, z) => local(x, z).map((c) => c / (0.246 ** 2 + 0.969 ** 2)), // the axis is rounded, so this makes it the exact inverse of world()
   world: (u, v) => [MIDDLE[0] + 0.246 * u + 0.969 * v, -(MIDDLE[1] + 0.969 * u - 0.246 * v)],
   // Clear of the lamp posts in the divider and of the trunks. up: the tilt on a phone, to get the top of the building in
@@ -58,6 +59,13 @@ export const STREET = {
 
 // Middle lines of the carriageways, each from one end to the other, for how far a vehicle may move over
 const WAYS = [[[40, -6.6], [245, -6.9]], [[40, 4], [245, 2.6]], [[-40, -6.4], [-140, -6.6]], [[-40, 3.7], [-140, 3.6]], [[2.6, -42], [-1.9, -150]], [[-6.8, -42], [-11, -150]], [[5.2, 42], [6.2, 150]], [[-5.4, 42], [-5, 150]]];
+// Where vehicles may come, with the divider between them: from kerb to kerb, and the square with its corners
+function onRoad(u, v) {
+  if (Math.hypot(u, v) < 37) return true;
+  const across = Math.abs(u) > Math.abs(v), [a, b] = across ? [v, u] : [u, v], k = across ? (b > 0 ? 0 : 2) : (b < 0 ? 4 : 6);
+  const at = ([p, q]) => { const [x0, y0, x1, y1] = across ? [p[1], p[0], q[1], q[0]] : [...p, ...q]; return x0 + (x1 - x0) * (b - y0) / (y1 - y0); }, c = [at(WAYS[k]), at(WAYS[k + 1])];
+  return a > Math.min(...c) - 3.8 && a < Math.max(...c) + 3.8;
+}
 function middleOf(u, v) {
   for (const [a, b] of WAYS) {
     const du = b[0] - a[0], dv = b[1] - a[1], t = ((u - a[0]) * du + (v - a[1]) * dv) / (du * du + dv * dv), cu = a[0] + du * t, cv = a[1] + dv * t;
