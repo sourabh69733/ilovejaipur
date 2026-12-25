@@ -591,7 +591,7 @@ async function create({ tapped, watch, params, onFail }) {
       nav.lock(true);
       $('#map').classList.add('playing');
       drive = await createDrive({
-        box: $('#drive'), stretch, street, camera, canvas, nav, crowd, phone, touch: () => $('#map').classList.contains('touch'), traffic: life.traffic, reduced, announce,
+        box: $('#drive'), stretch, street, camera, canvas, nav, crowd, phone, touch: () => $('#map').classList.contains('touch'), traffic: life.traffic, reduced, announce, wake: () => { lastMove = performance.now(); invalidate(); },
         onCard: () => postcard(),
         onLeave(at) {
           drive = null;

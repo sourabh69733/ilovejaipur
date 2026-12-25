@@ -11,8 +11,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), shortest = (a) => ((a % 
 const style = make('link', { rel: 'stylesheet', href: new URL('drive.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
 let turnOf = 0, way = null, manual = false; // whose turn it is to ride, the way round, worked out once, and whether you drive all of it yourself. Kept until the page is closed
 
-// traffic: how busy the hour is, 0 to 1. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
-export async function createDrive({ box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, onLeave, onCard }) {
+// traffic: how busy the hour is, 0 to 1. wake(): draw again after a rest. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
+export async function createDrive({ box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
   if (!style.isConnected) document.head.append(style);
   await styled;
   const still = reduced.matches, route = way ??= createRoute(), many = Math.round((phone ? 52 : 76) * clamp(traffic, 0.45, 1)), lent = stretch.lend(), group = new Group();
@@ -88,6 +88,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
   }
   function choose(on) {
     if (on !== manual) { manual = on; let_go(); explain(); announce(`${manual ? 'Manual' : 'Automatic'}. ${how.textContent}`); }
+    rested = 0; wake();
     brake.focus({ preventScroll: true }); // so that Space is the brake again
   }
   const tell = (text) => { lines.push(text); };
@@ -151,8 +152,10 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
   };
   const pedals = () => { const now = hand(); brake.classList.toggle('on', !!(now.brake || now.halt)); gas.classList.toggle('on', !!now.gas); };
   const let_go = () => { keys.clear(); thumb = foot = null; pedals(); };
+  const stir = () => { if (rested > 0 && ride.stage !== 'done') { rested = 0; wake(); } }; // it wakes up when you touch something
   const press = (e) => {
     if (e.button > 0 || ride.stage === 'done') return;
+    stir();
     if (e.target === brake || e.target === gas) { foot = { id: e.pointerId, on: e.target === gas ? 'gas' : 'brake' }; pedals(); e.preventDefault(); return; }
     if (e.target.closest('button') || thumb) return;
     e.preventDefault();
@@ -171,7 +174,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); leave(); return; }
     const name = NAMES[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!name || ride.stage === 'done' || (e.key === ' ' && e.target.closest?.('button') && e.target !== brake && e.target !== gas)) return;
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault(); e.stopPropagation(); stir();
     keys.add(e.key === ' ' && e.target === gas ? 'fast' : name); // Space on the Gas button is the gas, for whoever goes from button to button
     pedals();
   };
@@ -298,7 +301,9 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
       const { me } = ride, was = ride.stage;
       clock += dt;
       const [x0, z0] = street.world(me.u, me.v), people = crowd.within(x0, z0, 22).filter((p) => p !== person).map((p) => street.local(p.x, p.z)), now = hand();
-      rested = was === 'done' ? rested + dt : 0;
+      // Nothing moves any more a while after the ride, or when you stand and do nothing in manual
+      const idle = manual && Math.abs(me.speed) < 0.01 && !now.gas && !now.brake && !now.halt && !now.steer && !thumb && /pickup|ride/.test(was);
+      rested = was === 'done' || idle ? rested + dt : 0;
       if (clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) ride.step(Math.min(left, 0.026), now, people);
       passenger(dt);
       lean(Math.min(dt, 0.035));
