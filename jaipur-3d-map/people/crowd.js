@@ -14,7 +14,7 @@ const IDLE = ['easy', 'easy', 'easy', 'behind', 'hips', 'text', 'photo', 'talk']
 export function createCrowd({ shared, phone, outfit }) {
   const most = phone ? 230 : 420, folk = createFolk({ shared, phone, most }), places = new Map();
   const me = new Person(outfit), REACH = phone ? [9, 24, 170] : [14, 46, 380], SHADOW = phone ? 26 : 70;
-  let life = 1, near = [], lastPaths = 0, cars = [];
+  let life = 1, near = [], lastPaths = 0, cars = [], middling = folk.room[1], reach = REACH[2], shaded = SHADOW;
   me.on = me.body = false;
   const lens = [{ vx: 0, vz: 0 }, { vx: 0, vz: 0 }]; // the camera behind you and the middle of the way there: people walk round those too
 
@@ -44,7 +44,7 @@ export function createCrowd({ shared, phone, outfit }) {
     const views = Object.values(walk?.STANDS ?? {}).map(({ u, v, turn }) => [...walk.world(u, v), -Math.sin(turn * Math.PI / 180), -Math.cos(turn * Math.PI / 180)]);
     const inWay = (x, z) => views.some(([sx, sz, dx, dz]) => { const on = (x - sx) * dx + (z - sz) * dz + 4, off = Math.abs((x - sx) * dz - (z - sz) * dx); return on > -0.5 && on < 8 && off < 0.8 + on * 0.35; });
     for (const p of list) if (!p.fixed && !p.lane && inWay(p.x, p.z)) p.need = 9;
-    places.set(id, { list, walk, y, spots: people.filter((p) => !p[4] && !inWay(p[1], p[2])).map((p) => [p[1], p[2]]), rnd, open: true });
+    places.set(id, { list, walk, y, inWay, spots: people.filter((p) => !p[4] && !inWay(p[1], p[2])).map((p) => [p[1], p[2]]), rnd, open: true });
   }
   const remove = (id) => places.delete(id);
 
@@ -69,14 +69,20 @@ export function createCrowd({ shared, phone, outfit }) {
     let wx = 0, wz = 0, pace = p.pace;
     if (p.lane) {
       const [x0, z0, x1, z1] = p.lane, l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, s = (p.x - x0) * ux + (p.z - z0) * uz, d = -(p.x - x0) * uz + (p.z - z0) * ux;
-      if (s < (place.turn ?? 1)) p.dir = 1; else if (s > l - 1) p.dir = -1;
+      if (s < (place.turn ?? 1)) p.dir = 1; else if (s > l - (place.turn ? place.turn + 5 : 1)) p.dir = -1;
       if (p.wait > 0) { p.wait -= dt; pace = 0; } else if (place.rnd() < dt / 45) { p.wait = 2 + place.rnd() * 5; p.pose = IDLE[Math.floor(place.rnd() * IDLE.length)]; }
+      if (p.beside && p.beside.need <= life) { // two who stroll together: side by side, and they stop together
+        const q = p.beside, behind = ((q.x - p.x) * ux + (q.z - p.z) * uz) * q.dir;
+        p.dir = q.dir; p.wait = q.wait;
+        pace = q.wait > 0 ? 0 : clamp(q.pace + behind * 0.9, 0.25, 1.9);
+        if (q.wait > 0) { p.face = Math.atan2(q.x - p.x, q.z - p.z); q.face = p.face + Math.PI; }
+      }
       const side = clamp((p.aside + p.dir * 0.22 - d) * 0.8, -0.6, 0.6); // keep left, like everybody here
       wx = (ux * p.dir - uz * side) * pace; wz = (uz * p.dir + ux * side) * pace;
     } else if (p.path) {
       const [tx, tz] = p.path[p.i], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), last = p.i === p.path.length - 1;
       if (d < (last ? 0.35 : 0.6)) {
-        if (last) { p.path = null; p.wait = 5 + place.rnd() * 16; p.pose = IDLE[Math.floor(place.rnd() * IDLE.length)]; p.face = p.turn + (place.rnd() - 0.5) * 1.6; } else p.i++;
+        if (last) { p.path = null; p.wait = 5 + place.rnd() * 16; p.pose = p.then?.[1] ?? IDLE[Math.floor(place.rnd() * IDLE.length)]; p.face = p.then?.[0] ?? p.turn + (place.rnd() - 0.5) * 1.6; p.then = null; } else p.i++;
       } else { wx = dx / d * pace; wz = dz / d * pace; }
       p.stuck = Math.hypot(p.vx, p.vz) < 0.15 ? p.stuck + dt : 0;
       if (p.next !== p.i || d < p.close - 0.15) { p.next = p.i; p.close = d; p.late = 0; } else p.late += dt; // no nearer for a while: something is in the way
@@ -104,7 +110,7 @@ export function createCrowd({ shared, phone, outfit }) {
       if (on < -l - 0.6 || on > l + 10) continue;
       const gap = w + 0.12 - Math.abs(off); // it touches them: aside at once
       if (gap > 0 && on > -l && on < l + 0.3) { const e = off > 0 ? gap : -gap; p.x -= dz * e; p.z += dx * e; }
-      if (room > 0) { const { walk } = place, road = (e) => !!walk?.road?.(...walk.local(p.x - dz * e * 2, p.z + dx * e * 2)), a = road(1), way = a !== road(-1) ? (a ? -1 : 1) : off > 0 ? 1 : -1, k = 1.1 + room; wx = -dz * way * k; wz = dx * way * k; p.startled = 0.4; clear = true; } else if (room > -1.2 && (-wx * dz + wz * dx) * Math.sign(off) < 0) { const c = -wx * dz + wz * dx; wx += dz * c; wz -= dx * c; } // not towards it
+      if (room > 0) { const { walk } = place, road = (e) => !!walk?.road?.(...walk.local(p.x - dz * e * 2, p.z + dx * e * 2)), a = road(1), way = a !== road(-1) ? (a ? -1 : 1) : off > 0 ? 1 : -1, k = 1.3 + room * 1.5; wx = -dz * way * k; wz = dx * way * k; p.startled = 0.4; clear = true; } else if (room > -1.2 && (-wx * dz + wz * dx) * Math.sign(off) < 0) { const c = -wx * dz + wz * dx; wx += dz * c; wz -= dx * c; } // not towards it
     }
     // Look ahead: step to the side of whoever would be in the way in the next two seconds
     const going = Math.hypot(wx, wz), brisk = me.on ? Math.hypot(me.vx, me.vz) : 0;
@@ -168,14 +174,18 @@ export function createCrowd({ shared, phone, outfit }) {
     get count() { return near.length; },
     list: (id) => places.get(id)?.list ?? [],
     here: (id) => (places.has(id) ? here(places.get(id)) : []), // those of them who are out at this hour
-    // Somebody walks to a place on the map. Returns false if there is no way there that keeps off the road
-    call(id, p, x, z) {
+    // For a street full of people: how many at most have the middle shape, the rest beyond them have the simplest, how far off they are drawn, and up to where they have a shadow of their own
+    simpler(many, far, dark) { shaded = dark; middling = Math.min(many, folk.room[1]); reach = Math.min(far, REACH[2]); },
+    get life() { return life; }, // how busy it is now, 0 to 1
+    clear: (id, x, z) => !places.get(id).inWay(x, z), // not in front of the places you are put down at
+    // Somebody walks to a place on the map, and stands there with this turn and pose. Returns false if there is no way there that keeps off the road
+    call(id, p, x, z, turn, pose) {
       const { walk } = places.get(id), way = walk.path(walk.local(p.x, p.z), walk.local(x, z));
       if (!way || way.some(([u, v], k) => { const [a, b] = way[Math.max(0, k - 1)], n = Math.ceil(Math.hypot(u - a, v - b) / 1.5); for (let i = 0; i <= n; i++) if (walk.road?.(a + (u - a) * i / (n || 1), b + (v - b) * i / (n || 1))) return true; return false; })) return false;
-      Object.assign(p, { path: way.map(([u, v]) => walk.world(u, v)), i: 1, stuck: 0, next: -1, home: [x, z] });
+      Object.assign(p, { path: way.map(([u, v]) => walk.world(u, v)), i: 1, stuck: 0, next: -1, home: [x, z], then: turn === undefined ? null : [turn, pose] });
       return true;
     },
-    turnAt(id, metres) { const place = places.get(id); place.turn = metres; for (const p of place.list) if (p.lane) { const [x0, z0, x1, z1] = p.lane, l = Math.hypot(x1 - x0, z1 - z0), s = ((p.x - x0) * (x1 - x0) + (p.z - z0) * (z1 - z0)) / l; if (s < metres) { p.x += (x1 - x0) / l * (metres - s); p.z += (z1 - z0) / l * (metres - s); } } }, // strollers turn so far from the start of their line
+    turnAt(id, metres) { const place = places.get(id); place.turn = metres; for (const p of place.list) if (p.lane) { const [x0, z0, x1, z1] = p.lane, l = Math.hypot(x1 - x0, z1 - z0), s = ((p.x - x0) * (x1 - x0) + (p.z - z0) * (z1 - z0)) / l; if (s < metres) { p.x += (x1 - x0) / l * (metres - s); p.z += (z1 - z0) / l * (metres - s); } } }, // strollers turn so far from the start of their line, and a little more before its end
     set cars(list) { cars = list; }, // what drives there, to step aside for: [x, z, dx, dz, half length, half width] each. dx, dz: where it is going
     // You bump into somebody: they give way for the most part, you a little
     bump(x, z) {
@@ -193,7 +203,7 @@ export function createCrowd({ shared, phone, outfit }) {
       const cells = new Map(), key = (x, z) => `${Math.floor(x / 3)},${Math.floor(z / 3)}`;
       for (const place of places.values()) for (const p of here(place)) {
         const d = Math.hypot(p.x - cx, p.y - cy, p.z - cz);
-        if (d > REACH[2]) continue;
+        if (d > reach) continue;
         p.far = d;
         all.push([p, place]);
         if (me.on && Math.hypot(p.x - me.x, p.z - me.z) < 4) near.push(p);
@@ -214,12 +224,12 @@ export function createCrowd({ shared, phone, outfit }) {
       folk.group.updateMatrixWorld();
       for (const k of KINDS) { for (const l of lists[k]) l.length = 0; dark[k].length = 0; }
       all.sort((a, b) => a[0].far - b[0].far);
-      const rows = [], left = [Infinity, folk.room[1], phone ? 1 : 14];
+      const rows = [], left = [Infinity, middling, phone ? 1 : 14];
       let row = 0;
       const put = (p, fine, solid) => {
         p.write(folk.table, row, ox, oz);
         if (solid) lists[p.kind][fine].push(row);
-        if (p.far < SHADOW) dark[p.kind].push(row);
+        if (p.far < shaded) dark[p.kind].push(row);
         rows.push(row++);
       };
       if (me.on) { me.y = y; me.far = 0; put(me, 2, me.body); }

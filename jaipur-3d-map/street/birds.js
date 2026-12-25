@@ -151,6 +151,10 @@ export function createBirds({ shared, phone, street, camera, rnd = Math.random }
     b.x = x; b.z = z; b.y = street.floor(x, z); b.pace = pace; b.bob += pace * dt * 34;
     return true;
   }
+  function shy(b, dt, near) { // away on foot, whichever way is free
+    const away = Math.atan2(near[0], near[1]);
+    for (const e of [0, 0.7, -0.7, 1.4, -1.4]) { const a = away + e; if (!ground(b.x + Math.sin(a) * 0.12, b.z + Math.cos(a) * 0.12, 0.14)) continue; b.going = a; if (near[2] > 0.7) b.turn += shortest(a - b.turn) * Math.min(1, dt * 14); if (walk(b, dt, 1 + near[2] * 0.6)) return; }
+  }
   function live(b, dt) {
     b.pace = 0;
     if (b.state === 'fly') {
@@ -177,10 +181,10 @@ export function createBirds({ shared, phone, street, camera, rnd = Math.random }
     if (b.alarm > 0 && (b.alarm -= dt) <= 0) {
       b.alarm = 0;
       if (takeOff(b)) { for (const o of b.flock.birds) if (o !== b && o.state !== 'fly' && o.state !== 'away' && !o.alarm && Math.hypot(o.x - b.x, o.z - b.z) < 2.4 && rnd() < 0.55) o.alarm = 0.08 + rnd() * 0.5; return; }
-      if (near) { b.going = Math.atan2(near[0], near[1]); walk(b, dt, 1.4); }
+      if (near) shy(b, dt, near);
       return;
     }
-    if (near) { b.going = Math.atan2(near[0], near[1]); b.peck = Math.max(0, b.peck - dt * 6); walk(b, dt, 1); return; }
+    if (near) { b.peck = Math.max(0, b.peck - dt * 6); shy(b, dt, near); return; }
     b.left -= dt;
     if (b.state === 'walk') { b.peck = Math.max(0, b.peck - dt * 5); if (!walk(b, dt, 0.32)) b.left = Math.min(b.left, 0.4); } else {
       b.peck = b.pecks > 0 ? Math.max(0, Math.sin(b.pecks * Math.PI * 2)) : Math.max(0, b.peck - dt * 5);

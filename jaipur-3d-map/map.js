@@ -847,6 +847,24 @@ async function create({ tapped, watch, params, onFail }) {
     else for (const [m, was, now] of clearing.swapped.splice(0)) if (m.material === now) m.material = was; // not over the autos, if their photos came in between
   }
 
+  // The lamps of all tiles in one draw call. Put together again when tiles come or go
+  let joined = null, joinedOf = null;
+  function joinLamps() {
+    const of = lamps.children.map((o) => o.id).join();
+    if (of !== joinedOf) {
+      joinedOf = of;
+      const spots = [], at = new Vector3();
+      for (const o of lamps.children) { const { position } = o.geometry.attributes; o.visible = false; o.updateWorldMatrix(true, false); for (let k = 0; k < position.count; k++) spots.push(...at.fromBufferAttribute(position, k).applyMatrix4(o.matrixWorld).toArray()); }
+      if (joined) { scene.remove(joined); joined.geometry.dispose(); }
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array(spots), 3));
+      joined = new Points(g, materials.lamp);
+      joined.frustumCulled = false;
+      scene.add(joined);
+    }
+    joined.visible = lamps.visible && joined.geometry.attributes.position.count > 0;
+  }
+
   // Less detail far away: only the first, larger buildings of each tile are drawn.
   // If the view would still draw too many triangles, the farthest tiles give up detail first.
   const BUDGET = phone ? { view: 100e3, shadow: 60e3, all: 175e3 } : { view: 450e3, shadow: 350e3, all: 760e3 };
@@ -1091,7 +1109,7 @@ async function create({ tapped, watch, params, onFail }) {
       camera.far = Math.max(9000, reachNow * 1.15);
       camera.updateProjectionMatrix();
       streets.visible = wide < 2600;
-      lamps.visible = night > 0.05 && wide < 2600;
+      lamps.visible = night > 0.05 && wide < 2600; joinLamps();
       world?.tick(now, 1 - night);
       const open = world?.ready ? clamp((wide - 300) / 700, 0, 1) : 0; // with the hills in, high views see farther
       fog.near = wide * (real ? 1.25 : 0.9) + 120; fog.far = reachNow + open * Math.max(0, wide * 2.6 + 2500 - reachNow);

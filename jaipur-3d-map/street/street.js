@@ -1,15 +1,17 @@
-// What makes the street by Hawa Mahal a place where things happen: people who notice you, pigeons, and a few leaves that stir. Loaded
-// once the map is up. Everything here moves only while the traffic and the people do, so nothing is drawn at rest. Turn it off with
-// data-street="off" on <html> in index.html.
+// What makes the street by Hawa Mahal a place where things happen: people in twos and threes who notice you, pigeons, and a few
+// leaves that stir. Loaded once the map is up. Everything here moves only while the traffic and the people do, so nothing is drawn
+// at rest. Turn it off with data-street="off" on <html> in index.html.
 import { Group } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
 import { createNotice } from './notice.js';
 import { createBirds } from './birds.js';
 import { createLitter } from './litter.js';
+import { createCompany } from './company.js';
 
 export function createStreetLife(o) {
   const { crowd, id, vehicles } = o, group = new Group(), notice = createNotice(o), birds = createBirds(o), litter = createLitter(o), cars = [];
   group.add(birds.mesh, litter.mesh);
   crowd.turnAt(id, 9); // the lines begin where vehicles come round the square
+  const company = createCompany(o);
   let hour = 12, moving = false, begun = false;
   function traffic() { // where the vehicles are now, on the map: [x, z, dx, dz, half length, half width]
     cars.length = 0;
@@ -23,7 +25,7 @@ export function createStreetLife(o) {
     return cars;
   }
   return {
-    group, notice, birds, litter, traffic,
+    group, notice, birds, litter, company, traffic,
     get begun() { return begun; }, // birds and litter have been put down
     // dt: seconds the street moves on, 0 while the traffic is off. walked: seconds you moved, for the birds you walk into then
     step(dt, walked, now) {
@@ -33,6 +35,7 @@ export function createStreetLife(o) {
       const slow = now.calm || !dt, more = { you: now.me, people: crowd.here(id), traffic: traffic(), hour, slow };
       crowd.cars = dt ? cars : [];
       if (slow && moving) { birds.rest(); litter.rest(); } // calm begins: whatever is up is put down
+      if (dt) company.step(dt, now.me);
       birds.step(dt || walked, more);
       litter.step(dt, more);
       moving = !slow; begun = true;
