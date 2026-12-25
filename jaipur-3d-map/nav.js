@@ -470,6 +470,12 @@ export function createNav({ camera, canvas, keys, size: [WIDTH, HEIGHT], street:
     place(v) { flight = walk = glide = facing = null; zoomLeft = 0; setFoot(false); wide = 0; view = copy(v); apply(); },
     fly(v) { go(v, false); },
     stand, down, rise,
+    carry(x, z, turn, tilt = 91) { // on foot somewhere else at once, for a game that takes you along
+      flight = walk = glide = facing = nudge = null; lag = [0, 0]; me.vx = me.vz = me.speed = spin = kick = bob = 0;
+      view = fromEye([x, level(x, z) + tall(), z], { distance: AHEAD, tilt, turn });
+      me.turn = turn; me.x = x; me.z = z; seat = back;
+      invalidate();
+    },
     get street() { return street; },
     // The place in view changed: its walkable part and monument, and how far out and where the view may go
     setGround(next) { if (foot && next.street !== street) setFoot(false); street = next.street; landmark = next.landmark; },

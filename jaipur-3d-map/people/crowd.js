@@ -155,6 +155,7 @@ export function createCrowd({ shared, phone, outfit }) {
       return [x, z];
     },
     near: (camera) => [...places.values()].some((p) => p.list.length && Math.hypot(p.list[0].x - camera.position.x, p.list[0].z - camera.position.z) < 420),
+    within: (x, z, r) => [...places.values()].flatMap((place) => here(place).filter((p) => Math.abs(p.x - x) < r && Math.abs(p.z - z) < r)), // whoever is that near
     // One step in time, then a new picture of everybody. seconds 0: only draw.
     // alone: nobody between you and the camera is drawn, for a picture of you
     move(seconds, { camera, sun, y, alone = false }) {

@@ -2,8 +2,10 @@
 import { Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, Vector3, Sphere } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
 import { get, urlOf, work } from '../get.js';
 import { createGround, measured } from '../walk.js';
+import { LOOPS, SPEED, PARKED, STAND, STROLLS, smoothed } from './lanes.js';
 import { setPictures, stretchMaterial, monumentMaterial, pavedMaterial, photoMaterial } from './look.js';
 
+export { STAND };
 const MIDDLE = [2158, 2004], TURN = -Math.atan2(0.246, 0.969);
 const local = (x, z) => { const e = x - MIDDLE[0], n = -z - MIDDLE[1]; return [e * 0.246 + n * 0.969, e * 0.969 - n * 0.246]; };
 
@@ -34,8 +36,7 @@ export const STREET = {
   wall: (x, y, z) => (ground ? ground.solid(x, y, z) : offStreet(x, z) > 0.4), // for the camera behind you
   floor: (x, z) => ground?.height(x, z) ?? 0,
   get walk() { return ground; },
-  // Lines along both sides of the roads where people stroll, just off the kerb and clear of the traffic: [u, v, u, v]
-  LANES: [[34, -10.3, 238, -10.5], [34, 7.6, 238, 6.2], [-34, -10.1, -134, -10.3], [-34, 7.4, -134, 7.2], [5.7, -34, 1.4, -142], [-9.9, -34, -14, -142], [8.3, 34, 9.3, 142], [-8.5, 34, -8.2, 142]],
+  LANES: STROLLS,
   local: (x, z) => local(x, z).map((c) => c / (0.246 ** 2 + 0.969 ** 2)), // the axis is rounded, so this makes it the exact inverse of world()
   world: (u, v) => [MIDDLE[0] + 0.246 * u + 0.969 * v, -(MIDDLE[1] + 0.969 * u - 0.246 * v)],
   // Clear of the lamp posts in the divider and of the trunks. up: the tilt on a phone, to get the top of the building in
@@ -55,13 +56,6 @@ export const STREET = {
   path(a, b) { const line = ground?.route(this.world(...a), this.world(...b)); return line ? measured(line.map((p) => this.local(...p))) : null; },
 };
 
-// Closed loops of [u, v], traffic keeping left and going round Badi Chaupar clockwise.
-const LOOPS = [
-  [[-128, -8.2], [-40, -8], [-27, -15], [-12, -25], [8, -27], [26, -15], [40, -8], [230, -8.2], [234.5, -2], [230, 4.4], [40, 5.6], [26, 14], [10, 25.5], [-12, 25], [-27, 14], [-40, 5.4], [-128, 5], [-132.5, -2]],
-  [[-128, -5], [-40, -4.9], [-24, -12], [-9, -22.5], [8, -23.5], [23, -12], [40, -5], [230, -5.2], [236.5, -2], [230, 1.2], [40, 2.4], [23, 11], [9, 22.5], [-11, 22], [-23, 11], [-40, 2.2], [-128, 2.2], [-134.5, -2]],
-  [[-0.5, -138], [3.6, -42], [13, -27], [25, -14], [28, 0], [23, 16], [12, 27], [6.2, 42], [7, 138], [1, 142], [-5, 138], [-5.8, 42], [-13, 26], [-25, 13], [-28, 0], [-24, -15], [-14, -26], [-7.6, -42], [-11.6, -138], [-6, -142]],
-];
-const SPEED = [6.2, 5, 5.4];
 // Middle lines of the carriageways, each from one end to the other, for how far a vehicle may move over
 const WAYS = [[[40, -6.6], [245, -6.9]], [[40, 4], [245, 2.6]], [[-40, -6.4], [-140, -6.6]], [[-40, 3.7], [-140, 3.6]], [[2.6, -42], [-1.9, -150]], [[-6.8, -42], [-11, -150]], [[5.2, 42], [6.2, 150]], [[-5.4, 42], [-5, 150]]];
 function middleOf(u, v) {
@@ -83,8 +77,6 @@ export const lifeAt = (hour) => Object.fromEntries(Object.entries(BUSY).map(([k,
   const i = curve.findIndex(([h]) => h > hour), [h0, v0] = curve[i - 1], [h1, v1] = curve[i];
   return [k, v0 + (v1 - v0) * (hour - h0) / (h1 - h0)];
 }));
-// Auto-rickshaws waiting at the kerb: [u, v, turn]
-const PARKED = [[66, -13.2, 1.57], [71, -13.3, 1.5], [44, -19, 0.4], [47, -16, 0.5], [-42, 22, 2.4], [-40, 26, 2.2], [26, 40, 3.2], [30, 41, 3], [-30, -42, 0], [-33, -39, 0.2], [121, 10, 1.6], [180, -13.4, 1.6]];
 
 // The painted walls and the grain, which the whole city uses, when the street itself is switched off or did not load
 export async function loadPictures(renderer, phone) {
@@ -97,8 +89,9 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   group.position.set(MIDDLE[0], 0, -MIDDLE[1]);
   group.rotation.y = TURN;
   const materials = { solid: stretchMaterial(), holes: stretchMaterial(true), small: stretchMaterial(false, true), hawa: monumentMaterial(), flat: pavedMaterial(), photo: photoMaterial(), front: photoMaterial(true), auto: photoMaterial() };
+  const autos = document.documentElement.dataset.drive === 'off' ? PARKED : [...PARKED, STAND];
   const meshes = [], moving = [], memory = { bytes: 0 };
-  let ready = false, people = null, timing = null, front = false, parked = null, riding = null, life = { crowd: 1, open: 1, traffic: 1 };
+  let away = false, dressed = false, returned = null, ready = false, people = null, timing = null, front = false, parked = null, riding = null, life = { crowd: 1, open: 1, traffic: 1 };
 
   const shape = ({ position, normal, pic, tint, index }) => {
     const g = new BufferGeometry();
@@ -130,7 +123,8 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
     })];
     queue.push(() => {
       for (const [name, part] of data.moving) {
-        const still = name === 'parked', count = { scooter: 10, scooter2: 9, auto: 8, car: 5, car2: 3, rickshaw: 4 }[name], mesh = new InstancedMesh(shape(part), materials.solid, still ? PARKED.length : phone ? Math.ceil(count * 0.7) : count);
+        const still = name === 'parked', count = { scooter: 10, scooter2: 9, auto: 8, car: 5, car2: 3, rickshaw: 4 }[name], mesh = new InstancedMesh(shape(part), materials.solid, still ? autos.length : phone ? Math.ceil(count * 0.7) : count);
+        mesh.name = name;
         mesh.frustumCulled = false;
         mesh.receiveShadow = true;
         mesh.userData = { triangles: part.index.length / 3 * mesh.count, full: mesh.count };
@@ -145,7 +139,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       const [c, s] = [Math.cos(TURN), Math.sin(TURN)];
       people = data.people.map(([need, x, z]) => [need, MIDDLE[0] + x * c + z * s, -MIDDLE[1] - x * s + z * c]);
       ground = createGround(data.map, (x, z) => { const [u, v] = STREET.local(x, z); return [v, -u]; }, (x, z) => STREET.world(-z, x));
-      ground.setThings([...data.things, ...PARKED.map(([u, v, t]) => { const a = Math.sin(t), b = Math.cos(t); return [v - b, -u - a, v + b, -u + a, 0.7, 0, 'crowd']; })]);
+      ground.setThings([...data.things, ...autos.map(([u, v, t]) => { const a = Math.sin(t), b = Math.cos(t); return [v - b, -u - a, v + b, -u + a, 0.7, 0, 'crowd']; })]);
       ground.setLife(life);
       memory.bytes += ground.bytes;
       timing = data.ms;
@@ -177,6 +171,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         pic.set([spots[i * 2], spots[i * 2 + 1], 65535, 0], i * 4);
       }
       if (!await showPhoto('models/auto.webp', materials.auto)) return;
+      if (away) await new Promise((done) => { returned = done; }); // not under somebody who drives a plain one
       for (const [mesh, use] of [[riding, index], [parked, index.slice(0, body)]]) { // nobody sits in the parked ones
         mesh.geometry.dispose();
         mesh.geometry = shape({ position, normal, pic, tint, index: use });
@@ -184,7 +179,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         mesh.userData.triangles = use.length / 3 * mesh.count;
       }
       onPhoto();
-    } catch (error) { console.warn(error); }
+    } catch (error) { console.warn(error); } finally { dressed = true; }
   }
   async function showPhoto(file, material, other) { // other: for browsers that cannot read AVIF
     try {
@@ -197,17 +192,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
   }
 
   /* ---------- traffic ---------- */
-  const paths = LOOPS.map((points) => {
-    const smooth = [];
-    points.forEach((p, i) => { // Catmull-Rom, 8 steps between points
-      const n = points.length, a = points[(i - 1 + n) % n], b = points[(i + 1) % n], c = points[(i + 2) % n];
-      for (let k = 0; k < 8; k++) { const t = k / 8, t2 = t * t, t3 = t2 * t; smooth.push([0, 1].map((j) => 0.5 * (2 * p[j] + (b[j] - a[j]) * t + (2 * a[j] - 5 * p[j] + 4 * b[j] - c[j]) * t2 + (3 * p[j] - a[j] - 3 * b[j] + c[j]) * t3))); }
-    });
-    const at = [0];
-    smooth.forEach((p, i) => { const q = smooth[(i + 1) % smooth.length]; at.push(at[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); });
-    const way = smooth.map((p, i) => { const n = smooth.length, a = smooth[(i - 1 + n) % n], b = smooth[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }); // the direction at each point, so bends are smooth
-    return { smooth, at, way, length: at[at.length - 1] };
-  });
+  const paths = LOOPS.map(smoothed);
   const matrix = new Matrix4();
   let clock = 0, walker = null, lens = null; // where you are, and the camera: [u, v, height]
   const drivers = []; // how far each vehicle has moved over, how fast it does, on which side it passes you, and if it is left out
@@ -280,7 +265,8 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
 
   const spot = new Vector3(), ball = new Sphere();
   let drawn = null;
-  const waiting = PARKED.map(([u, v, turn], k) => ({ k, matrix: new Matrix4().makeRotationY(-turn).setPosition(v, 0, -u), at: new Vector3(MIDDLE[0] + 0.246 * u + 0.969 * v, 0, -(MIDDLE[1] + 0.969 * u - 0.246 * v)) }));
+  let drawnElse = 0; // while you drive: the road is yours, and what drive/ draws there
+  const waiting = autos.map(([u, v, turn], k) => ({ k, matrix: new Matrix4().makeRotationY(-turn).setPosition(v, 0, -u), at: new Vector3(MIDDLE[0] + 0.246 * u + 0.969 * v, 0, -(MIDDLE[1] + 0.969 * u - 0.246 * v)) }));
   return {
     group, memory, materials, loadPhotos,
     setLife(next) { // returns true if the street looks different now
@@ -304,7 +290,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         m.visible = /hoto/.test(layer) ? (name !== 'hawa' || front) && (layer === 'photo' ? !rough || name !== 'hawa' : rough) : layer === 'bikes' ? far < (phone ? 75 : 300) * trim : layer === 'farBikes' ? far >= (phone ? 75 : 300) * trim && far < (phone ? 230 : 380) * trim : layer === 'small' || layer === 'bars' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
         if (m.visible) { ball.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); if (frustum.intersectsSphere(ball)) seen += triangles; }
       }
-      const near = this.near(camera), close = waiting.filter((w) => w.at.distanceTo(camera.position) < (phone ? 130 : 400));
+      const near = this.near(camera), close = waiting.filter((w) => !(away && w.k === PARKED.length) && w.at.distanceTo(camera.position) < (phone ? 130 : 400));
       if (close.map((w) => w.k).join() !== drawn) { // only the parked ones that are near enough to matter
         drawn = close.map((w) => w.k).join();
         close.forEach((w, i) => parked.setMatrixAt(i, w.matrix));
@@ -312,8 +298,15 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
         parked.instanceMatrix.needsUpdate = true;
         parked.userData.triangles = parked.geometry.index.count / 3 * close.length;
       }
-      for (const m of [...moving, parked]) { m.visible = near && m.count > 0; if (m.visible) seen += m.userData.triangles; }
-      return seen;
+      for (const m of [...moving, parked]) { m.visible = near && m.count > 0 && (m === parked || !away); if (m.visible) seen += m.userData.triangles; }
+      return seen + (away ? drawnElse : 0);
+    },
+    // For driving: the shapes of the vehicles, with the usual traffic out of the way until back()
+    get dressed() { return dressed; }, // the autos look as they will
+    lend() {
+      away = true; drawn = null;
+      const shapes = Object.fromEntries(moving.map((m) => [m.name, { geometry: m.geometry, material: m.material === materials.auto ? materials.auto : materials.solid, fine: m.material === materials.auto }]));
+      return { group, shapes, drawn(n) { drawnElse = n; }, back() { away = false; drawn = null; drawnElse = 0; returned?.(); } };
     },
     // Which pieces cast shadows. Returns their triangles. On phones people and vehicles only have the dark patch below them.
     casters(middle, half) {
