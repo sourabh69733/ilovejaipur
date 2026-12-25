@@ -36,7 +36,7 @@ const far = (a, b) => (Math.abs(a.u - b.u) + Math.abs(a.v - b.v) > 9);
 export function createRide({ route, rnd, many }) {
   const me = { s: START, d: 0, u: 0, v: 0, h: 0, speed: 0, steer: 0, turning: 0, force: 0, slowing: 0, braked: false };
   const wheel = weight(); // the steering
-  let stage = 'pickup', time = 0, waited = 0, held = 0, shy = 0, wedged = 0, said = [], quiet = 0, sums = 0;
+  let stage = 'pickup', time = 0, waited = 0, held = 0, stood = 0, shy = 0, wedged = 0, said = [], quiet = 0, sums = 0;
   const L = route.length, box = (o, grow = 0) => [o.u, o.v, o.h, (o.long ?? HALF.long) + grow, (o.wide ?? HALF.wide) + grow];
   const place = (o) => { const [u, v, h] = route.at(o.s, o.d); o.u = u; o.v = v; o.h = h + (o.drift ?? 0); };
 
@@ -52,12 +52,21 @@ export function createRide({ route, rnd, many }) {
     o.d = keep(o);
     place(o);
   }
+  function lane(o) { return (o.row > 0 ? RIGHT : LEFT) + o.side; } // its own row
   function keep(o) { // where across the road it wants to be
-    const [a, b] = route.sides(o.s), extra = o.wide - HALF.wide, want = (o.row > 0 ? RIGHT : LEFT) + o.side + o.out;
-    return clamp(want, a + extra, b - extra);
+    const [a, b] = route.sides(o.s), extra = o.wide - HALF.wide;
+    return clamp(lane(o) + o.out, a + extra, b - extra);
+  }
+  // Round you, on the side with more room for it: metres from its own row. Nothing if there is no room or it is not in the way
+  function round(o, ahead) {
+    const wide = o.wide + HALF.wide + 0.45, extra = o.wide - HALF.wide, [a, b] = route.sides(me.s);
+    if (Math.abs(me.speed) > 0.4 || ahead < -3 || ahead > 18 || Math.abs(me.d - lane(o)) > wide) return null;
+    const right = b - extra - me.d - wide, left = me.d - wide - a - extra;
+    return Math.max(right, left) < -0.25 ? null : me.d + (right > left ? wide : -wide) - lane(o);
   }
   function moveCars(dt) {
     const mine = box(me);
+    stood = Math.abs(me.speed) < 0.4 && /pickup|ride/.test(stage) ? stood + dt : 0;
     for (const o of cars) {
       o.give = Math.max(0, o.give - dt);
       const bend = Math.abs(route.bend(o.s + 3)), before = [o.s, o.d, o.u, o.v, o.h, o.drift], was = far(me, o) ? 9 : gapOf(mine, box(o));
@@ -70,13 +79,14 @@ export function createRide({ route, rnd, many }) {
       }
       const ahead = route.driven(o.s, me.s, o.d), soon = me.d + clamp(me.slowing ? 0 : me.speed * Math.sin(me.off ?? 0) * 0.7, -1.5, 1.5);
       const near = Math.min(Math.abs(me.d - o.d), Math.abs(soon - o.d)) < o.wide + HALF.wide + 0.3;
-      if (ahead > 0 && ahead < 30 && near) follow(ahead - o.long - HALF.long, me.speed, 4.2); // and the camera behind you has room
+      if (ahead > 0 && ahead < 30 && near) follow(ahead - o.long - HALF.long, Math.max(0, me.speed), stood > 2 ? 1.6 : 4.2); // and the camera behind you has room. If you stand there it comes up and goes round
       o.speed += clamp(to - o.speed, -7 * dt, 1.8 * dt);
       // You wait behind it: it moves over and slows down, so that you can pass
-      const wide = o.wide + HALF.wide + 0.45, over = me.speed < 0.4 && ahead > -3 && ahead < 18 && Math.abs(me.d - (o.d - o.out)) < wide ? me.d + (me.d < 0.2 ? wide : -wide) - (o.d - o.out) : null; // you have stopped: round you
+      const over = round(o, ahead); // you have stopped
       const beside = Math.abs(ahead) < o.long + HALF.long + 1 && Math.abs(me.d - o.d) - o.wide - HALF.wide < 0.4, away = o.d < me.d ? -1 : 1;
-      o.out += clamp((beside ? away * 1.2 : over !== null ? over : o.give ? (o.row > 0 ? 0.9 : -0.9) : 0) - o.out, -1.2 * dt, 1.2 * dt);
-      let side = clamp(keep(o) - o.d, -0.9 * dt, 0.9 * dt) * Math.min(1, o.speed / 1.5);
+      o.out += clamp((over !== null && (!beside || (lane(o) + over - o.d) * away > 0) ? over : beside ? away * 1.2 : o.give ? (o.row > 0 ? 0.9 : -0.9) : 0) - o.out, -1.2 * dt, 1.2 * dt);
+      let side = clamp(keep(o) - o.d, -0.9 * dt, 0.9 * dt) * Math.max(stood > 2 && (over !== null || (keep(o) - o.d) * (o.d - me.d) > 0) ? 0.45 : 0, Math.min(1, o.speed / 1.5));
+      if (side && cars.some((q) => q !== o && (q.d - o.d) * side > 0 && Math.abs(q.d - o.d) < q.wide + o.wide + 0.2 && Math.abs(route.driven(o.s, q.s, o.d)) < q.long + o.long + 0.12)) side = 0; // somebody is there
       if (beside && side * away < 0) side = 0; // never towards you, even if the road gets narrower
       o.s = route.wrap(o.s + o.speed * dt / Math.max(0.4, 1 - route.bend(o.s) * o.d));
       o.d += side;
