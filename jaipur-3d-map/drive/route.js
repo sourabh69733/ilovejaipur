@@ -7,7 +7,9 @@ export const HALF = { long: 1.32, wide: 0.7 }; // the auto, from its middle
 // Halfway between the divider and the people along the kerb, and between the pool and the corners of the square
 const MIDDLE = [[-129, -5.8], [-44, -5.8], [-33.5, -7.2], [-21, -14.5], [-10.5, -23.2], [0, -25.6], [10.5, -23.2], [21, -14.5], [33.5, -7.2], [44, -5.9], [140, -5.9], [231, -5.9],
   [235.4, -1.7], [231, 2.4], [140, 2.8], [44, 3.1], [33.5, 4.6], [21, 14], [10.5, 23.2], [0, 25.6], [-10.5, 23.2], [-21, 14], [-33.5, 4.6], [-44, 3], [-129, 2.9], [-133.2, -1.5]];
-const CLEAR = 0.35, WIDEST = 3.4;
+const CLEAR = 0.35;
+export const KERB = 0.3; // KERB: the stone of the pool and the divider begins up to 24 cm before what room() says
+const WIDEST = 3.4;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
 

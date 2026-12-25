@@ -4,7 +4,7 @@
 // You steer against the road: with your hands off, the auto follows it. The nearer you are to an edge or to a vehicle beside you,
 // the less it lets you turn that way, and it brakes by itself for whatever is ahead. The checks at the end of each step are only
 // there for what these miss: nothing moves into you, and you move into nothing.
-import { HALF, shortest } from './route.js';
+import { HALF, KERB, shortest } from './route.js';
 import { weight, settle } from './sway.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
@@ -115,7 +115,7 @@ export function createRide({ route, rnd, many }) {
 
     // How far you can go to either side: the edges, a little ahead too, and whoever is beside you
     const [a0, b0] = route.sides(me.s), [a1, b1] = route.sides(me.s + 2 + v0 * 0.5), extra = Math.abs(bend) * 0.9;
-    let lo = Math.max(a0, a1), hi = Math.min(b0, b1), may = hand.fast ? FAST : CRUISE, first = null, free = may;
+    let lo = Math.max(a0, a1), hi = Math.min(b0, b1) - KERB, may = hand.fast ? FAST : CRUISE, first = null, free = may;
     for (const o of cars) {
       const ahead = route.driven(me.s, o.s, me.d);
       if (Math.abs(ahead) > 32) continue;
@@ -174,8 +174,8 @@ export function createRide({ route, rnd, many }) {
       if (cars.some((o) => !far(me, o) && gapOf(box(me), box(o)) < 0.1)) { me.u = u0; me.v = w0; }
     }
     const at = route.find(me.u, me.v, me.s, 6), [a, b] = route.sides(at.s);
-    if (at.d < a - 0.15 || at.d > b + 0.15) { // the last word on the edges
-      const s = route.wrap(me.s + Math.max(route.ahead(me.s, at.s), me.speed * dt * 0.6)), d = clamp(at.d, a - 0.15, b + 0.15); // always on along it, or the inside of a sharp bend would hold you
+    if (at.d < a - 0.15 || at.d > b + 0.15 - KERB) { // the last word on the edges
+      const s = route.wrap(me.s + Math.max(route.ahead(me.s, at.s), me.speed * dt * 0.6)), d = clamp(at.d, a - 0.15, b + 0.15 - KERB); // always on along it, or the inside of a sharp bend would hold you
       const [u, w] = route.at(s, d), back = [u, w, me.h, HALF.long, HALF.wide];
       if (!cars.some((o) => !far(me, o) && gapOf(back, box(o)) < Math.min(0.05, gapOf(now, box(o))))) { me.u = u; me.v = w; at.s = s; at.d = d; }
     }
