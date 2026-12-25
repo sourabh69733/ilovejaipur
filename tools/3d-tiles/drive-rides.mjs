@@ -47,7 +47,7 @@ for (const name of names) {
       if (least < 0) wrong('touches a vehicle', seed, ride);
       for (const [u, v] of standing) if (Math.abs(u - me.u) + Math.abs(v - me.v) < 6 && gapOf(box, [u, v, 0, 0.2, 0.2]) < 0.02) wrong('touches somebody', seed, ride);
       if (me.d < a - 0.2 || me.d > b + 0.2) wrong('leaves the road', seed, ride);
-      for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (route.room(me.u + Math.cos(me.h) * HALF.long * x - Math.sin(me.h) * HALF.wide * y, me.v + Math.sin(me.h) * HALF.long * x + Math.cos(me.h) * HALF.wide * y) < -0.1) wrong('a corner is over the edge', seed, ride);
+      for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (route.room(me.u + Math.cos(me.h) * HALF.long * x - Math.sin(me.h) * HALF.wide * y, me.v + Math.sin(me.h) * HALF.long * x + Math.cos(me.h) * HALF.wide * y) < (y > 0 ? 0.24 : -0.1)) wrong('a corner is over the edge', seed, ride);
       stopped = me.speed < 0.3 && !hand.brake && /pickup|ride/.test(ride.stage) ? stopped + dt : 0;
       still = Math.max(still, stopped);
       if (hand.brake || !/pickup|ride/.test(ride.stage) || Math.abs(route.ahead(mark[0], me.s)) > 2) mark = [me.s, t]; // wheels that turn are not enough
