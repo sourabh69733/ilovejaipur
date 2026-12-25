@@ -33,6 +33,7 @@ const far = (a, b) => (Math.abs(a.u - b.u) + Math.abs(a.v - b.v) > 9);
 // rnd: random numbers. many: how many vehicles there are on the whole loop
 export function createRide({ route, rnd, many }) {
   const me = { s: START, d: 0, u: 0, v: 0, h: 0, speed: 0, steer: 0, turning: 0, force: 0, slowing: 0, braked: false };
+  const hands = [];
   let stage = 'pickup', time = 0, waited = 0, held = 0, shy = 0, wedged = 0, said = [], quiet = 0, sums = 0;
   const L = route.length, box = (o, grow = 0) => [o.u, o.v, o.h, (o.long ?? HALF.long) + grow, (o.wide ?? HALF.wide) + grow];
   const place = (o) => { const [u, v, h] = route.at(o.s, o.d); o.u = u; o.v = v; o.h = h + (o.drift ?? 0); };
@@ -103,9 +104,13 @@ export function createRide({ route, rnd, many }) {
     quiet = Math.max(0, quiet - dt);
     moveCars(dt);
     if (stage === 'ride') time += dt;
-    if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = me.slowing = me.turning = me.force = 0; if (waited > 2.4) { stage = stage === 'board' ? 'ride' : 'done'; waited = 0; } return; }
+    if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = hands.length = me.slowing = me.turning = me.force = 0; if (waited > 2.4) { stage = stage === 'board' ? 'ride' : 'done'; waited = 0; } return; }
     if (stage === 'done') { me.speed = me.force = me.turning = 0; return; }
-    me.steer += clamp(clamp(hand.steer, -1, 1) - me.steer, -5.5 * dt, 5.5 * dt);
+    // What your hands did over the last fifth of a second, on average: it has weight, and a thumb that shakes does not shake it
+    hands.push([clamp(hand.steer, -1, 1), dt]);
+    let left = 0.21, sum = 0;
+    for (let k = hands.length - 1; k >= 0; k--) { const some = Math.min(left, hands[k][1]); sum += hands[k][0] * some; left -= some; if (left <= 0) { hands.splice(0, k); break; } }
+    me.steer = sum / 0.21;
     const v0 = me.speed, bend = route.bend(me.s), [u0, w0, h0] = [me.u, me.v, me.h], road = route.at(me.s)[2], off = shortest(me.h - road), rest = goal() - along;
 
     // How far you can go to either side: the edges, a little ahead too, and whoever is beside you
@@ -140,7 +145,7 @@ export function createRide({ route, rnd, many }) {
       if (on > 0 && on < 18 && by < 0.75) { person = true; if (by < berth) may = Math.min(may, Math.sqrt(2 * 3.6 * Math.max(0, on - HALF.long - 1.5))); }
     }
     shy = !person ? 0 : v0 < 0.3 || shy > 1.5 ? shy + dt : shy;
-    wedged = v0 < 0.15 ? wedged + (hand.brake ? 0 : dt) : Math.max(0, wedged - dt * 3);
+    wedged = clamp(wedged + (v0 < 0.15 && !hand.brake ? dt : 0) - v0 * dt * 2, 0, 2); // inching along together is no way out either
     const to = hand.brake ? 0 : may, change = to - v0, hard = hand.brake && v0 > may ? HARD : v0 - may > 1 ? HARD : hand.brake ? BRAKE : 4.5;
     me.speed = Math.max(0, v0 + clamp(change, -hard * dt, GAIN * (1 - 0.45 * v0 / CRUISE) * dt));
     me.slowing = v0 > 0.3 && me.speed < v0 - 0.4 * dt ? (v0 - me.speed) / dt : 0;

@@ -2,7 +2,7 @@
 // Loaded only when somebody asks for it. While it is open its own traffic is on the road in place of the usual one.
 import { Group, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, Vector3, Sphere, Frustum } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
 import { createRoute } from './route.js';
-import { createRide, KINDS, CRUISE } from './ride.js';
+import { createRide, KINDS, CRUISE, FAST } from './ride.js';
 import FARES from './fares.js';
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -44,7 +44,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
 
   /* ---------- a ride ---------- */
   let ride, fare, person, stage, told, gone = false, clock = 0, rested = 0, shown = 0, lines = [];
-  const eye = { turn: 0, back: 6, tilt: 0, u: 0, v: 0, first: true }, sway = { roll: 0, dRoll: 0, pitch: 0, dPitch: 0, speed: 0, pull: 0 };
+  const eye = { turn: 0, back: 6, side: 0, roll: 0, first: true }, sway = { roll: 0, dRoll: 0, pitch: 0, dPitch: 0, speed: 0, pull: 0 };
   const SEAT = -0.62, DOOR = 1.15; // metres behind the middle, and to the kerb side
   function begin() {
     ride = createRide({ route, rnd: Math.random, many });
@@ -155,18 +155,22 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
   /* ---------- the camera ---------- */
   // Behind and above, higher than any vehicle, so it cannot end up in one. It swings round a moment after you.
   function look(dt) {
-    const { me } = ride, tall = camera.aspect < 0.8, long = tall ? 6.6 : 5.9, high = tall ? 3.5 : 2.95, k = still ? 1 : 1 - Math.exp(-dt * 3.4), fast = still ? 0 : clamp(me.speed / CRUISE, 0, 1.25);
-    if (eye.first) Object.assign(eye, { turn: me.h, back: long });
+    const { me } = ride, tall = camera.aspect < 0.8, long = tall ? 6.6 : 5.9, high = tall ? 3.5 : 2.95, k = still ? 1 : 1 - Math.exp(-dt * 3.4), fast = still ? 0 : clamp((me.speed - 5) / (FAST - 5), 0, 1); // it only comes alive above 18 km/h
+    if (eye.first) Object.assign(eye, { turn: me.h, back: long, side: 0, roll: 0 });
     eye.turn += shortest(me.h - eye.turn) * (eye.first ? 1 : k);
     eye.back += ((still ? long : long + (me.speed - sway.pull) * 0.12 + fast * 0.5) - eye.back) * (still ? 1 : 1 - Math.exp(-dt * 4));
+    // To the outside of a bend and tilted into it, a little
+    const turn = clamp(me.force / 5, -1, 1) * fast, soft = still ? 1 : 1 - Math.exp(-dt * 2.6);
+    eye.side += (-turn * 0.45 - eye.side) * soft; eye.roll += (-turn * 0.03 - eye.roll) * soft;
     eye.first = false;
     let back = eye.back;
-    const place = (b) => { const [x, z] = street.world(me.u - Math.cos(eye.turn) * b, me.v - Math.sin(eye.turn) * b); return [x, high, z]; };
+    const place = (b) => { const [x, z] = street.world(me.u - Math.cos(eye.turn) * b - Math.sin(eye.turn) * eye.side, me.v - Math.sin(eye.turn) * b + Math.cos(eye.turn) * eye.side); return [x, high, z]; };
     for (let b = 1.6; b <= back; b += 0.3) if (street.wall(...place(b))) { back = Math.max(1.6, b - 0.4); break; }
     camera.position.set(...place(back));
     const lead = 7 + fast * 2, mid = eye.turn + shortest(me.h - eye.turn) * 0.45, [x, z] = street.world(me.u + Math.cos(mid) * lead, me.v + Math.sin(mid) * lead);
-    camera.fov = (tall ? 66 : 52) + fast * 6;
+    camera.fov = (tall ? 66 : 52) + fast * 7;
     camera.lookAt(x, tall ? 0.75 : 1.05, z);
+    if (eye.roll) camera.rotateZ(eye.roll);
     camera.updateMatrixWorld();
   }
 
@@ -198,7 +202,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     sway.speed = me.speed; sway.pull += (me.speed - sway.pull) * Math.min(1, dt * 2.2);
     if (still) { body.rotation.set(0, 0, 0); body.position.y = 0; } else {
       const run = me.speed / CRUISE;
-      sway.dRoll += ((clamp(-me.force * 0.0125, -0.1, 0.1) - sway.roll) * 95 - sway.dRoll * 9) * dt; sway.roll += sway.dRoll * dt;
+      sway.dRoll += ((clamp(-me.force * 0.015, -0.1, 0.1) - sway.roll) * 95 - sway.dRoll * 9) * dt; sway.roll += sway.dRoll * dt;
       sway.dPitch += ((clamp(change * 0.0065, -0.05, 0.03) - sway.pitch) * 110 - sway.dPitch * 9) * dt; sway.pitch += sway.dPitch * dt;
       const bump = Math.sin(clock * 9.1) * Math.sin(clock * 3.7 + 1) * 0.011 * run + Math.sin(clock * 74) * 0.0016 * (1 - run * 0.7);
       body.rotation.set(sway.roll + Math.sin(clock * 6.3) * 0.006 * run, 0, sway.pitch + bump * 0.6);
