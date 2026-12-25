@@ -271,7 +271,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
       passenger(dt);
       lean(Math.min(dt, 0.035));
       const [x, z] = street.world(me.u, me.v);
-      nav.carry(x, z, worldTurn(me.h));
+      if (rested < 45) nav.carry(x, z, worldTurn(me.h)); // it asks for another frame each time, so not at rest
       look(dt);
       draw();
 
