@@ -1,8 +1,8 @@
 // Driving an auto-rickshaw by Hawa Mahal: what you see and what you do. How it moves is in ride.js, the way round in route.js.
 // Loaded only when somebody asks for it. While it is open its own traffic is on the road in place of the usual one.
-import { Group, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, Vector3, Sphere, Frustum } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
-import { createRoute } from './route.js';
-import { createRide, KINDS, FAST } from './ride.js';
+import { Group, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, Vector3, Sphere, Frustum, Mesh, ShaderMaterial, Color } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
+import { createRoute, HALF } from './route.js';
+import { createRide, KINDS, FAST, BAY } from './ride.js';
 import { createSway } from './sway.js';
 import FARES from './fares.js';
 
@@ -46,6 +46,16 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
   }
   fork.position.x = FORK;
   body.add(fork); mine.add(body); group.add(mine);
+  // In manual: the place by the kerb to stop in, painted on the road. Yellow, and green once you are in it
+  const bay = new Mesh(new BufferGeometry(), new ShaderMaterial({
+    uniforms: { tone: { value: new Color() } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform vec3 tone; void main() { gl_FragColor = vec4(tone, .92);\n#include <colorspace_fragment>\n}',
+  }));
+  { const l = BAY.along + HALF.long, w0 = -0.75, w1 = BAY.aside + HALF.wide, b = 0.16, p = [], i = []; // x to the right of its middle at the kerb, z back along the road
+    for (const [x0, z0, x1, z1] of [[w0, -l, w1, -l + b], [w0, l - b, w1, l], [w0, -l, w0 + b, l], [w1 - b, -l, w1, l], [w0, -l + 0.9, w1, -l + 0.9 + b]]) { const o = p.length / 3; p.push(x0, 0.03, z0, x0, 0.03, z1, x1, 0.03, z1, x1, 0.03, z0); i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    bay.geometry.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); bay.geometry.setIndex(new BufferAttribute(new Uint16Array(i), 1)); }
+  Object.assign(bay, { visible: false, frustumCulled: false, renderOrder: 2 });
+  group.add(bay);
 
   /* ---------- a ride ---------- */
   let ride, fare, person, stage, told, gone = false, clock = 0, rested = 0, shown = 0, lines = [];
@@ -256,6 +266,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     const out = ride.stage === 'done' ? street.STANDS.hawa : kerb();
     group.removeFromParent();
     for (const m of Object.values(fleet)) m.dispose();
+    bay.geometry.dispose(); bay.material.dispose();
     for (const m of pieces) { m.geometry.deleteAttribute('position'); m.dispose(); m.geometry.dispose(); }
     lent.back();
     onLeave(out);
@@ -311,11 +322,19 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
       for (const s of ride.said) { hooter = { from: s.from, left: 1.8 }; hoot.textContent = s.text; }
       if (hooter && (hooter.left -= dt) > 0) pinned(hoot, hooter.from.u, hooter.from.v, 2.1); else { hooter = null; hoot.hidden = true; }
       if (stage === 'pickup' || stage === 'ride') {
-        const stop = stage === 'pickup' ? ride.stops.pickup : ride.stops.drop, [a] = route.sides(stop), [u, v] = route.at(stop, a - 1.2), text = `${Math.max(0, Math.round(ride.rest / 5) * 5)} m`;
+        const stop = stage === 'pickup' ? ride.stops.pickup : ride.stops.drop, [a] = route.sides(stop), [u, v, h] = route.at(stop, a - 1.2), text = ride.rest < -BAY.along ? `${Math.ceil(-ride.rest)} m back` : `${Math.max(0, Math.round(ride.rest / 5) * 5)} m`;
+        bay.visible = manual && Math.abs(ride.rest) < 120;
+        if (manual && ride.rest < -BAY.along && !told.has(stage)) { told.add(stage); announce('You are past it. Go back, or drive round once more.'); }
+        if (bay.visible) {
+          const [bu, bv] = route.at(stop, a);
+          bay.position.set(bv, 0, -bu); bay.rotation.y = -h;
+          bay.material.uniforms.tone.value.set(me.inBay ? '#5BD08A' : '#F2B92B');
+        }
         if (far.textContent !== text) far.textContent = text;
-        to.textContent = goal.textContent = stage === 'pickup' ? 'Pick up' : 'Hawa Mahal';
+        to.textContent = stage === 'pickup' ? 'Pick up' : 'Hawa Mahal';
+        goal.textContent = !manual || Math.abs(ride.rest) > 30 ? to.textContent : me.inBay ? 'Stand still here' : 'Stop in the box';
         if (ride.rest < 90) pinned(goal, u, v, 2.35); else goal.hidden = true;
-      } else goal.hidden = true;
+      } else { goal.hidden = true; bay.visible = false; }
       where.hidden = stage !== 'pickup' && stage !== 'ride';
       if (now.steer) helped += dt;
       if (manual ? clock - said > 12 : helped > 1.6 || clock - said > 14) how.classList.add('gone');
