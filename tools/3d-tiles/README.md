@@ -35,12 +35,13 @@ After a change to the map's code, its buttons or its styles, also run this. It t
 node tools/3d-tiles/check-screen.mjs
 ```
 
-It opens the map in Chrome and checks two things that broke before without anybody noticing:
+It opens the map in Chrome and checks three things that broke before, or could, without anybody noticing:
 
 - `screen`: no button, bar or line of text covers another, at every window width from 700 to 1440 and at phone widths, upright and
   sideways, at all five places, from above and on foot. A longer bar at the bottom scrolls. It must not wrap or reach the round buttons.
 - `back`: the browser's Back button closes a postcard, a talk, a drive or the kite game first, then goes back through the places, then closes
   the 3D view, then leaves. Closing something by its own button leaves no press of Back that does nothing. The code is `steps.js`.
+- `driving`: the buttons of the auto do not cover each other in automatic and in manual, and the pedals are big enough for a thumb.
 
 `off` does both with the switches below turned off. For one part, name it: `node tools/3d-tiles/check-screen.mjs quick back`.
 It needs Node 22 and Chrome, serves the repo to this machine only, and also fails on an error on the page or a request to another site.
@@ -194,15 +195,19 @@ It comes with the map. The rest loads when somebody starts to talk: `talk.js` is
 
 `jaipur-3d-map/drive/` loads only when somebody presses "Drive an auto" at Hawa Mahal or walks up to the auto parked across the road. `route.js` is
 the way round (772 m: the Hawa Mahal road, Badi Chaupar, Johari Bazaar and back), `ride.js` is how the auto and the traffic drive, `sway.js` is how it
-leans and where the camera looks, `fares.js` is the
-passengers and what they say, `drive.js` is what you see and do. The lanes of the usual traffic are in `real/lanes.js`.
+leans and where the camera looks, `fares.js` is the passengers and what they say, `drive.js` is what you see and do. The lanes of the usual traffic are
+in `real/lanes.js`.
+
+A ride starts in automatic: it drives, you steer. The switch at the top changes to manual, also during a ride: gas, brake and wheel are yours, and holding
+the brake once you stand goes back. It lasts until the page is closed and is stored nowhere. In manual it still brakes at the last moment for people and
+vehicles and pushes away from the kerbs, and you stop in the box painted on the road (`BAY` in `ride.js`). Left alone for a while, it rests until you touch something.
 
 - Turn it off: `data-drive="off"` on `<html>` in index.html. The parked auto goes too.
 - Speed: `CRUISE` and `FAST` at the top of `ride.js`, in metres a second. How much traffic: `many` at the top of `createDrive`.
 - Phones draw the nearest vehicles up to a number of triangles, `left` in `draw`. Held sideways a busy ride comes to about 196,000 in all. The limit is 200,000.
 - While you drive, `lent.onRoad` tells `real/soft.js` what is on the road, for the dark patches and the lamps.
-- After a change to `ride.js`, `route.js` or the road, run both. They drive badly in ten ways and check that the auto never gets stuck,
-  leaves the road or touches anybody. The second does it in Chrome, with the real crowd and the camera:
+- After a change to `ride.js`, `route.js` or the road, run both. They drive badly in ten ways in automatic and ten in manual (`drivers.mjs`) and check
+  that the auto never gets stuck, leaves the road, touches anybody or sways. `check-drive.mjs 20 manual` does only manual. The second does it in Chrome, with the real crowd and the camera:
 
 ```bash
 node tools/3d-tiles/drive-rides.mjs
