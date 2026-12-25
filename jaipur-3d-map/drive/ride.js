@@ -5,10 +5,12 @@
 // the less it lets you turn that way, and it brakes by itself for whatever is ahead. The checks at the end of each step are only
 // there for what these miss: nothing moves into you, and you move into nothing.
 import { HALF, shortest } from './route.js';
+import { weight, settle } from './sway.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
 export const CRUISE = 8, FAST = 10; // metres a second: 29 and 36 km/h
 const START = 506, PICKUP = 548, DROP = 1003; // on the route: beside the stand, some shops on, and before Hawa Mahal on the way back
+const OUT = 3.8, BACK = 1.8, SIDE = 5; // how quickly it turns to where you steer and back along the road, and the most force to the side
 const GAIN = 2.6, BRAKE = 6.5, HARD = 9;
 const LEFT = -1.45, RIGHT = 1.5; // the two rows of traffic
 export const KINDS = { // half the length and width, metres a second, and how many of a hundred
@@ -33,7 +35,7 @@ const far = (a, b) => (Math.abs(a.u - b.u) + Math.abs(a.v - b.v) > 9);
 // rnd: random numbers. many: how many vehicles there are on the whole loop
 export function createRide({ route, rnd, many }) {
   const me = { s: START, d: 0, u: 0, v: 0, h: 0, speed: 0, steer: 0, turning: 0, force: 0, slowing: 0, braked: false };
-  const hands = [];
+  const wheel = weight(); // the steering
   let stage = 'pickup', time = 0, waited = 0, held = 0, shy = 0, wedged = 0, said = [], quiet = 0, sums = 0;
   const L = route.length, box = (o, grow = 0) => [o.u, o.v, o.h, (o.long ?? HALF.long) + grow, (o.wide ?? HALF.wide) + grow];
   const place = (o) => { const [u, v, h] = route.at(o.s, o.d); o.u = u; o.v = v; o.h = h + (o.drift ?? 0); };
@@ -104,13 +106,11 @@ export function createRide({ route, rnd, many }) {
     quiet = Math.max(0, quiet - dt);
     moveCars(dt);
     if (stage === 'ride') time += dt;
-    if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = hands.length = me.slowing = me.turning = me.force = 0; if (waited > 2.4) { stage = stage === 'board' ? 'ride' : 'done'; waited = 0; } return; }
+    if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = wheel.at = wheel.go = me.slowing = me.turning = me.force = 0; if (waited > 2.4) { stage = stage === 'board' ? 'ride' : 'done'; waited = 0; } return; }
     if (stage === 'done') { me.speed = me.force = me.turning = 0; return; }
-    // What your hands did over the last fifth of a second, on average: it has weight, and a thumb that shakes does not shake it
-    hands.push([clamp(hand.steer, -1, 1), dt]);
-    let left = 0.21, sum = 0;
-    for (let k = hands.length - 1; k >= 0; k--) { const some = Math.min(left, hands[k][1]); sum += hands[k][0] * some; left -= some; if (left <= 0) { hands.splice(0, k); break; } }
-    me.steer = sum / 0.21;
+    // The steering has weight: a key turns it smoothly, and a thumb that shakes does not shake it. It comes back slower than it goes
+    const turned = clamp(hand.steer, -1, 1);
+    me.steer = settle(wheel, turned, turned * wheel.at < 0 || Math.abs(turned) > Math.abs(wheel.at) ? 14 : 5, dt);
     const v0 = me.speed, bend = route.bend(me.s), [u0, w0, h0] = [me.u, me.v, me.h], road = route.at(me.s)[2], off = shortest(me.h - road), rest = goal() - along;
 
     // How far you can go to either side: the edges, a little ahead too, and whoever is beside you
@@ -126,6 +126,9 @@ export function createRide({ route, rnd, many }) {
       } else if (ahead > 0 && apart < wide) {
         const gap = ahead - long - 1.1, cap = gap < 0 ? Math.max(0, o.speed + gap * 2) : Math.sqrt(o.speed ** 2 + 2 * 4.2 * gap);
         if (cap < free) { free = cap; first = o; }
+      } else if (Math.abs(ahead) < long + 3) { // not beside you yet, or not any more: it narrows your way little by little
+        const loose = ((Math.abs(ahead) - long - 0.7) / 2.3) * 2.5;
+        if (o.d < me.d) lo = Math.max(lo, o.d + wide - loose); else hi = Math.min(hi, o.d - wide + loose);
       }
     }
     may = Math.min(may, free);
@@ -155,8 +158,8 @@ export function createRide({ route, rnd, many }) {
     let want = me.steer * most - bend * me.speed * me.speed * 0.016; // in a bend it drifts out a little until you steer in
     if (rest < 26) { const k = clamp((26 - rest) / 12, 0, 1); want += (clamp((a0 - me.d) * 0.22, -0.3, 0.3) - want) * k; } // to the kerb by itself
     if (lo > hi) lo = hi = (lo + hi) / 2;
-    want = clamp(want, -limit(me.d - lo), limit(hi - me.d));
-    const rate = clamp(bend * me.speed / Math.max(0.5, 1 - bend * me.d) + (want - off) * 4.2, -me.speed / 2.3, me.speed / 2.3);
+    const asked = want; want = clamp(want, -limit(me.d - lo), limit(hi - me.d));
+    const rate = clamp(bend * me.speed / Math.max(0.5, 1 - bend * me.d) + clamp((want - off) * (want === asked && Math.abs(want) < Math.abs(off) && want * off >= 0 ? BACK : OUT), -SIDE / v, SIDE / v), -me.speed / 2.3, me.speed / 2.3);
     me.turning += (rate - me.turning) * Math.min(1, dt * 14);
     me.h += me.turning * dt;
     me.u += Math.cos(me.h) * me.speed * dt; me.v += Math.sin(me.h) * me.speed * dt;

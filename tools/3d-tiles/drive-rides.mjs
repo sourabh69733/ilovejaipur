@@ -1,9 +1,12 @@
 // Drives the auto-rickshaw by Hawa Mahal without a screen, badly, and checks every step of every ride:
 // it never touches a vehicle or a person, never leaves the road, never stays stuck, and always gets there.
+// Then it steers it as people do and measures how much it sways.
 //   node tools/3d-tiles/drive-rides.mjs [rides of each kind, 40 if left out]
 // The same rides in a browser, with the real crowd, the camera and the walls: node tools/3d-tiles/check-drive.mjs
-import { createRoute, HALF } from '../../jaipur-3d-map/drive/route.js';
+import { createRoute, shortest, HALF } from '../../jaipur-3d-map/drive/route.js';
 import { createRide, gapOf } from '../../jaipur-3d-map/drive/ride.js';
+import { createSway } from '../../jaipur-3d-map/drive/sway.js';
+import { swings } from './swings.mjs';
 
 const many = +(process.argv[2] ?? 40), route = createRoute();
 export const DRIVERS = { // what each does with the controls. t: seconds, r: random numbers, m: where they are
@@ -59,6 +62,42 @@ for (const name of names) {
   const mid = (l) => l.sort((x, y) => x - y)[Math.floor(l.length / 2)];
   console.log(`${name.padEnd(18)}${`${mid(times).toFixed(0)} (${times[0].toFixed(0)}-${times.at(-1).toFixed(0)})`.padEnd(13)}${mid(speeds).toFixed(0).padEnd(6)}${(brakes / many).toFixed(1).padEnd(15)}${`${least.toFixed(2)} m`.padEnd(11)}${still.toFixed(1)} s${[...problems.values()].map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
   bad += problems.size;
+}
+
+/* ---------- how much it sways, 60 frames a second ---------- */
+const DEG = 180 / Math.PI, straight = (s) => [-6, -3, 0, 4, 8].every((d) => Math.abs(route.bend(s + d)) < 0.012), curve = (x) => Math.sign(x) * Math.abs(x) ** 1.25;
+export const HANDS = { // a key tapped, held and let go, and a thumb that drags. The most swings of the body in 10 seconds
+  'keys tapped': [(t) => (t % 1.6 < 0.35 ? (Math.floor(t / 1.6) % 2 ? -1 : 1) : 0), 7.5], 'keys held 1.5 s': [(t) => (t % 5 < 1.5 ? (Math.floor(t / 5) % 2 ? -1 : 1) : 0), 6.5],
+  'thumb dragged': [(t) => curve(Math.sin(t * 1.3) * 0.7), 6.5], 'hands off': [() => 0, 3],
+};
+console.log(`\n${'steering'.padEnd(18)}most lean  swings in 10 s  view off the road  dips`);
+for (const [name, [steer, most]] of Object.entries(HANDS)) {
+  let lean = 0, dip = 0, count = 0, seconds = 0, off = [];
+  for (let seed = 1; seed <= Math.max(6, many); seed++) {
+    let k = seed * 7919, t = 0; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; };
+    const ride = createRide({ route, rnd, many: [30, 52, 76][seed % 3] }), sway = createSway(), body = [], { me } = ride;
+    while (ride.stage !== 'done' && t < 300) {
+      ride.step(1 / 60, { steer: steer(t) }); t += 1 / 60;
+      const road = route.at(me.s)[2]; sway.step(1 / 60, me, road, route.at(me.s + me.speed * 0.4)[2]);
+      if (ride.stage !== 'ride') continue;
+      body.push(sway.roll * DEG); lean = Math.max(lean, Math.abs(sway.roll) * DEG); dip = Math.max(dip, Math.abs(sway.pitch) * DEG);
+      if (me.speed > 3 && straight(me.s)) off.push(Math.abs(shortest(sway.view - road)) * DEG);
+    }
+    count += swings(body, 0.5); seconds += body.length / 60;
+  }
+  const often = count / seconds * 10, view = off.sort((x, y) => x - y)[Math.floor(off.length * 0.99)], problems = [];
+  if (lean > 3) problems.push(`leans ${lean.toFixed(1)} degrees`); if (often > most) problems.push(`swings ${often.toFixed(1)} times in 10 seconds`); if (view > 12) problems.push(`the view swings ${view.toFixed(0)} degrees off the road`); if (dip > 2.2) problems.push(`dips ${dip.toFixed(1)} degrees`);
+  console.log(`${name.padEnd(18)}${lean.toFixed(1).padEnd(11)}${often.toFixed(1).padEnd(16)}${view.toFixed(1).padEnd(19)}${dip.toFixed(1)}${problems.map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
+  bad += problems.length;
+}
+{ // on an empty straight: steer for 0.8 s and let go. It leans out, back once, and that is it, and it is quick enough to go round something
+  const ride = createRide({ route, rnd: Math.random, many: 0 }), sway = createSway(), { me } = ride, step = (steer) => { ride.step(1 / 60, { steer }); sway.step(1 / 60, me, route.at(me.s)[2], route.at(me.s + me.speed * 0.4)[2]); };
+  for (let k = 0; k < 9000 && !(ride.stage === 'ride' && me.speed > 7.5 && straight(me.s) && straight(me.s + 45)); k++) step(0);
+  const from = me.d, body = []; let aside = 0;
+  for (let k = 0; k < 330; k++) { step(k < 48 ? -Math.sign(from) : 0); body.push(sway.roll * DEG); if (k === 59) aside = Math.abs(me.d - from); }
+  const n = swings(body, 0.3), left = Math.max(...body.slice(210).map(Math.abs)) ;
+  console.log(`steered 0.8 s and let go: ${aside.toFixed(2)} m to the side after 1 s, ${n} swings, ${left.toFixed(1)} degrees left after 2.7 s`);
+  if (aside < 1.4) { bad++; console.log('  NOT RIGHT  too slow to go round something'); } if (n > 2 || left > 0.35) { bad++; console.log('  NOT RIGHT  it swings on after you let go'); }
 }
 console.log(`${names.length * many} rides, ${bad} problem${bad === 1 ? '' : 's'}`);
 process.exit(bad ? 1 : 0);

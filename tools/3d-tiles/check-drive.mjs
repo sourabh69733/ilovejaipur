@@ -1,11 +1,13 @@
 // Drives the auto by Hawa Mahal in Chrome, on the real street with the real crowd, badly, and checks every step:
 // it touches no vehicle and no person, stays on the road, never gets stuck, and the camera is never inside anything.
+// It also steers with a thumb and with the keys, as people do, and measures how much the auto and the view sway.
 //
 //   node tools/3d-tiles/check-drive.mjs          20 rides, about two minutes
 //   node tools/3d-tiles/check-drive.mjs 60       as many as you like
 //
 // Needs Node 22 and Google Chrome. The rides run as fast as they can be worked out. drive-rides.mjs is the same without a browser.
 import { check, wait, main, open, walk, BASE } from './browser.mjs';
+import { swings } from './swings.mjs';
 
 const rides = +(process.argv[2] ?? 20);
 const DRIVE = `
@@ -42,7 +44,40 @@ const DRIVE = `
   out.time = D.ride.time; out.all = t;
   return out;`;
 
+// The same three ways to steer with a thumb and with the keys. Real events, 60 steps a second
+const SWAY = `
+  const swings = ${swings}, D = jaipur.places.drive(), { crowd } = jaipur.places, cam = jaipur.camera, box = document.querySelector('#drive'), DEG = 180 / Math.PI, dt = 1 / 60, FULL = THUMB ? 62 : 0, out = {};
+  const WAYS = { tapped: (t) => (t % 1.6 < 0.35 ? (Math.floor(t / 1.6) % 2 ? -1 : 1) : 0), 'held 1.5 s': (t) => (t % 5 < 1.5 ? (Math.floor(t / 5) % 2 ? -1 : 1) : 0), 'hands off': () => 0, ...(FULL && { dragged: (t) => Math.sin(t * 1.3) * 0.7 }) };
+  const point = (type, x) => (type === 'pointerdown' ? box : window).dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: x, clientY: 300, bubbles: true, cancelable: true })), send = (type, key) => dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+  let down = false, last = 0;
+  const steer = (to, name) => {
+    if (THUMB) { const on = to !== 0 || name === 'dragged'; if (on && !down) point('pointerdown', 180); if (on) point('pointermove', 180 + to * FULL); if (!on && down) point('pointerup', 180); down = on; return; }
+    if (to === last) return; if (last) send('keyup', last < 0 ? 'a' : 'd'); if (to) send('keydown', to < 0 ? 'a' : 'd'); last = to;
+  };
+  for (const [name, f] of Object.entries(WAYS)) {
+    D.begin(); down = false; let t = 0, lean = 0, tilt = 0; const body = [];
+    while (D.ride.stage !== 'done' && t < 200) {
+      steer(f(t), name); D.frame(dt); crowd.move(dt, { camera: cam, y: 0, sun: null }); t += dt;
+      tilt = Math.max(tilt, Math.abs(cam.matrixWorld.elements[1])); // how far the horizon is from level
+      if (D.ride.stage === 'ride') { body.push(D.sway.roll * DEG); lean = Math.max(lean, Math.abs(D.sway.roll) * DEG); }
+    }
+    steer(0, ''); out[name] = { lean, often: swings(body, 0.5) / body.length * 600, tilt: tilt * DEG, done: D.ride.stage === 'done' };
+  }
+  D.begin(); return out;`;
+
 await main(async (b) => {
+  console.log(`\nsteering                         most lean  swings in 10 s  horizon off level`);
+  for (const [w, h, mobile] of [[390, 844, true], [844, 390, true], [1280, 740, false]]) {
+    await b.size(w, h, mobile);
+    await open(b, 'hawa-mahal'); await walk(b); await b.run('jaipur.places.goDrive()');
+    if (!await b.until('jaipur.places.drive()', 'the auto', 20)) return;
+    for (const [name, o] of Object.entries(await b.run(SWAY.replaceAll('THUMB', String(mobile))))) {
+      const what = `${w}x${h}, ${mobile ? 'thumb' : 'keys'} ${name}`;
+      console.log(`${what.padEnd(33)}${o.lean.toFixed(1).padEnd(11)}${o.often.toFixed(1).padEnd(16)}${o.tilt.toFixed(2)}`);
+      check(o.done, `${what}: does not get there`);
+      check(o.lean <= 3 && o.often <= (name === 'hands off' ? 4 : 8) && o.tilt < 0.1, `${what}: it sways: leans ${o.lean.toFixed(1)} degrees, ${o.often.toFixed(1)} swings in 10 s, horizon ${o.tilt.toFixed(2)} degrees`);
+    }
+  }
   for (const [w, h, mobile, time] of [[390, 844, true, '17:00'], [1280, 740, false, '20:00']]) {
     await b.size(w, h, mobile);
     await open(b, 'hawa-mahal');

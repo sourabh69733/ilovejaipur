@@ -193,7 +193,8 @@ It comes with the map. The rest loads when somebody starts to talk: `talk.js` is
 ## Driving an auto
 
 `jaipur-3d-map/drive/` loads only when somebody presses "Drive an auto" at Hawa Mahal or walks up to the auto parked across the road. `route.js` is
-the way round (772 m: the Hawa Mahal road, Badi Chaupar, Johari Bazaar and back), `ride.js` is how the auto and the traffic drive, `fares.js` is the
+the way round (772 m: the Hawa Mahal road, Badi Chaupar, Johari Bazaar and back), `ride.js` is how the auto and the traffic drive, `sway.js` is how it
+leans and where the camera looks, `fares.js` is the
 passengers and what they say, `drive.js` is what you see and do. The lanes of the usual traffic are in `real/lanes.js`.
 
 - Turn it off: `data-drive="off"` on `<html>` in index.html. The parked auto goes too.

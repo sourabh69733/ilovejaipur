@@ -2,7 +2,8 @@
 // Loaded only when somebody asks for it. While it is open its own traffic is on the road in place of the usual one.
 import { Group, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, Vector3, Sphere, Frustum } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
 import { createRoute } from './route.js';
-import { createRide, KINDS, CRUISE, FAST } from './ride.js';
+import { createRide, KINDS, FAST } from './ride.js';
+import { createSway } from './sway.js';
 import FARES from './fares.js';
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -48,10 +49,12 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
 
   /* ---------- a ride ---------- */
   let ride, fare, person, stage, told, gone = false, clock = 0, rested = 0, shown = 0, lines = [];
-  const eye = { turn: 0, back: 6, side: 0, roll: 0, first: true }, sway = { roll: 0, dRoll: 0, pitch: 0, dPitch: 0, speed: 0, pull: 0 };
+  const eye = { back: 6, first: true };
+  let sway;
   const SEAT = -0.62, DOOR = 1.15; // metres behind the middle, and to the kerb side
   function begin() {
     ride = createRide({ route, rnd: Math.random, many });
+    sway = createSway({ still });
     fare = FARES[turnOf++ % FARES.length];
     stage = ''; told = new Set(); lines = []; words.hidden = true; eye.first = true; helped = 0;
     crowd.remove('fare');
@@ -158,24 +161,19 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
   };
 
   /* ---------- the camera ---------- */
-  // Behind and above, higher than any vehicle, so it cannot end up in one. It swings round a moment after you.
+  // Behind and above, higher than any vehicle, so it cannot end up in one. Which way it looks is in sway.js: the horizon stays level.
   function look(dt) {
-    const { me } = ride, tall = camera.aspect < 0.8, long = tall ? 6.6 : 5.9, high = tall ? 3.5 : 2.95, k = still ? 1 : 1 - Math.exp(-dt * 3.4), fast = still ? 0 : clamp((me.speed - 5) / (FAST - 5), 0, 1); // it only comes alive above 18 km/h
-    if (eye.first) Object.assign(eye, { turn: me.h, back: long, side: 0, roll: 0 });
-    eye.turn += shortest(me.h - eye.turn) * (eye.first ? 1 : k);
-    eye.back += ((still ? long : long + (me.speed - sway.pull) * 0.12 + fast * 0.5) - eye.back) * (still ? 1 : 1 - Math.exp(-dt * 4));
-    // To the outside of a bend and tilted into it, a little
-    const turn = clamp(me.force / 5, -1, 1) * fast, soft = still ? 1 : 1 - Math.exp(-dt * 2.6);
-    eye.side += (-turn * 0.45 - eye.side) * soft; eye.roll += (-turn * 0.03 - eye.roll) * soft;
+    const { me } = ride, tall = camera.aspect < 0.8, long = tall ? 6.6 : 5.9, high = tall ? 3.5 : 2.95, fast = still ? 0 : clamp((me.speed - 5) / (FAST - 5), 0, 1), { view, aside } = sway; // it only comes alive above 18 km/h
+    if (eye.first) eye.back = long;
     eye.first = false;
+    eye.back += ((still ? long : long + (me.speed - sway.pull) * 0.12 + fast * 0.5) - eye.back) * (still ? 1 : 1 - Math.exp(-dt * 4));
     let back = eye.back;
-    const place = (b) => { const [x, z] = street.world(me.u - Math.cos(eye.turn) * b - Math.sin(eye.turn) * eye.side, me.v - Math.sin(eye.turn) * b + Math.cos(eye.turn) * eye.side); return [x, high, z]; };
+    const place = (b) => { const [x, z] = street.world(me.u - Math.cos(view) * b - Math.sin(view) * aside, me.v - Math.sin(view) * b + Math.cos(view) * aside); return [x, high, z]; };
     for (let b = 1.6; b <= back; b += 0.3) if (street.wall(...place(b))) { back = Math.max(1.6, b - 0.4); break; }
     camera.position.set(...place(back));
-    const lead = 7 + fast * 2, mid = eye.turn + shortest(me.h - eye.turn) * 0.45, [x, z] = street.world(me.u + Math.cos(mid) * lead, me.v + Math.sin(mid) * lead);
+    const lead = 7 + fast * 2, [x, z] = street.world(me.u + Math.cos(view) * lead, me.v + Math.sin(view) * lead);
     camera.fov = (tall ? 66 : 52) + fast * 7;
     camera.lookAt(x, tall ? 0.75 : 1.05, z);
-    if (eye.roll) camera.rotateZ(eye.roll);
     camera.updateMatrixWorld();
   }
 
@@ -215,19 +213,13 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     mine.rotation.y = Math.atan2(Math.cos(me.h), Math.sin(me.h));
     put(underMine, matrix.makeRotationY(mine.rotation.y).setPosition(mine.position));
   }
-  // It leans out of a bend, dips when it brakes and shakes with its engine. Springs, so it settles a moment later.
+  // It leans out of a bend, dips when it brakes and shakes with its engine (sway.js)
   function lean(dt) {
-    const { me } = ride, change = clamp((me.speed - sway.speed) / Math.max(dt, 0.004), -9, 4);
-    sway.speed = me.speed; sway.pull += (me.speed - sway.pull) * Math.min(1, dt * 2.2);
-    if (still) { body.rotation.set(0, 0, 0); body.position.y = 0; } else {
-      const run = me.speed / CRUISE;
-      sway.dRoll += ((clamp(-me.force * 0.015, -0.1, 0.1) - sway.roll) * 95 - sway.dRoll * 9) * dt; sway.roll += sway.dRoll * dt;
-      sway.dPitch += ((clamp(change * 0.0065, -0.05, 0.03) - sway.pitch) * 110 - sway.dPitch * 9) * dt; sway.pitch += sway.dPitch * dt;
-      const bump = Math.sin(clock * 9.1) * Math.sin(clock * 3.7 + 1) * 0.011 * run + Math.sin(clock * 74) * 0.0016 * (1 - run * 0.7);
-      body.rotation.set(sway.roll + Math.sin(clock * 6.3) * 0.006 * run, 0, sway.pitch + bump * 0.6);
-      body.position.y = 0.012 * run + bump;
-    }
-    fork.rotation.y += (-clamp(me.steer * 0.42 + me.turning * 0.25, -0.6, 0.6) - fork.rotation.y) * Math.min(1, dt * 12);
+    const { me } = ride;
+    sway.step(dt, me, route.at(me.s)[2], route.at(me.s + me.speed * 0.4)[2]);
+    body.rotation.set(sway.roll, 0, sway.pitch);
+    body.position.y = sway.lift;
+    fork.rotation.y += (-clamp(me.steer * 0.42 + me.turning * 0.15, -0.6, 0.6) - fork.rotation.y) * Math.min(1, dt * 12);
   }
 
   function leave() {
@@ -263,7 +255,7 @@ export async function createDrive({ box, stretch, street, camera, canvas, nav, c
     leave,
     begin,
     focus: () => (box.querySelector('h2') ?? brake).focus({ preventScroll: true }),
-    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get hand() { return hand(); }, route,
+    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get hand() { return hand(); }, get sway() { return sway; }, route,
     // For a postcard: you across the road from Hawa Mahal, where the auto has stopped
     get you() { const { u, v } = street.STANDS.hawa, [x, z] = street.world(u, v); return { x, y: street.floor(x, z), z }; },
     get turn() { return street.STANDS.hawa.turn; },
