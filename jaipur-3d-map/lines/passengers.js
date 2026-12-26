@@ -10,15 +10,12 @@
 export const rider = {
   start: {
     both: [
-      ['Meter chalu karo. Natak baad mein.', 'Start the meter. Drama later.'],
       ['Zinda pahunchana. Baaki sab chalega.', "Get me there alive. I'm not fussy about the rest."],
-      ['Brake hai na? Dikhao.', 'You do have brakes? Show me.'],
       ['Is auto ko fitness kisne di?', 'Who passed this auto as roadworthy?'],
       ['Darwaza kahan hai? ...Achha. Nahi hai.', "Where's the door? ...I see. There isn't one."],
     ],
     full: [
       ['Brake hai, bhenchod, ya dua se rukta hai?', 'Are there brakes, for fuck\'s sake, or just prayer?'],
-      ['Kaunsa chutiya isko auto bolta hai?', 'Which fucker calls this an auto?'],
     ],
     shareef: [
       ['Seat belt ki jagah rassi hai. Theek hai.', "There's a rope instead of a seat belt. Fine."],
@@ -30,11 +27,9 @@ export const rider = {
       ['Uski moochh ke baal gin liye maine.', 'I counted the hairs in his moustache.'],
       ['Brake! Beech wali! Koi bhi wali!', 'Brake! The middle one! Any one!'],
       ['Itna paas? Chumma dena tha kya?', 'That close? Were you going to kiss it?'],
-      ['Paidal chalna yaad aa raha hai.', "I'm starting to miss walking."],
     ],
     full: [
       ['Bhenchod, [please] brake maar!', 'Motherfucker, please brake!'],
-      ['Saamne dekh, lavde, mujhe nahi!', 'Look ahead, dickhead, not at me!'],
       ['Phat gayi, bhenchod! Abhi bhi phat rahi hai!', "I shat myself, fuck! I'm still at it!"],
     ],
     shareef: [
@@ -50,13 +45,11 @@ export const rider = {
       ['Ek daant gira hai. Mera nahi hai.', "There's a tooth down here. It isn't mine."],
     ],
     full: [
-      ['Abe lavde, thok diya na!', 'You dickhead, you hit it!'],
       ['Itna mat thok, pyaar se kar!', "Don't bang so hard! Be gentle!"],
       ['Gaand sunn ho gayi. Achha hi hua, bhosdike.', 'My arse has gone numb. Just as well, fucker.'],
     ],
     shareef: [
       ['Teri [driving] ke kya kehne!', 'What can one say about your driving!'],
-      ['Thoda aur thok, abhi hosh baaki hai.', "Hit it again, I'm still conscious."],
     ],
   },
   crash: {
@@ -70,7 +63,6 @@ export const rider = {
       ['Bhenchod! Bhenchod! BHENCHOD!', 'Fuck! Fuck! FUCK!'],
       ['Brake naam ki cheez hoti hai, madarchod!', "There's a thing called brakes, motherfucker!"],
       ['Lag gaye lode. Dono ke.', "Well, we're fucked. Both of us."],
-      ['Yeh kaunsa shortcut tha, chutiye?', 'What kind of shortcut was that, fucker?'],
     ],
     shareef: [
       ['Tere [auto] ki aisi ki taisi!', 'A curse on your auto!'],
@@ -80,7 +72,6 @@ export const rider = {
   fruit: {
     both: [
       ['Fruit chaat ban gayi. Masala bhi daal do.', "That's a fruit salad. Now add the spices."],
-      ['Thele ne kya bigaada tha tera?', 'What did that cart ever do to you?'],
       ['Doctor ne roz ek fal bola tha. Ek.', 'The doctor said one fruit a day. One.'],
     ],
     full: [
@@ -97,10 +88,8 @@ export const rider = {
       ['GPS ro raha hai. Suno.', 'The GPS is crying. Listen.'],
       ['Truck se aankh mat milao!', "Don't stare down the truck!"],
       ['Saamne wale sab hamein dekh rahe hain.', 'Everyone ahead is looking straight at us.'],
-      ['Left chalte hain yahan! Left!', 'We drive on the left here! The left!'],
     ],
     full: [
-      ['Ulta chal raha hai, chutiye!', "You're going the wrong way, fucker!"],
       ['Truck aa raha hai. Bada hai, bhenchod.', "There's a truck coming. It's fucking big."],
     ],
     shareef: [
@@ -113,46 +102,36 @@ export const rider = {
       ['Meter chal raha hai, auto nahi.', "The meter's moving. The auto isn't."],
       ['Auto pe kabootar baith gaya.', 'A pigeon has settled on us.'],
       ['Itni der mein toh Mahal khud aa jaata.', 'By now the palace could have come to us.', 'not groom'],
-      ['Chai mangwa loon?', 'Shall I send for tea?', 'not groom'],
     ],
     full: [
       ['Kabootar ne ande de diye, lavde. Chal!', "The pigeon's laid eggs, dickhead. Go!"],
-      ['Aage badh, bhosdike, jad nikal aayi!', "Move, fucker, we're growing roots!"],
     ],
     shareef: [
       ['Kabootar ne ande de diye. Ab mat hilna.', "The pigeon has laid eggs. Don't move now."],
-      ['Chaliye huzoor, jad nikal aayi!', "Move, your highness, we're growing roots!"],
     ],
   },
   speeding: {
     both: [
-      ['Teen pahiye hain, bhai! Sirf teen!', 'Three wheels, brother! Only three!'],
       ['Isko kisi ne bataya nahi ki yeh auto hai.', "Nobody has told this thing that it's an auto."],
       ['Purse gir gaya. Do mod pehle.', 'My purse fell out. Two bends ago.'],
-      ['Mahal bhaag nahi raha! Dheere!', "The palace isn't running away! Slow down!", 'not groom'],
     ],
     full: [
       ['Gaand mein aag lagi hai kya? Dheere!', 'Is your arse on fire? Slow down!'],
       ['Gaal kaan tak pahunch gaye, bhenchod!', 'My cheeks have reached my ears, fuck!'],
-      ['Dheere, madarchod! Auto hai yeh!', 'Slow down, motherfucker! This is an auto!'],
     ],
     shareef: [
-      ['Peeche bhoot pada hai kya? Dheere!', 'Is a ghost chasing you? Slow down!'],
       ['Dheere! Pet pichhle mod pe reh gaya!', 'Slow down! I left my stomach at that bend!'],
     ],
   },
   cow: {
     both: [
       ['Isko pata hai road kiski hai.', 'She knows whose road this is.'],
-      ['Horn mat de, bura maan jaayegi.', "Don't honk, she'll take it personally."],
       ['Woh soch rahi hai. Time do.', 'She is thinking. Give her time.'],
     ],
     full: [['Gaay ko nahi, tujhe bola, chutiye!', 'Not the cow. I meant you, fucker!']],
-    shareef: [['Gaay shaant hai. Tu bhi seekh.', 'The cow is calm. Learn from her.']],
   },
   baraat: {
     both: [
-      ['Do minute ruk, main bhi naach loon.', 'Two minutes, let me have a dance.', 'not groom'],
       ['Chacha road pe hi naagin ban gaye.', "Uncle's doing the snake dance, in the road."],
       ['Dulha kahan hai? Kisi ne dekha hai?', "Where's the groom? Has anybody checked?", 'not groom'],
     ],
@@ -163,7 +142,6 @@ export const rider = {
     both: [
       ['Vote maangne toh paidal aaya tha.', 'He came on foot when he wanted votes.'],
       ['Itni security? Isko darr kis se hai?', 'So much security? Who is he afraid of?'],
-      ['Ek neta, bees gaadi, sau gaali.', 'One politician, twenty cars, a hundred curses.'],
     ],
     full: [['Kaunsa chutiya itna zaroori hota hai?', 'What fucker is ever that important?']],
     shareef: [['Bees gaadi. Andar ek aadmi, ek samosa.', 'Twenty cars. Inside, one man and one samosa.']],
@@ -172,7 +150,6 @@ export const rider = {
     both: [
       ['Gaddha purana hai. Udghatan naya hoga.', "Old pothole. There'll be a new opening ceremony."],
       ['Usme machhli thi. Maine dekhi.', 'There was a fish in there. I saw it.'],
-      ['Yahan astronaut practice karte hain.', 'This is where astronauts practise.'],
     ],
     full: [['Contractor chutiya, gaddha professional.', "The contractor's a fucker. The hole's a pro."]],
     shareef: [['Road kachchi, gaddha pakka.', 'Shoddy road. First-class pothole.']],
@@ -180,7 +157,6 @@ export const rider = {
   erickshaw: {
     both: [
       ['Battery gayi ya biwi ka phone aaya?', 'Dead battery, or did his wife call?'],
-      ['Beech road pe parking. Wah.', 'Parked in the middle of the road. Bravo.'],
       ['Iska aage jaane ka irada nahi hai.', 'He has no intention of going on.'],
     ],
     full: [['Beech raaste mein dhokha de gaya, lavda.', 'Let us down half way, the dickhead.']],
@@ -199,7 +175,6 @@ export const rider = {
     both: [
       ['Helmet kohni pe hai. Kohni bach jaayegi.', 'His helmet is on his elbow. The elbow will live.'],
       ['Ulta aa raha hai, aur horn bhi de raha hai!', "He's on the wrong side, and he's honking at US!"],
-      ['Phone kandhe mein, scooter hawa mein.', 'Phone on his shoulder, scooter in the air.'],
     ],
     full: [['Chutiye, hum sahi side pe hain! Pehli baar!', "Fucker, we're on the right side! For once!"]],
     shareef: [['Hum sahi side pe hain! Pehli baar!', "We're on the right side! For once!"]],
@@ -209,7 +184,6 @@ export const rider = {
       ['Itne mein toh auto khareed loon!', 'I could buy the auto for that!'],
       ['Meter chhutti pe hai? Kab aayega?', 'The meter is on holiday? When is it back?'],
       ['Do sau? Petrol mein kesar daalte ho kya?', 'Two hundred? Do you put saffron in the petrol?'],
-      ['Pachaas! Jaun? Sach mein jaun?', "Fifty! I'll walk away! I really will!"],
     ],
     full: [['Mere maathe pe chutiya likha hai kya?', "Is there 'fucker' written on my forehead?"]],
     shareef: [['Mere maathe pe tourist likha hai kya?', "Is there 'tourist' written on my forehead?"]],
@@ -218,7 +192,6 @@ export const rider = {
     both: [
       ['Utaro mujhe, paidal theek hoon!', "Let me out, I'm fine on foot!"],
       ['Kiraya rakh. Jaan mujhe de.', "Keep the fare. I'll keep my life."],
-      ['Bas! Isse achha bus pe latak jaun.', "Enough! I'd rather hang off a bus."],
     ],
     full: [
       ['Rok, madarchod! Yahin utaar!', 'Stop, motherfucker! Let me out here!'],
@@ -230,32 +203,26 @@ export const rider = {
     both: [
       ['Pahunch gaye. Dono kidney ke saath.', 'We made it. With both kidneys.'],
       ['Kuch toota nahi. Shak ho raha hai.', "Nothing broke. I'm suspicious."],
-      ['Paanch star. Ek horn ke liye extra.', 'Five stars. One extra for the horn.'],
       ['Yeh lo tip. Naya horn mat lena.', "Here's a tip. Don't buy a louder horn.", 'not student'],
     ],
     full: [
       ['Gaand salamat, dil khush. Rakh tip.', 'Arse intact, heart happy. Keep the tip.', 'not student'],
-      ['Kya chalata hai, bhosdike! Dil le gaya!', "You drive like a dream, fucker! I'm in love!"],
     ],
     shareef: [
       ['Haddi salamat, dil khush. Rakh tip.', 'Bones intact, heart happy. Keep the tip.', 'not student'],
-      ['Aaj [auto] mein maza aa gaya!', 'That was fun, in the auto, today!'],
     ],
   },
   arriveBad: {
     both: [
       ['Pahunch gaye. Kaise, mat poochho.', "We arrived. Don't ask how."],
       ['Ek star. Woh bhi horn ke liye.', "One star. And that's for the horn."],
-      ['Zameen! Pyaari zameen!', 'Ground! Sweet, lovely ground!'],
       ['Kiraya ab doctor ko jaayega.', 'Your fare is going to my doctor now.'],
     ],
     full: [
       ['Auto tera, gaand meri, nuksaan mera.', 'Your auto, my arse, my loss.'],
-      ['Paise? Sharm bech di kya, bhosdike?', 'Money? Have you sold your shame, motherfucker?'],
     ],
     shareef: [
       ['Auto tera, kamar meri, nuksaan mera.', 'Your auto, my back, my loss.'],
-      ['Paise? Himmat toh dekho iski!', 'You want money? The nerve!'],
     ],
   },
 };
@@ -265,7 +232,6 @@ export const rider = {
 export const aunty = {
   start: {
     both: [
-      ['Achaar hai saath mein. Dheere chalana.', "I'm carrying pickle. Drive gently."],
       ['Shaadi hui? Chala, dekh ke rishta bataungi.', "Married? Drive. I'll judge, then find a match."],
       ['Seedha chalana. Main dekh rahi hoon.', "Drive straight. I'm watching you."],
     ],
@@ -288,7 +254,6 @@ export const aunty = {
   },
   bump: {
     both: [
-      ['Beta, yeh auto hai ya washing machine?', 'Son, is this an auto or a washing machine?'],
       ['Kamar gayi. Achaar theek hai.', 'My back is gone. The pickle is fine.'],
       ['Kisne sikhaya tujhe? Naam bata uska.', 'Who taught you to drive? Give me his name.'],
     ],
@@ -303,10 +268,8 @@ export const aunty = {
     ],
     full: [
       ['Kamine, yeh mujhse badla le raha hai kya?', 'You rascal, is this revenge on me for something?'],
-      ['Haraami! Nani ke haath ka achaar tha!', "You bastard! That was my granny's own pickle!"],
     ],
     shareef: [
-      ['Nalayak! Nani ke haath ka achaar tha!', "You pest! That was my granny's own pickle!"],
       ['Maine kya bigaada tha tera, beta?', 'What did I ever do to you, son?'],
     ],
   },
@@ -317,8 +280,6 @@ export const aunty = {
       ['Tamatar daba ke dekha? Pake hue the.', 'Did you feel those tomatoes? They were ripe.'],
       ['Isse pooch, kal kitne baje aata hai.', 'Ask him what time he is here tomorrow.'],
     ],
-    full: [['Tamatar assi rupaye kilo hai, saale!', 'Tomatoes are eighty rupees a kilo, you sod!']],
-    shareef: [['Tamatar assi rupaye kilo hai, nalayak!', 'Tomatoes are eighty rupees a kilo, you pest!']],
   },
   wrongSide: {
     both: [
@@ -331,7 +292,6 @@ export const aunty = {
   },
   still: {
     both: [
-      ['Chal bhi! Achaar pak gaya itni der mein!', 'Move! My pickle has matured by now!'],
       ['Ruk gaya? Chal, rishte ki baat karte hain.', "Stopped? Good. Let's discuss your marriage."],
       ['Itni der mein sweater bun jaata.', 'I could have knitted a sweater by now.'],
     ],
@@ -360,7 +320,6 @@ export const aunty = {
       ['Pachaas. Aur achaar chakha dungi.', 'Fifty. And a taste of the pickle.'],
     ],
     full: [['Pehle muh dhoke aa, haramkhor!', 'Go and wash your face first, you crook!']],
-    shareef: [['Mahal dekhna hai, beta. Khareedna nahi.', "I'm going to see the palace, son. Not buy it."]],
   },
   quit: {
     both: [['Utaar mujhe! Aur tera rishta cancel!', 'Let me out! And your marriage match is off!']],
@@ -370,20 +329,14 @@ export const aunty = {
   arriveGood: {
     both: [
       ['Wah beta! Meri bhanji se milega?', 'Well done, son! Want to meet my niece?'],
-      ['Achaar bhi khush, main bhi khush.', 'The pickle is happy, and so am I.'],
       ['Itna seedha ladka! Biodata bhej dena.', 'Such a nice straight boy! Send me your CV.'],
     ],
-    full: [['Itna achha chalata hai, saale? Shaadi kar le!', 'You drive this well, you sod? Get married!']],
-    shareef: [['Itna achha chalata hai? Shaadi kar le!', 'You drive this well? Then get married!']],
   },
   arriveBad: {
     both: [
-      ['Zinda hoon. Isme tera koi haath nahi.', "I'm alive. No thanks to you."],
       ['Paise? Pehle teri mummy se baat hogi.', "Money? First I'm talking to your mother."],
       ['Mohalle mein sabko tera naam bataungi.', "I'll tell the whole neighbourhood your name."],
     ],
-    full: [['Kiraya? Ghanta! Achaar ke paise de!', 'Fare, my arse! Pay for my pickle!']],
-    shareef: [['Kiraya? Pehle achaar ke paise de!', 'The fare? First pay for my pickle!']],
   },
 };
 
@@ -394,8 +347,6 @@ export const office = {
       ['Boss ko bola hai dentist ke paas hoon.', "I told my boss I'm at the dentist."],
       ['Nau baje meeting thi. Ab saade das hain.', "My meeting was at nine. It's half past ten."],
     ],
-    full: [['Chal bhai, warna boss gaand maar lega.', 'Drive, or my boss will have my arse.']],
-    shareef: [['Jaldi chal, appraisal khatre mein hai.', 'Hurry, my pay rise is in danger.']],
   },
   nearMiss: {
     both: [
@@ -427,17 +378,14 @@ export const office = {
     ],
     full: [
       ['Sir, main thoda chud gaya hoon. Kal baat?', "Sir, I'm a bit fucked. Can we talk tomorrow?"],
-      ['Bhosdike, laptop company ka hai!', "That's the company's laptop, motherfucker!"],
     ],
     shareef: [
       ['Sir, main thoda [gir] gaya hoon. Kal baat?', "Sir, I've had a small fall. Talk tomorrow?"],
-      ['Arey, laptop company ka hai!', "Hey, that's the company's laptop!"],
     ],
   },
   fruit: {
     both: [
       ['Expense mein daal dunga. Client ke kele.', "I'll expense it. Bananas for the client."],
-      ['Team lunch ho gaya. Sabko bula lo.', "That's the team lunch. Call everybody."],
     ],
     full: [['Nahi sir, mera kela nahi. Thele ka!', "No, sir, not my banana. The cart's!"]],
     shareef: [['Sir, main fruit break pe hoon.', "Sir, I'm on a fruit break."]],
@@ -450,7 +398,6 @@ export const office = {
   still: {
     both: [
       ['Khade rehne ke paise sirf mujhe milte hain.', "I'm the only one who gets paid to stand around."],
-      ['Itna slow toh sirf hamara HR hai.', 'Only our HR is this slow.'],
     ],
     full: [['Meeting mein bhi yahi hota hai, bhenchod.', "It's the same in our fucking meetings."]],
     shareef: [['Meeting mein bhi bilkul yahi hota hai.', "It's exactly the same in our meetings."]],
@@ -469,7 +416,6 @@ export const office = {
   scooter: { both: [['Yeh pakka hamare sales team ka hai.', 'He has to be from our sales team.']] },
   haggle: { both: [
     ['Itna toh mera increment nahi tha.', 'My last pay rise was less than that.'],
-    ['GST bill dega? Tab theek hai.', 'Can I have a tax invoice? Then fine.'],
   ] },
   quit: {
     both: [['Main resign karta hoon. Is auto se.', 'I resign. From this auto.']],
@@ -478,19 +424,14 @@ export const office = {
   },
   arriveGood: {
     both: [
-      ['Time pe pahunch gaya? Boss shak karega.', 'On time? My boss will get suspicious.'],
       ['Itna achha KPI maine kabhi nahi dekha.', 'I have never seen performance like it.'],
     ],
-    full: [['Maza aa gaya bhenchod! Nahi sir, drill se.', 'That was fucking great! No, sir, the drill.']],
-    shareef: [['Kya chalaya! Mera manager ban ja.', 'What driving! Come and be my manager.']],
   },
   arriveBad: {
     both: [
       ['Ab sach mein dentist chahiye.', 'Now I really do need a dentist.'],
       ['Feedback form bhejunga. Do page ka.', "I'll send you a feedback form. Two pages."],
     ],
-    full: [['Meeting bhi chud gayi, main bhi.', 'The meeting got fucked, and so did I.']],
-    shareef: [['Meeting gayi, kamar gayi, main bhi gaya.', "Meeting gone, back gone, and I'm gone too."]],
   },
 };
 
@@ -502,7 +443,6 @@ export const student = {
       ['Exam hai. Syllabus raaste mein padhunga.', "I've an exam. I'll read the syllabus on the way."],
     ],
     full: [['Exam hai, aur aata ghanta kuch nahi.', "I've got an exam and I know fuck all."]],
-    shareef: [['Exam hai, aur aata kuch bhi nahi.', "I've got an exam and I know nothing at all."]],
   },
   nearMiss: {
     both: [
@@ -542,7 +482,6 @@ export const student = {
   },
   fruit: {
     both: [
-      ['Ek kela utha! Subah se bhookha hoon!', "Grab me a banana! I haven't eaten all day!"],
       ['Tetaalis rupaye mein kitne kele aayenge?', 'How many bananas do I get for 43 rupees?'],
     ],
     full: [['Kela gir gaya. Breakup ke baad mera bhi.', "The banana's down. Mine too, since the break-up."]],
@@ -550,13 +489,10 @@ export const student = {
   },
   wrongSide: {
     both: [['Relax. Meri life bhi wrong side pe hai.', "Relax. My whole life's on the wrong side."]],
-    full: [['Abe lode, saamne truck hai!', "There's a truck ahead, dickhead!"]],
-    shareef: [['Bhai, saamne truck hai! Bada wala!', 'Bro, truck ahead! The big kind!']],
   },
   still: {
     both: [
       ['Ruka kyun? Buffering ho raha hai?', 'Why have we stopped? Buffering?'],
-      ['Isse tez toh hostel ka WiFi hai.', 'Even the hostel WiFi is faster than this.'],
     ],
     full: [['Chal na, jhaatu! Exam chhoot jaayega!', "Move, you useless pube! I'll miss my exam!"]],
     shareef: [['Chal na! Exam nahi, canteen band hogi!', "Move! Not the exam, the canteen's closing!"]],
@@ -582,10 +518,8 @@ export const student = {
   arriveGood: {
     both: [
       ['Tu legend hai, bhai. Paise udhaar rahe.', "You're a legend, bro. I'll owe you the money."],
-      ['Time pe pahuncha. Zindagi mein pehli baar.', 'On time. For the first time in my life.'],
       ['Paise kal dunga. Kaunsa kal, mat pooch.', "I'll pay tomorrow. Don't ask which tomorrow."],
     ],
-    full: [['Bhenchod, kya chalata hai! Shaadi kar mujhse!', 'Fuck, you can drive! Marry me!']],
     shareef: [['Kya chalata hai! Mera exam bhi de de!', 'What driving! Sit my exam for me too!']],
   },
   arriveBad: {
@@ -635,10 +569,8 @@ export const groom = {
     ],
     full: [
       ['Suhaagraat gayi maa chudane!', 'Well, there goes the fucking wedding night!'],
-      ['Bhenchod, shaadi se pehle hi barbaad!', "Fuck! Ruined, and I'm not even married yet!"],
     ],
     shareef: [
-      ['Shaadi se pehle hi barbaad kar diya!', "You've ruined me before marriage could!"],
       ['Album mein yeh photo mat daalna!', "Don't put this one in the wedding album!"],
     ],
   },
@@ -667,7 +599,6 @@ export const groom = {
   speeding: {
     both: [
       ['Itni jaldi? Shaadi ka soch toh lene de!', 'So fast? Let me at least think it over!'],
-      ['Dheere! Unko zinda dulha chahiye!', 'Slow down! They want the groom alive!'],
     ],
     full: [['Dheere! Jaldi khatam karna mera kaam hai!', 'Slow down! Finishing too fast is my job!']],
     shareef: [['Sehra udd gaya! Dulha kaun hai ab?', "My veil flew off! So who's the groom now?"]],
@@ -696,15 +627,12 @@ export const groom = {
   },
   arriveGood: {
     both: [
-      ['Time pe aa gaya. Ab koi bahana nahi.', "On time. Now I've got no excuse."],
       ['Pehle bachche ka naam Auto rakhunga!', "I'm naming my first child Auto!"],
     ],
-    full: [['Bhenchod, pahunch gaya! Matlab shaadi pakki?', "Fuck, I'm here! So it's really happening?"]],
     shareef: [['Tu bhi aa! Paneer khatam hone se pehle!', 'Come in too! Before the paneer runs out!']],
   },
   arriveBad: {
     both: [
-      ['Dulhan pehchaanegi nahi. Achha hi hai.', "The bride won't recognise me. Maybe that's good."],
       ['Shaadi baad mein. Pehle plaster.', 'Wedding later. Plaster cast first.'],
     ],
     full: [['Dulhan se pehle tune le li, bhosdike!', 'You screwed me before my bride could, fucker!']],
@@ -726,20 +654,17 @@ export const tourist = {
     ['Is that how buses say hello?', 'I could read its number plate with my nose.'],
     ['Does the horn also do the braking?', 'I have a theory, and I hate it.'],
     ['Was that on purpose?', "Please say it wasn't."],
-    ['I just saw my childhood. Nice garden.', 'My life flashed before my eyes.'],
   ] },
   bump: { both: [
     ['Did we park?', 'We did not park.'],
     ['Was that a speed bump with a number plate?', 'That was a vehicle.'],
     ['Oh, a massage! Is it included?', 'Please stop the massage.'],
-    ['My spine says namaste.', 'Ouch.'],
   ] },
   crash: { both: [
     ['Is this Hawa Mahal?', 'This is not Hawa Mahal.'],
     ['He is drawing around the auto with chalk.', 'I have seen this in films.'],
     ['Nobody looks worried. Should I be?', 'I am worried.'],
     ['Do we swap sweets now, or phone numbers?', "I don't know the custom."],
-    ['My travel insurance has questions.', 'So do I.'],
   ] },
   fruit: { both: [
     ['Oh, breakfast is thrown? How fresh!', 'There is papaya in my ear.'],
@@ -751,19 +676,16 @@ export const tourist = {
     ['Everyone is coming to meet us! So friendly!', 'We are on the wrong side.'],
     ['Why is that truck getting bigger?', 'The other side. Please. The other side.'],
     ['I thought you drove on the left here?', 'So did the truck.'],
-    ['Is this the express lane?', "It is other people's lane."],
   ] },
   still: { both: [
     ['Is this the meditation part?', 'I have never been so calm, or so lost.'],
     ['Here already? I see no palace.', 'We have simply stopped.'],
     ['Take your time. I have found my pulse.', "Let's never move again."],
-    ['I think it is asleep. Should I push?', 'I have good shoes on.'],
   ] },
   speeding: { both: [
     ['Goodbye, hat! He lives here now.', 'The hat is gone.'],
     ['Is it meant to lean like this?', 'One of the wheels is in the air.'],
     ['Lovely sights! All of them stripes!', 'Too fast!'],
-    ['Are we being chased?', 'Nobody is chasing us.'],
   ] },
   cow: { both: [
     ['Is the cow a policeman?', 'She is in charge of the traffic.'],
