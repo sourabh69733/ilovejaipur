@@ -1,6 +1,6 @@
 // A wedding procession over most of the road: dancing guests, a groom on a white mare who is late for his own wedding, lights and a
 // brass band. At first there is no way through. Hoot on the beat three times and they dance you through, or wait: they open by themselves.
-import { clamp, near, put, person, dodge, walk, boxOf, seenFrom, HALF, EDGE } from './common.js';
+import { clamp, near, put, person, dodge, walk, boxOf, seenFrom, HALF, EDGE, gapOf, mine } from './common.js';
 
 const BEAT = 0.6, OPEN = 1.5, PACE = 0.4, WAITS = 4.6; // seconds a beat, half the way they make for you, metres a second, and seconds until they open anyway
 const GUESTS = [[0, -0.86], [0.3, -0.3], [0, 0.3], [0.5, 0.84], [2.1, -0.6], [2.5, 0.05], [5.2, -0.5], [6.6, 0.1]]; // metres on, and across: -1 left edge to 1 right
@@ -72,13 +72,14 @@ export const baraat = {
         after = opened && to_her > 0 && to_her < 7 ? after + dt : after;
         if (after > 7 && !bolts) { bolts = true; w.say(groom, 'baraat-bolts'); }
         const run = bolts && mare.on < 34 ? 8 : 0; mare.on += run * dt;
-        const was = [mare.s, mare.d]; mare.s = s + on + mare.on; mare.d = near(mare.d, hers(mare.s), dt * (run ? 2.4 : 1.1)); put(route, mare);
+        const was = [mare.s, mare.d], held_ = gapOf(mine(me), mare); mare.s = s + on + mare.on; mare.d = near(mare.d, hers(mare.s), dt * (run ? 2.4 : 1.1)); put(route, mare);
         mare.pace = PACE + run;
         if (Math.abs(to_her) < 3 && Math.abs(me.d - mare.d) < mare.wide + HALF.wide + 0.1) { // never into you
           if (Math.abs(me.d - mare.d) < Math.abs(me.d - was[1])) mare.d = was[1];
           if (to_her < 0) { mare.s = was[0]; mare.pace = 0; on -= PACE * dt; }
           put(route, mare);
         }
+        const now = gapOf(mine(me), mare); if (now < 0.05 && now < held_ - 1e-6 && mare.d !== was[1]) { mare.d = was[1]; put(route, mare); }
         mare.step += mare.pace * dt;
         Object.assign(groom, { s: mare.s, d: mare.d, u: mare.u, v: mare.v, h: mare.h, beat });
         if (!greeted && Math.abs(route.ahead(me.s, mare.s)) < 3.5) { greeted = true; w.say(groom, 'baraat-groom'); }
