@@ -24,6 +24,7 @@ export const manualDrivers = (route) => {
     'reverses a lot': (t, r, ride) => (t % 14 < 7 ? { ...sensible(ride, { pass: 1 }) } : { steer: Math.sin(t * 0.7), brake: true }),
     'jittery, manual': (t, r) => ({ steer: r() * 2 - 1, gas: r() < 0.7, brake: r() < 0.12, halt: r() < 0.05 }),
     'changes its mind': (t, r, ride) => (t % 15 < 8 ? { steer: Math.sin(t), gas: t % 5 < 4, brake: t % 5 > 4.4 } : { manual: false, steer: Math.sin(t * 1.7) }), // manual, automatic and back
+    'gives it back': (t, r, ride) => (t % 11 < 6 ? { steer: t % 22 < 11 ? -1 : 1, gas: true } : { manual: false, steer: 0 }), // into the kerb, then automatic from there
   };
   const drivers = {
     sensible: (t, r, ride) => sensible(ride),

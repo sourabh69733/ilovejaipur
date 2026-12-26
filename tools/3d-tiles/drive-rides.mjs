@@ -54,9 +54,9 @@ for (const name of names) {
       for (const [u, v] of standing) if (Math.abs(u - me.u) + Math.abs(v - me.v) < 6 && gapOf(box, [u, v, 0, 0.2, 0.2]) < 0.02) wrong('touches somebody', seed, ride);
       if (me.d < a - 0.2 || me.d > b + 0.2) wrong('leaves the road', seed, ride);
       if (wild) {
-        // Held up: you ask it to go and in 3 seconds it has not gone half a metre
-        if (!(hand.gas || hand.brake) || !/pickup|ride/.test(ride.stage) || Math.hypot(me.u - held[0], me.v - held[1]) > 0.5) held = [me.u, me.v, t];
-        else if (t - held[2] > 3.2) wrong('held up for more than 3 seconds', seed, ride);
+        // Held up: you ask it to go and in 3 seconds it has not gone half a metre. In automatic, for whoever changes to it, 8: it waits for others
+        if (!(hand.gas || hand.brake || hand.manual === false) || !/pickup|ride/.test(ride.stage) || Math.hypot(me.u - held[0], me.v - held[1]) > 0.5) held = [me.u, me.v, t];
+        else if (t - held[2] > (hand.manual === false ? 8 : 3.2)) wrong('held up for more than 3 seconds', seed, ride);
         const all = [me, ...cars.filter((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 40)];
         for (let i = 0; i < all.length; i++) {
           const o = all[i], [p, q] = route.sides(o.s), is = ride.box(o);
