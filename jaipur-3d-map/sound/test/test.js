@@ -2,9 +2,11 @@
 import { createSound } from '../sound.js';
 import { SOUNDS } from '../desk.js';
 import { LINES, SCENES, act } from './scenes.js';
+import { voiceCheck } from './voice.js';
 
-const $ = (id) => document.getElementById(id), value = (id) => +$(id).value, sound = createSound();
+const $ = (id) => document.getElementById(id), value = (id) => +$(id).value, told = [], sound = createSound({ note: (what, detail) => told.forEach((f) => f(what, detail)) });
 window.sound = sound; // for the check
+voiceCheck(sound, told);
 const pressed = (b, on) => b.setAttribute('aria-pressed', String(on)), is = (b) => b.getAttribute('aria-pressed') === 'true';
 let scene = '', from = 0, going = 0, bandFrom = 0, seen = new Set();
 const show = (name) => { scene = name; for (const id in SCENES) pressed($(id), id === name); };
