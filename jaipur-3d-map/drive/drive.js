@@ -133,7 +133,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
   function happened() {
     const { me } = ride, inMine = (u, v) => [u * Math.cos(me.h) + v * Math.sin(me.h), v * Math.cos(me.h) - u * Math.sin(me.h)]; // ahead and to the right
     for (const e of ride.events.splice(0)) {
-      if (ride.stage === 'ride') wish?.happened(e.what, e.fast);
+      if (ride.stage === 'ride' && (told.has('wish') || !manual)) wish?.happened(e.what, e.fast);
       const settles = !!wish?.news.some((n) => n === 'won' || n === 'lost'); // then that is what is talked about
       const from = e.at && inMine(e.at[0] - me.u, e.at[1] - me.v), way = e.n && inMine(...e.n);
       const facts = { fast: e.fast ?? Math.abs(me.speed), at: e.at, side: from ? clamp(from[1], -1, 1) : 0, victim: e.o ?? null, times: e.times, quiet: settles }, times = e.times > 1 ? ` x${e.times}` : '';
@@ -152,7 +152,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
   function around(dt, now) {
     for (const { moment } of company.said.splice(0)) react(moment);
     if (pending && clock > pending.until) pending = null; else if (pending && words.hidden && clock - lastSaid[0] > 2) { const { moment } = pending; pending = null; react(moment); }
-    if (!note.hidden && ride.stage !== 'pickup' && clock > opening) { note.hidden = true; if (!told.has('start')) { told.add('start'); react('start'); } }
+    if (!note.hidden && ride.stage !== 'pickup' && clock > opening) note.hidden = true;
     const { me } = ride;
     fastFor = me.speed > 11 && ride.stage === 'ride' ? fastFor + dt : 0;
     if (fastFor > 2.5 && clock - lastFast > 25) { lastFast = clock; react('speeding'); }
@@ -166,7 +166,8 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
     if (wish && ride.stage === 'ride') { wish.step(ride.time, ride.rest); for (const mood of wish.news.splice(0)) { if (mood === 'won') { ride.score.points += TIP; show(`${wish.title}! +₹${TIP}`); company.hear('tip'); } if (manual) react(mood, {}); } }
     meter.hidden = !on;
     if (!on) return;
-    if (clock > opening + 4 && ride.time > 3.2 && words.hidden && !told.has('wish')) { told.add('wish'); react('wish'); }
+    const gap = !words.hidden && lastSaid[1] >= 9; // the gap in the convoy is only there for a moment
+    if (!told.has('wish') && clock > opening && ride.time > 3.2 && !gap) { told.add('wish'); react('wish'); } // the first thing you hear, before anything is won or lost
     const fresh = ride.time < 4.5, text = fresh ? wish.goal : `${wish.label}: ${wish.text}`;
     if (wanted.textContent !== text) wanted.textContent = text;
     meter.classList.toggle('new', fresh);
@@ -311,9 +312,9 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
     eye.first = false;
     eye.back += ((still ? long : long + (me.speed - sway.pull) * 0.12 + fast * 0.5) - eye.back) * (still ? 1 : 1 - Math.exp(-dt * 4));
     let back = eye.back;
-    const place = (b) => { const [x, z] = street.world(me.u - Math.cos(view) * b - Math.sin(view) * aside, me.v - Math.sin(view) * b + Math.cos(view) * aside); return [x, high, z]; };
-    for (let b = 0.4; b <= back; b += 0.3) if (street.wall(...place(b))) { back = Math.max(0.2, b - 0.4); break; } // up to right above it, when it stands with its back to something
-    { const p = place(back); p[1] += company.lift * 0.4; camera.position.set(...p); }
+    const place = (b) => { const [x, z] = street.world(me.u - Math.cos(view) * b - Math.sin(view) * aside, me.v - Math.sin(view) * b + Math.cos(view) * aside); return [x, high + company.lift * 0.4, z]; };
+    for (let b = 0.4; ; b = Math.min(b + 0.3, back)) { if (street.wall(...place(b))) { back = Math.max(0.2, b - 0.4); break; } if (b >= back) break; } // up to right above it, when it stands with its back to something
+    camera.position.set(...place(back));
     const lead = 7 + fast * 2, [x, z] = street.world(me.u + Math.cos(view) * lead, me.v + Math.sin(view) * lead);
     camera.fov = (tall ? 66 : 52) + fast * 7;
     camera.lookAt(x, tall ? 0.75 : 1.05, z);

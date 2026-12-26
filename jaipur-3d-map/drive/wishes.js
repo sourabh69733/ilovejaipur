@@ -1,14 +1,14 @@
 // What each passenger wants from the ride, and whether you manage it. Only sums, so that Node can test it
 // (tools/3d-tiles/check-wishes.mjs). Tried with scripted drivers: a careful one takes 58 s and hits nothing hard, a quick one 44 s.
 const JAR = { crash: 40, bump: 8, hole: 10 }, EXCUSE = { crash: 10, bump: 2, hole: 2 }; // what is left of a jar of 100, and seconds an excuse is worth
-const HARD = 27, INTIME = 50, LATE = 75, CLOSE = 3; // km/h into something, seconds, seconds, close passes
+const HARD = 36, INTIME = 50, LATE = 75, CLOSE = 3; // km/h into something, seconds, seconds, close passes
 export const TIP = 100; // rupees more if you manage it
 
 const KINDS = {
-  // The biggest crash, for a clip
-  student: { goal: `Crash at ${HARD} km/h, for the clip`, label: 'Crash', won: 'The clip goes viral', lost: 'Too gentle: no clip',
-    hit(w, what, fast) { if (what !== 'crash') return; const v = Math.round(fast * 3.6); if (v > w.count) w.count = v; if (w.count >= HARD) w.settle('won'); else w.news.push('bad'); },
-    on(w, time, rest) { if (rest < 150 && !w.count) w.once('bad'); }, value: (w) => w.count / HARD, text: (w) => `${w.count}/${HARD} km/h`, end: () => 'lost' },
+  // The hardest crash of the ride, for a clip. You can beat it until you are there
+  student: { goal: `One crash at ${HARD} km/h, for the clip`, label: 'Hardest', won: 'The clip goes viral', lost: 'Too gentle: no clip',
+    hit(w, what, fast) { if (what !== 'crash') return; const v = Math.round(fast * 3.6); if (v <= w.count) return; w.count = v; if (v >= HARD) w.once('good', v); else w.once('bad'); },
+    on(w, time, rest) { if (rest < 150 && w.count < HARD) w.once('bad', 2); }, value: (w) => w.count / HARD, text: (w) => `${w.count} of ${HARD} km/h`, end: (w) => (w.count >= HARD ? 'won' : 'lost') },
   // A jar of pickle, thirty years old
   aunty: { goal: 'Do not break the pickle jar', label: 'Pickle jar', won: 'The pickle lives', lost: 'The pickle is gone',
     hit(w, what, fast) { if (what === 'bump' && fast < 2.5) return; w.count += JAR[what] ?? 0; if (w.count >= 100) w.settle('lost'); else if (w.count > 60) w.once('bad', 2); else if (w.count > 25) w.once('bad'); },
