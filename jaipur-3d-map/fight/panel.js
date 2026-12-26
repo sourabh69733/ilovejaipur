@@ -1,5 +1,7 @@
 // What you read and press during the fight: their line, your two answers with the time running out, the crowd's marks, and the way out.
 // Keys: 1 and 2 (3), Tab and Enter, and W, up or Escape to drive off. A screen reader hears the line and the answers in one go.
+import { SLAP } from './scene.js';
+
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const style = make('link', { rel: 'stylesheet', href: new URL('fight.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
 
@@ -8,7 +10,8 @@ export function createPanel({ answer, leave, wait, rnd = Math.random }) {
   document.head.append(style);
   const bubble = () => { const who = make('b'), text = make('p', { lang: 'hi-Latn' }), meaning = make('small'); return { box: make('div', { className: 'bubble' }, who, text, meaning), who, text, meaning }; };
   const they = bubble(), mark = make('b'), shout = make('span', { lang: 'hi-Latn' }), marks = make('p', { className: 'marks' }, mark, shout), time = make('i'), clock = make('p', { className: 'time' }, time), replies = make('div', { className: 'replies' }), watching = make('b'), live = make('p', { className: 'live' }, 'LIVE ', watching);
-  const run = make('button', { type: 'button', className: 'run', onclick: () => leave() }, make('span', { textContent: 'Bhaag!', lang: 'hi-Latn' }), make('small', { textContent: 'Drive off' }));
+  const runs = make('small'), go = make('span', { lang: 'hi-Latn' });
+  const run = make('button', { type: 'button', className: 'run', onclick: () => leave() }, go, runs);
   const heard = make('p', { className: 'heard' }), box = make('section', { id: 'fight', hidden: true, tabIndex: -1, ariaLabel: 'A fight on the road' }, live, they.box, marks, make('div', { className: 'foot' }, clock, replies, run), heard);
   heard.setAttribute('role', 'status');
   for (const e of [live, marks, clock]) e.setAttribute('aria-hidden', 'true');
@@ -28,7 +31,7 @@ export function createPanel({ answer, leave, wait, rnd = Math.random }) {
   function enter(bout) {
     const { state, now, answered, closing, name } = bout;
     box.dataset.state = state;
-    if (state === 'out') { they.box.hidden = marks.hidden = clock.hidden = true; replies.replaceChildren(); count = 40 + Math.floor(rnd() * 60); heard.textContent = `${name} gets out. A crowd comes.`; }
+    if (state === 'out') { they.box.className = 'bubble'; they.box.hidden = !now; if (now) fill(they, name, now); marks.hidden = clock.hidden = true; replies.replaceChildren(); go.textContent = 'Bhaag!'; runs.textContent = 'Drive off'; if (!now) count = 40 + Math.floor(rnd() * 60); heard.textContent = `${name} gets out. A crowd comes.`; }
     if (state === 'ask') {
       they.box.className = 'bubble'; they.box.hidden = clock.hidden = false; marks.hidden = true;
       fill(they, name, now); replies.replaceChildren(...now.replies.map(button));
@@ -52,7 +55,7 @@ export function createPanel({ answer, leave, wait, rnd = Math.random }) {
     }
     watching.textContent = count > 999 ? `${(count / 1000).toFixed(1)}k` : String(count);
     live.hidden = state === 'out';
-    run.hidden = state === 'end';
+    if (state === 'end') { go.textContent = 'Chalo!'; runs.textContent = 'Drive on'; }
   }
   function open() { before = document.activeElement; box.hidden = false; addEventListener('keydown', keydown, true); box.focus({ preventScroll: true }); }
   function close() {
@@ -67,8 +70,9 @@ export function createPanel({ answer, leave, wait, rnd = Math.random }) {
     show(bout) {
       if (!bout.holds) { close(); return; }
       if (box.hidden) open();
-      const key = `${bout.state}${bout.round}`;
+      const key = `${bout.state}${bout.round}${bout.now ? '' : '-'}`;
       if (key !== shown) { shown = key; enter(bout); }
+      if (bout.state === 'end') marks.hidden = bout.closing.how === 'slap' && bout.time < SLAP; // the bill comes with the slap
       if (bout.state === 'ask') { const { left } = bout; time.style.transform = `scaleX(${left.toFixed(3)})`; clock.classList.toggle('late', left < 0.34); }
     },
     dispose() { close(); box.remove(); },

@@ -33,6 +33,6 @@
 @keyframes fight-in { from { opacity: 0; translate: 0 10px; } }
 @keyframes fight-pop { 0% { opacity: 0; scale: .3; } 60% { opacity: 1; scale: 1.18; } }
 @media (max-width: 360px) { #fight .bubble p { font-size: 20px; } #fight .replies button b { font-size: 17px; } }
-@media (min-width: 700px) { #fight .replies { grid-template-columns: 1fr 1fr; } #fight .replies .bubble { grid-column: 1 / -1; } #fight .foot { width: min(820px, calc(100% - 40px)); } }
+@media (min-width: 700px) { #fight .marks { left: 66%; top: 48%; } #fight .marks.sum { left: 80%; } #fight .marks b { font-size: 84px; } #fight .bubble { width: min(640px, calc(100% - 40px)); } #fight .bubble p { font-size: 27px; } #fight .replies { grid-template-columns: 1fr 1fr; } #fight .replies .bubble { grid-column: 1 / -1; } #fight .foot { width: min(940px, calc(100% - 40px)); } }
 @media (max-height: 480px) { #fight .live { top: 10px; } #fight .bubble { top: 22px; padding: 15px 16px 9px; } #fight .bubble p { font-size: 20px; } #fight .marks b { font-size: 50px; } #fight .foot { bottom: 12px; width: min(820px, calc(100% - 24px)); } #fight .replies { grid-template-columns: 1fr 1fr; } #fight .replies button { min-height: 62px; } #fight .replies .bubble { grid-column: 1 / -1; margin-top: 0; } #fight .run { position: absolute; right: 0; bottom: calc(100% + 10px); margin: 0; } }
 @media (prefers-reduced-motion: reduce) { #fight .bubble, #fight .marks, #fight .replies button { animation: none; } }
