@@ -21,6 +21,11 @@ export default {
     'Ghonchu! Nahi sir, yeh bhi aapko nahi bola.',
     'Kal se baarahvaan saal hai. Naya khaata.',
     'Isko koi hawa do. Diye ki tarah bujh gaya.',
+    'Kabootar ne hag diya, bhenchod! Mujh pe!',
+    'Tamatar itne mehnge, aur yeh uda raha hai!',
+    'Phaadna mat! Fall lagi hui hai!',
+    'Thele ne indicator diya tha. Isne nahi.',
+    'Lauki se maarungi, kamine! Sabse lambi se!',
   ],
   'Does the double meaning work, and is it still fun and not nasty?': [
     'Kas ke pakdo. Pehli baar sabko lagta hai.',
