@@ -2,6 +2,13 @@
 // the back, but not the tourist, who has their own. The one who answers is calm.
 // The aunty is never the one who swears here: lines.js sees to that.
 export const exchanges = {
+  wish: { both: [ // what they want is in wishes.js
+    [['aunty', 'Achaar toota, toh tu bhi tootega, beta.', 'If the pickle breaks, son, so do you.'], ['driver', 'Dono ka insurance nahi hai.', 'Neither of us is insured.']],
+    [['office', 'Late hona hai. Par galti meri na ho.', "I have to be late. But it can't be my fault."], ['driver', 'Galti meri bhi nahi hoti. Kabhi.', "It's never mine either."]],
+    [['student', 'Ek badi takkar chahiye. Clip ke liye.', 'I need one big crash. For a clip.'], ['driver', 'Main takkar nahi karta. Ho jaati hai.', "I don't crash. It just happens."]],
+    [['groom', 'Der hui toh cousin ki shaadi ho jaayegi.', "If I'm late, my cousin gets married instead."], ['driver', 'Toh dheere chalun?', 'So shall I go slowly?']],
+    [['tourist', 'Could you pass a little closer to things?', 'I did not think he would say yes.'], ['driver', 'Door se nikalna aata hi nahi.', "I don't know any other way."]],
+  ] },
   start: { both: [
     [['passenger', 'Hawa Mahal kitni door hai?', 'How far is Hawa Mahal?'], ['driver', 'Traffic mein? Do chai door.', 'In this traffic? Two teas away.']],
     [['passenger', 'License hai?', 'Do you have a licence?'], ['driver', 'Ghar pe hai. Frame karwaya hai.', "It's at home. I had it framed."]],
