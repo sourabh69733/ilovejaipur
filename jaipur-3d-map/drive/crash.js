@@ -35,7 +35,7 @@ export function contact(a, b) {
 export function createCrash({ route, me, cars, box, calm, emit }) {
   Object.assign(me, { ku: 0, kv: 0, spin: 0, stun: 0, mass: MINE });
   for (const o of cars) Object.assign(o, { mass: MASS[o.kind], loose: false, shaken: false, angry: 0, ku: 0, kv: 0, spin: 0, slid: 0, flee: 0, soft: 0, hitAt: -9 });
-  const marks = new Map();
+  const marks = new Map(); let before = 0; // for how long somebody has stood before you
   let clock = 0, looked = 0, until = 0, stopped = -9; // until: before that nothing throws you again
   const near = (a, b) => Math.abs(a.u - b.u) + Math.abs(a.v - b.v) < 9;
   const long = (o) => o.long ?? HALF.long, wide = (o) => o.wide ?? HALF.wide;
@@ -164,16 +164,29 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
         }
         if (calmNow) break;
       }
+      for (const o of others) if (o.soft && Math.abs(me.u - o.u) + Math.abs(me.v - o.v) < 9 + o.long && !(slip && o.wheels)) { const c = contact(box(me), box(o)); if (c) { me.u -= c.n[0] * c.deep; me.v -= c.n[1] * c.deep; } } // and never into something alive, whoever pushes you
     },
     // Nobody on foot is ever touched: they step aside (people/crowd.js), and if they cannot, you are pushed off
-    spare(people) {
+    // Whoever stands on in front of you while you want to go: past them, slowly, to the side with more room
+    spare(people, dt = 0, asks = false) {
+      let stands = null;
       for (const [u, v] of people) {
         if (Math.abs(u - me.u) + Math.abs(v - me.v) > 4) continue;
         const c = contact(box(me), [u, v, me.h, 0.29, 0.29]);
         if (!c) continue;
-        const [nx, ny] = c.n, [x, y] = speedOf(me), on = x * nx + y * ny;
+        const [nx, ny] = c.n, [x, y] = speedOf(me), on = x * nx + y * ny; stands = [u, v];
         me.u -= nx * c.deep; me.v -= ny * c.deep;
         if (on > 0) give(x - nx * on, y - ny * on, 0);
+      }
+      before = Math.max(0, before + (stands && asks && Math.abs(me.speed) < 0.6 ? dt : -dt));
+      if (before > 0.8 && stands) { const h = route.at(me.s)[2], [a, b] = route.sides(me.s), way = (me.d < (a + b) / 2 ? 1 : -1) * 0.9 * dt; me.u -= Math.sin(h) * way; me.v += Math.cos(h) * way; }
+    },
+    // The last word: no vehicle ends in something alive on the road, whoever pushed it there
+    apart(others) {
+      for (const q of others) if (q.soft) for (const o of cars) {
+        if (Math.abs(o.u - q.u) + Math.abs(o.v - q.v) > 9 + q.long) continue;
+        const c = contact(box(q), box(o)); if (!c || c.deep < 0.04) continue;
+        o.u += c.n[0] * c.deep; o.v += c.n[1] * c.deep; onRoute(o);
       }
     },
     // You gave the wheel back while it stood crooked: it turns along the road where it is, and whoever is close makes room. Whether it is done
