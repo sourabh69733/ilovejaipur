@@ -17,7 +17,7 @@ import { createPanel } from './panel.js';
 // free(u, v): whether somebody can stand there. words: other words, in the shape of words.js
 export function createFight({ rnd = Math.random, calm = false, phone = false, mode = 'full', shared, free, words } = {}) {
   const bout = createBout({ rnd, calm, mode, words }), scene = createScene({ rnd, calm, people: phone ? 14 : 22, free }), drawing = createDrawing({ shared, phone, calm });
-  const answer = (n) => bout.answer(n), leave = () => bout.leave(), panel = createPanel({ answer, leave, wait: () => bout.wait(), rnd });
+  const now = (done) => { if (done) panel.show(bout); return done; }, answer = (n) => now(bout.answer(n)), leave = () => now(bout.leave()), panel = createPanel({ answer, leave, wait: () => bout.wait(), rnd });
   let heard = [];
   const where = { them: () => scene.them, you: () => scene.you, uncles: () => scene.stage, crowd: () => scene.stage };
   return {
