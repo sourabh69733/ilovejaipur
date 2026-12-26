@@ -18,6 +18,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
 export const CRUISE = 8, FAST = 10; // metres a second: 29 and 36 km/h
 const START = 506, PICKUP = 548, DROP = 1003; // on the route: beside the stand, some shops on, and before Hawa Mahal on the way back
 const OUT = 3.8, BACK = 1.8, SIDE = 5; // how quickly it turns to where you steer and back along the road, and the most force to the side
+const RUN = 7; // metres a second: a passenger you drove past
 const COAST = 1.5, BACKWARDS = 1.8, TIGHTEST = 3.4, ASKEW = 1.15; // manual: how it rolls out, how fast it goes back, metres of its smallest turn, and how far across the road it may stand
 export const BAY = { along: 3.5, aside: 1.3 }; // manual: how near to the stop, and to the kerb, you have to stand
 const PAY = { near: 10, oncoming: 20, thing: 5, most: 5, row: 5 }; // rupees for a near miss, one coming at you, a thing knocked over. Near misses in a row count twice, three times and so on, up to most. The row ends after so many seconds. A thing keeps it going and does not add to it, or scraping along the kerb would pay best
@@ -153,10 +154,11 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
   place(me);
   me.d = route.sides(START)[0] + 0.4;
   place(me);
-  const goal = () => (stage === 'pickup' ? PICKUP : stage === 'ride' ? DROP : null);
+  let drop = DROP, late = false, runner = null, boarding = 2.4; // late: you are past the stop, so it is wherever you stand still now. runner: where the passenger is who runs after you, in metres on the route. boarding: seconds until they sit
+  const goal = () => (stage === 'pickup' ? PICKUP : stage === 'ride' ? drop : null);
   let along = START; // metres since the start of the route, not wrapped
-  // Metres to where you have to stop. Below 0 you are just past it: in manual you can go back, or on round to it again
-  const left = () => { const d = goal() - along, past = manual ? -25 : -1; return d < past ? d + L * Math.ceil((past - d) / L) : d; };
+  // Metres to where you have to stop. Below 0 you are past it. Nobody has to go all the way round for that
+  const left = () => goal() - along;
   const askew = (room) => Math.asin(clamp((room + CLEAR) / HALF.long, 0.12, 0.92)); // how far it can stand across the road before a corner is over the edge
   // hand: { steer: -1 left to 1 right, brake, fast }, or in manual { manual: true, steer, gas, brake, halt }, where halt brakes and does not go back. people: [u, v] of whoever is near
   // The pedals in manual. may: as fast as it lets you, for what is ahead. behind: the same going back, below 0
@@ -226,7 +228,8 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     bulk = others.map((o) => { const h = o.h - route.at(o.s)[2], c = Math.abs(Math.cos(h)), e = Math.abs(Math.sin(h)); return { ...o, long: o.long * c + o.wide * e, wide: o.long * e + o.wide * c, speed: o.speed * Math.cos(h) }; });
     moveCars(dt);
     if (stage === 'ride') time += dt;
-    if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = wheel.at = wheel.go = pedal.at = pedal.go = me.slowing = me.turning = me.force = 0; if (waited > (wild && stage === 'leave' ? 0.9 : 2.4)) { stage = stage === 'board' ? 'ride' : 'done'; waited = 0; } return; }
+    if (runner !== null) runner = Math.max(along - 13, Math.min(along - 1, runner + RUN * dt)); // they keep up, just out of your sight
+    if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = wheel.at = wheel.go = pedal.at = pedal.go = me.slowing = me.turning = me.force = 0; if (waited > (stage === 'board' ? boarding : wild ? 0.9 : 2.4)) { if (stage === 'board' && drop - along < 120) drop += L; stage = stage === 'board' ? 'ride' : 'done'; waited = 0; late = false; runner = null; } return; }
     if (stage === 'done') { me.speed = me.force = me.turning = 0; return; }
     // The steering has weight: a key turns it smoothly, and a thumb that shakes does not shake it. It comes back slower than it goes
     const turned = clamp(hand.steer, -1, 1);
@@ -318,13 +321,16 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     me.force = me.turning * me.speed; // sideways, for how it leans
     
     const d0 = me.d - route.sides(me.s)[0], to_go = left();
+    if (!late && to_go < -BAY.along) { late = true; if (stage === 'pickup') runner = PICKUP; }
+    if (late && to_go > -BAY.along) { late = false; runner = null; } // you went back
     me.inBay = Math.abs(to_go) < BAY.along && d0 < BAY.aside && Math.abs(me.off) < 0.4;
-    if (manual ? me.inBay && Math.abs(me.speed) < 0.12 && !hand.gas && !(hand.brake && me.speed < 0) : to_go < 0.45 && Math.abs(me.speed) < 0.7) { me.speed = 0; waited = 0; stage = stage === 'pickup' ? 'board' : 'leave'; }
+    if (manual ? (me.inBay || late) && Math.abs(me.speed) < 0.12 && !hand.gas && !(hand.brake && me.speed < 0) && !me.stun : to_go < 0.45 && Math.abs(me.speed) < 0.7) { me.speed = 0; waited = 0; boarding = 2.4 + (runner === null ? 0 : Math.max(0, along - runner - 3) / RUN); stage = stage === 'pickup' ? 'board' : 'leave'; }
   }
   return {
     me, cars, step, box, events, score, things, get now() { return crash?.time ?? 0; },
     get stage() { return stage; }, get time() { return time; }, get waited() { return waited; }, get said() { return said; }, get steps() { return sums; },
-    get rest() { return goal() === null ? 0 : manual ? left() : Math.max(0, left()); }, // metres to go. In manual below 0 when you are past it
+    get late() { return late; }, get runner() { return runner; }, get boarding() { return boarding; },
+    get rest() { return goal() === null ? 0 : manual ? left() : Math.max(0, left()); }, // metres to go. In manual below 0 when you are past it, and then you stop anywhere
     stops: { pickup: PICKUP % L, drop: DROP % L },
   };
 }

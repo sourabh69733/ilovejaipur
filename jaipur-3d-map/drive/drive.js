@@ -10,6 +10,7 @@ import { createLines } from './lines.js';
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+const MISSED = 'Hey! HEY! I am back here! Stop!'; // whoever you drove past
 const style = make('link', { rel: 'stylesheet', href: new URL('drive.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
 let turnOf = 0, way = null, manual = false; // whose turn it is to ride, the way round, worked out once, and whether you drive all of it yourself. Kept until the page is closed
 
@@ -147,12 +148,17 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
       person.animate(dt, d > 0.05 ? speed : 0);
       return d;
     };
-    if (ride.stage === 'pickup') {
+    if (ride.runner !== null && ride.stage === 'pickup') { // you drove past: they run after you, along the kerb
+      const [x, z] = street.world(...route.at(ride.runner, route.sides(ride.runner)[0] - 0.9)), d = Math.hypot(x - person.x, z - person.z);
+      if (d > 0.02) person.turn += shortest(Math.atan2(x - person.x, z - person.z) - person.turn) * Math.min(1, dt * 12);
+      Object.assign(person, { x, z, y: street.floor(x, z), pose: 'easy' });
+      person.animate(dt, Math.min(7, d / Math.max(dt, 0.001)));
+    } else if (ride.stage === 'pickup') {
       const [x, z] = street.world(me.u, me.v), near = Math.abs(ride.rest) < 45;
       person.pose = near ? 'hail' : 'easy';
       person.turn += shortest(Math.atan2(x - person.x, z - person.z) - person.turn) * Math.min(1, dt * 3);
       person.animate(dt, 0);
-    } else if (ride.stage === 'board' && ride.waited < 1.7) { person.pose = 'easy'; walk(at(SEAT, -DOOR), manual ? 2.7 : 1.9); } else if (ride.stage === 'board' || ride.stage === 'ride' || (ride.stage === 'leave' && ride.waited < 0.5)) {
+    } else if (ride.stage === 'board' && ride.waited < ride.boarding - 0.7) { person.pose = 'easy'; walk(at(SEAT, -DOOR), ride.late ? 8 : manual ? 2.7 : 1.9); } else if (ride.stage === 'board' || ride.stage === 'ride' || (ride.stage === 'leave' && ride.waited < 0.5)) {
       const [x, z] = street.world(...at(SEAT, -0.05));
       if (person.pose !== 'sit') { person.pose = 'easy'; person.animate(0.5, 0); }
       Object.assign(person, { x, z, y: 0.16 + body.position.y, turn: facing(me.h), pose: 'sit', vx: 0, vz: 0, aboard: true });
@@ -353,6 +359,7 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
       const { me } = ride, was = ride.stage;
       clock += dt;
       const [x0, z0] = street.world(me.u, me.v), people = crowd.within(x0, z0, 22).filter((p) => p !== person).map((p) => street.local(p.x, p.z)), now = hand();
+      if (ride.runner !== null) people.push(street.local(person.x, person.z));
       // Nothing moves any more a while after the ride, or when you stand and do nothing in manual
       const idle = manual && Math.abs(me.speed) < 0.01 && !now.gas && !now.brake && !now.halt && !now.steer && !thumb && /pickup|ride/.test(was);
       rested = was === 'done' || idle ? rested + dt : 0;
@@ -381,18 +388,18 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
       if (popped > 0 && (popped -= dt) <= 0) pop.hidden = true;
       if (hooter && (hooter.left -= dt) > 0) pinned(hoot, hooter.from.u, hooter.from.v, 2.1); else { hooter = null; hoot.hidden = true; }
       if (stage === 'pickup' || stage === 'ride') {
-        const stop = stage === 'pickup' ? ride.stops.pickup : ride.stops.drop, [a] = route.sides(stop), [u, v, h] = route.at(stop, a - 1.2), text = ride.rest < -BAY.along ? `${Math.ceil(-ride.rest)} m back` : `${Math.max(0, Math.round(ride.rest / 5) * 5)} m`;
-        bay.visible = manual && Math.abs(ride.rest) < 120;
-        if (manual && ride.rest < -BAY.along && !told.has(stage)) { told.add(stage); announce('You are past it. Go back, or drive round once more.'); }
+        const stop = stage === 'pickup' ? ride.stops.pickup : ride.stops.drop, [a] = route.sides(stop), [u, v, h] = route.at(stop, a - 1.2), text = ride.late ? 'Stop!' : `${Math.max(0, Math.round(ride.rest / 5) * 5)} m`;
+        bay.visible = manual && !ride.late && Math.abs(ride.rest) < 120;
+        if (ride.late && !told.has(stage)) { told.add(stage); if (stage === 'pickup') { words.hidden = false; saying.textContent = MISSED; shown = 3.5; } announce(`You are past it. Stop anywhere.${stage === 'pickup' ? ` The passenger runs after you: ${MISSED}` : ''}`); }
         if (bay.visible) {
           const [bu, bv] = route.at(stop, a);
           bay.position.set(bv, 0, -bu); bay.rotation.y = -h;
           bay.material.uniforms.tone.value.set(me.inBay ? '#5BD08A' : '#F2B92B');
         }
         if (far.textContent !== text) far.textContent = text;
-        to.textContent = stage === 'pickup' ? 'Pick up' : 'Hawa Mahal';
+        const name = ride.late ? 'Anywhere is fine' : stage === 'pickup' ? 'Pick up' : 'Hawa Mahal'; if (to.textContent !== name) to.textContent = name;
         goal.textContent = !manual || Math.abs(ride.rest) > 30 ? to.textContent : me.inBay ? 'Stand still here' : 'Stop in the box';
-        if (ride.rest < 90) pinned(goal, u, v, 2.35); else goal.hidden = true;
+        if (ride.rest < 90 && !ride.late) pinned(goal, u, v, 2.35); else goal.hidden = true;
       } else { goal.hidden = true; bay.visible = false; }
       where.hidden = stage !== 'pickup' && stage !== 'ride';
       if (now.steer) helped += dt;
