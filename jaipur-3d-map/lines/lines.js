@@ -11,7 +11,7 @@
 // One createLines for the whole visit: then the next ride has new lines too. Nothing is said twice until a group runs out.
 import { rider, aunty, office, student, groom, tourist } from './passengers.js';
 import { driver } from './driver.js';
-import { others, constable, uncles } from './street.js';
+import { others, seller, constable, uncles } from './street.js';
 import { slogans, headlines } from './painted.js';
 
 export const COMMON = ['start', 'nearMiss', 'bump', 'crash', 'fruit', 'wrongSide', 'still', 'speeding', 'arriveGood', 'arriveBad', 'headline'];
@@ -22,7 +22,7 @@ export const PASSENGERS = ['aunty', 'office', 'student', 'groom', 'tourist'];
 // Whose lines they use, the first ones first. The tourist has only their own
 export const WHO = {
   aunty: [aunty, rider], office: [office, rider], student: [student, rider], groom: [groom, rider], tourist: [tourist],
-  driver: [driver], others: [others], constable: [constable], uncles: [uncles], slogans: [slogans],
+  driver: [driver], others: [others], seller: [seller], constable: [constable], uncles: [uncles], slogans: [slogans],
   clean: [{ headline: headlines.clean }], wreck: [{ headline: headlines.wreck }],
 };
 

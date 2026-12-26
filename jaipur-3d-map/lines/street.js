@@ -1,73 +1,62 @@
-// What the street shouts at you: other drivers and stall keepers, the constable, and the chai uncles, who watch every crash and
+// What the street shouts at you: other drivers, the fruit seller, the constable, and the chai uncles, who watch every crash and
 // give marks. How a line is written: passengers.js.
 
+// Everybody has somewhere to be and something breakable on the back
 export const others = {
   nearMiss: {
     both: [
-      ['Ghar pe bol ke nikla hai kya?', 'Did you say goodbye at home?'],
-      ['Driving school se paise wapas maang!', 'Ask your driving school for a refund!'],
+      ['Scooter pe paanch hain hum! Ek toh dekh!', 'There are five of us on this scooter! See ONE!'],
+      ['Fridge hai peeche! Fridge! Itna bada!', "I've got a fridge on the back! A FRIDGE!"],
+      ['Talaaq ki taareekh hai! Zinda pahunchna hai!', "I'm due at my divorce! I want to get there alive!"],
       ['Sadak tere baap ki hai?', 'Does your father own this road?'],
-      ['Auto hai, helicopter nahi!', "It's an auto, not a helicopter!"],
     ],
     full: [
-      ['Marega kya, madarchod?', 'Do you want to die, motherfucker?'],
-      ['Behen ke lode, indicator de!', 'Indicate, you fucking dickhead!'],
-      ['Gaand mein mirror laga hai kya?', 'Is your mirror up your arse?'],
-      ['Bhosdike, road pe naya hai?', 'New to roads, motherfucker?'],
+      ['Marega kya, madarchod? Main bhi hoon yahan!', "Want to die, motherfucker? I'm here as well!"],
+      ['Indicator, lavde! Woh peeli wali batti!', 'Your indicator, dickhead! The little yellow light!'],
+      ['Mirror gaand mein laga rakha hai kya?', 'Do you keep your mirror up your arse?'],
+      ['Saas baithi hai peeche, bhosdike! Phir se aa!', "Mother-in-law's on the back, fucker! Try again!"],
     ],
     shareef: [
       ['Teri maa ki [kasam], dekh ke chal!', "Swear on your mother you'll look where you go!"],
-      ['Teri [gaadi] ka number likh liya hai!', "I've written down your number plate!"],
+      ['Saas baithi hai peeche! Nishaana sudhaar!', "My mother-in-law's on the back! Work on your aim!"],
     ],
   },
   bump: {
     both: [
-      ['Side mein laga, hero.', 'Pull over, hero.'],
+      ['Doodh tha! Ab paneer hai!', "That was milk! Now it's cheese!"],
       ['Paanch hazaar! Nahi? Achha, pachaas.', 'Five thousand! No? Fine, fifty.'],
       ['Neeche utar! ...Nahi, reh de. Tu bada hai.', "Get down here! ...No, stay there. You're big."],
+      ['Side mein laga, hero.', 'Pull over, hero.'],
     ],
     full: [
       ['Gaand mein ghusega kya, bhosdike?', 'Trying to climb up my arse, motherfucker?'],
-      ['Utar neeche, madarchod, dekhta hoon!', "Get down here, motherfucker, and we'll see!"],
+      ['Fridge chalta tha, madarchod! Pehle!', 'The fridge used to work, motherfucker!'],
     ],
     shareef: [
-      ['Dikki mein baithna hai kya?', 'Did you want to sit in my boot?'],
+      ['Fridge chalta tha! Pehle!', 'The fridge used to work!'],
       ['Itna pyaar hai toh gale lag ja!', 'If you like me that much, just hug me!'],
     ],
   },
   crash: {
     both: [
       ['Insurance hai? Mere paas bhi nahi.', 'Got insurance? Me neither.'],
-      ['Abhi showroom se nikaali thi!', 'It just came out of the showroom!'],
+      ['Cake tha. Teen manzil ka.', 'It was a cake. Three storeys.'],
+      ['Abhi showroom se nikaali thi! Abhi!', 'It just came out of the showroom! JUST!'],
       ['Mere jeeja ji police mein hain!', 'My brother-in-law is in the police!'],
     ],
     full: [
-      ['Maa chod di gaadi ki, madarchod!', "You've fucked my car, motherfucker!"],
       ['Kis chutiye ne chaabi di isko?', 'Which fucker gave him the keys?'],
-      ['Bhosdike, parking nahi, meri gaadi hai!', "That's my car, motherfucker, not a parking spot!"],
+      ['Parking nahi hai, bhosdike, meri gaadi hai!', "It's not a parking spot, motherfucker, it's my car!"],
+      ['Cake pe naam likha tha, madarchod! Naam!', 'That cake had a NAME on it, motherfucker!'],
     ],
     shareef: [
       ['Isko chaabi kisne di?', 'Who gave him the keys?'],
       ['Yeh parking nahi, meri gaadi hai!', "That's my car, not a parking spot!"],
     ],
   },
-  fruit: { // the man whose cart it was
-    both: [
-      ['Mera thela! Beta doctor banne wala tha!', 'My cart! My son was going to be a doctor!'],
-      ['Kilo ke paise dega ya thele ke?', 'Are you paying by the kilo or by the cart?'],
-      ['Jo gira, tera! Do sau rupaye kilo!', 'You dropped it, you bought it! Two hundred a kilo!'],
-    ],
-    full: [
-      ['Kele ki kasam, gaand tod doonga!', "I swear on my bananas, I'll break your arse!"],
-      ['Mere santre, bhenchod! Mere santre!', 'My oranges, fuck! My oranges!'],
-    ],
-    shareef: [
-      ['Kele ki kasam, chhodunga nahi!', "I swear on my bananas, you'll pay!"],
-      ['Mere santre! Ek ek ka naam tha!', 'My oranges! Every one of them had a name!'],
-    ],
-  },
   wrongSide: {
     both: [
+      ['Main bhi ulta hoon! Tu kahan se aa gaya?', "I'm on the wrong side too! Where did YOU come from?"],
       ['Reverse mein paida hua tha kya?', 'Were you born in reverse?'],
       ['Bhai, sadak ulti pakdi hai!', "You're holding the road upside down, brother!"],
     ],
@@ -82,32 +71,32 @@ export const others = {
   },
   still: {
     both: [
-      ['Hat! Sadak hai, sasural nahi!', "Move! It's a road, not your in-laws' house!"],
+      ['Barf hai peeche! Thi. Barf thi.', "I'm carrying ice! Was. It was ice."],
       ['Chal, green hai! Hara wala green!', "Go, it's green! The green kind of green!"],
       ['Thaaro auto hai ke bhaato?', 'Is that your auto, or a rock?'],
     ],
     full: [
       ['Horn sun raha hai ya gaand se bajaun?', 'Can you hear the horn, or shall I use my arse?'],
-      ['Aage badh, bhosdike!', 'Move it, motherfucker!'],
-      ['Lavde, road pe so gaya kya?', 'Fallen asleep in the road, dickhead?'],
+      ['Chal, bhosdike! Peshaab lagi hai!', 'Move, motherfucker! I need a piss!'],
+      ['Road pe so gaya kya, lavde?', 'Fallen asleep in the road, dickhead?'],
     ],
     shareef: [
-      ['Horn sun raha hai ya dhol bajaun?', 'Can you hear the horn, or shall I fetch a drum?'],
+      ['Horn sunai deta hai? Dhol le aaun?', 'Can you hear the horn? Shall I fetch a drum?'],
       ['Hello? Koi hai andar?', 'Hello? Anybody in there?'],
     ],
   },
   speeding: {
     both: [
       ['Jaldi hai? Hospital left mein hai.', "In a hurry? The hospital's on the left."],
-      ['Speed breaker bhi darr gaya!', 'You even scared the speed bump!'],
+      ['Meri topi le gaya! Topi wapas de!', 'You took my hat! Give back my hat!'],
     ],
-    full: [['Dheere, bhosdike! Chaand pe jaana hai?', 'Slow down, motherfucker! Going to the moon?']],
-    shareef: [['Dheere! Muft ka khaana bant raha hai kya?', 'Slow down! Is there free food somewhere?']],
+    full: [['Dheere, bhosdike! Ande hain! Teen sau!', 'Slowly, motherfucker! Eggs! Three hundred!']],
+    shareef: [['Dheere! Ande hain! Teen sau!', 'Slowly! Eggs! Three hundred of them!']],
   },
   cow: {
     both: [['Gaay ke peeche main tha! Line mein aa!', 'I was behind the cow first! Join the queue!']],
     full: [['Gaay ko horn deta hai, chutiye?', 'Honking at a cow, you fucker?']],
-    shareef: [['Gaay ko horn? Tameez hai ya nahi?', 'Honking at a cow? Where are your manners?']],
+    shareef: [['Gaay ko horn? Tameez hai ki nahi?', 'Honking at a cow? Where are your manners?']],
   },
   baraat: {
     both: [['Naacho kam, hato zyada!', 'Less dancing, more moving!']],
@@ -123,6 +112,25 @@ export const others = {
   erickshaw: {
     both: [['Beech mein ruka hai, jaise sadak kharidi ho!', 'Stops in the middle as if he bought the road!']],
     full: [['Brake light bhi bech di, bhosdike?', 'Did you sell your brake light too, motherfucker?']],
+  },
+};
+
+// The man whose cart it is. What he says the second time is in memory.js
+export const seller = {
+  fruit: {
+    both: [
+      ['Mera thela! Beta doctor banne wala tha!', 'My cart! My son was going to be a doctor!'],
+      ['Kilo ke paise dega ya thele ke?', 'Are you paying by the kilo or by the cart?'],
+      ['Jo gira, tera! Do sau rupaye kilo!', 'You dropped it, you bought it! Two hundred a kilo!'],
+    ],
+    full: [
+      ['Kele ki kasam, gaand tod doonga!', "I swear on my bananas, I'll break your arse!"],
+      ['Mere santre, bhenchod! Mere santre!', 'My oranges, fuck! My oranges!'],
+    ],
+    shareef: [
+      ['Kele ki kasam, chhodunga nahi!', "I swear on my bananas, you'll pay!"],
+      ['Mere santre! Ek ek ka naam tha!', 'My oranges! Every one of them had a name!'],
+    ],
   },
 };
 
