@@ -668,3 +668,98 @@ export const groom = {
     shareef: [['Haldi lagi thi. Ab haldi doodh bhi chahiye.', 'I had the turmeric paste. Now I need the painkiller.']],
   },
 };
+
+// A tourist, polite, delighted and lost. Under the line stands what they really think
+export const tourist = {
+  start: { both: [
+    ['Namaste! Are you my airport pickup?', 'The airport was yesterday.'],
+    ['My guidebook says autos are peaceful.', 'The guidebook is from 1974.'],
+    ['Is there a seat belt? No? Lovely.', 'I have made a mistake.'],
+    ['I told my mum that India is very calm.', 'I lied to my mum.'],
+  ] },
+  nearMiss: { both: [
+    ['Oh! He waved! With one finger!', "He wasn't waving."],
+    ['Bhaiya, chalo! No! The opposite of chalo!', 'What is the word for stop?'],
+    ['Is that how buses say hello?', 'I could read its number plate with my nose.'],
+    ['Does the horn also do the braking?', 'I have a theory, and I hate it.'],
+    ['Was that on purpose?', "Please say it wasn't."],
+    ['I just saw my childhood. Nice garden.', 'My life flashed before my eyes.'],
+  ] },
+  bump: { both: [
+    ['Did we park?', 'We did not park.'],
+    ['Was that a speed bump with a number plate?', 'That was a vehicle.'],
+    ['Oh, a massage! Is it included?', 'Please stop the massage.'],
+    ['My spine says namaste.', 'Ouch.'],
+  ] },
+  crash: { both: [
+    ['Is this Hawa Mahal?', 'This is not Hawa Mahal.'],
+    ['So many words that I do not know!', 'They were not kind words.'],
+    ['Nobody looks worried. Should I be?', 'I am worried.'],
+    ['Do we swap sweets now, or phone numbers?', "I don't know the custom."],
+    ['My travel insurance has questions.', 'So do I.'],
+  ] },
+  fruit: { both: [
+    ['Oh, breakfast is thrown? How fresh!', 'There is papaya in my ear.'],
+    ['One banana, please. Not the whole cart!', 'The whole cart has arrived.'],
+    ['Is it a fruit festival?', 'It is now.'],
+    ['Do we pay, or do we applaud?', 'Some people are applauding.'],
+  ] },
+  wrongSide: { both: [
+    ['Everyone is coming to meet us! So friendly!', 'We are on the wrong side.'],
+    ['Why is that truck getting bigger?', 'The other side. Please. The other side.'],
+    ['I thought you drove on the left here?', 'So did the truck.'],
+    ['Is this the express lane?', "It is other people's lane."],
+  ] },
+  still: { both: [
+    ['Is this the meditation part?', 'I have never been so calm, or so lost.'],
+    ['Are we there? I see no palace.', 'We have simply stopped.'],
+    ['Take your time. I have found my pulse.', "Let's never move again."],
+    ['Is it asleep? Should I push?', 'I have good shoes on.'],
+  ] },
+  speeding: { both: [
+    ['Goodbye, hat! He lives here now.', 'The hat is gone.'],
+    ['Is it meant to lean like this?', 'One of the wheels is in the air.'],
+    ['Lovely sights! All of them stripes!', 'Too fast!'],
+    ['Are we being chased?', 'Nobody is chasing us.'],
+  ] },
+  cow: { both: [
+    ['Is the cow a policeman?', 'She is in charge of the traffic.'],
+    ['Should we ask her nicely?', 'I asked. She said no.'],
+  ] },
+  baraat: { both: [
+    ['All this for me? You should not have!', 'It is not for me.'],
+    ['A man on a horse gave me a laddu.', "I think I'm family now."],
+  ] },
+  vip: { both: [
+    ['Is it the king?', "It's a man from the roads department."],
+    ['Why does he need twenty cars?', 'Nobody could tell me.'],
+  ] },
+  pothole: { both: [
+    ['Is that the famous stepwell?', "That's a pothole."],
+    ['Are we allowed to swim in it?', 'I saw a fish.'],
+  ] },
+  erickshaw: { both: [
+    ['Is he broken, or thinking?', 'Nobody knows. Not even him.'],
+    ['Do we go round, or wait for spring?', 'He has stopped for good.'],
+  ] },
+  haggle: { both: [
+    ['Two hundred? I say... three hundred!', "I haven't understood haggling."],
+    ['And what is the price for locals?', "It's a secret, apparently."],
+  ] },
+  quit: { both: [
+    ["I'll walk. Which way is England?", 'I want my mum.'],
+    ['Thank you! I am full of culture now.', 'Let me out.'],
+  ] },
+  arriveGood: { both: [
+    ['Namaste! Dhanyavaad! Pakora!', 'Thank you! That is all my Hindi.'],
+    ['Again! Can we do it again?', "I'm not the person I was this morning."],
+    ['So that is what the horn is for!', "Everything. It's for everything."],
+    ['I understood nothing. Ten out of ten.', 'I mean it.'],
+  ] },
+  arriveBad: { both: [
+    ['What an... experience.', 'I need to lie down.'],
+    ['Is the palace spinning, or is it me?', "It's me."],
+    ['Is the ground always this nice?', 'I kissed it.'],
+    ['Do I tip you or forgive you?', "I'll need a day for both."],
+  ] },
+};
