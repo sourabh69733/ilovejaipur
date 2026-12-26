@@ -9,7 +9,8 @@ import { grown } from './sums.js';
 
 const linear = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 const COATS = ['#E6DECF', '#D9C3A0', '#A8784E', '#F0EBE2', '#B4AEA4'].map(linear), PAINTS = { scooter: ['#2F6FB3', '#B3273A', '#E9E4D8'].map(linear), erickshaw: ['#C8372D', '#2F8F5B', '#2C5FA8'].map(linear) };
-const CALLS = 10, FAR = 105, BACK = -11; // metres ahead and behind you that are drawn: the camera is 7 m behind you and looks ahead
+const TRIANGLES = 24500, CALLS = 10; // for the events and the footpath together, on a phone
+const FAR = 105, BACK = -11; // metres ahead and behind you that are drawn: the camera is 7 m behind you and looks ahead
 
 export function createDrawing({ shared: given, phone = false, calm = false }) {
   const group = new Group(), shared = lent(given), clock = { value: 0 }, skin = createSkin(shared, clock), fine = phone ? 0 : 1;
@@ -57,8 +58,11 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
       let close = phone ? 5 : 9, best = phone ? 0 : 3;
       // On a phone each shape of people in detail is one more draw call: only as many as there is room for
       const things = Object.values(copies).filter((c) => c.count).length + 1 + (copies.carried.count ? 0 : 1), detailed = new Set(), allowed = (kind) => !phone || detailed.has(kind) || (things + 3 + detailed.size + (guests?.calls ?? 0) < CALLS && !!detailed.add(kind));
+      // and only as fine as there are triangles for. Who is far off stays away first
+      let room = phone ? TRIANGLES - (guests?.triangles ?? 0) - 200 - Object.values(copies).reduce((sum, c) => sum + c.count * c.mesh.geometry.index.count / 3, 0) : Infinity, left = folk.length;
       for (const [far, a] of folk.sort((x, y) => x[0] - y[0])) {
-        const fineness = best-- > 0 && far < 13 ? 2 : close-- > 0 && far < 26 ? 1 : 0;
+        let fineness = best-- > 0 && far < 13 ? 2 : close-- > 0 && far < 26 ? 1 : 0;
+        if (phone) { left--; while (fineness && room - people.cost(a, fineness) < left * people.cost(a, 0)) fineness--; if (room < people.cost(a, 0)) break; room -= people.cost(a, fineness); }
         people.add(a, dt, fineness, allowed);
         if (a.y < 0.3 || a.role === 'groom') { if (a.role !== 'groom' && !/sit|steer|hold/.test(a.pose)) under(a, 0.42, 0.42, 0.5, a.y); }
         const has = a.role === 'band' ? CARRIED[a.plays] : a.role === 'lamp' ? CARRIED.lamp : a.role === 'police' && a.pose === 'halt' ? CARRIED.stop : null;

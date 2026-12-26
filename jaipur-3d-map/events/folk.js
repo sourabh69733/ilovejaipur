@@ -75,6 +75,8 @@ export function createPeople({ shared, phone, calm, most }) {
       if (a.limbs) { folk.table.set(a.limbs, rows * WIDE * 4 + 4); folk.table[rows * WIDE * 4 + 27] = a.sink; } // a dive: legs, arms, the lean, and how far the hips are down
       lists[p.kind][fine && allowed(p.kind) ? fine : 0].push(rows++);
     },
+    // Triangles of somebody that fine. The shapes stand in folk.group in the order they are made in: far ones each with their shadow, then the finer ones
+    cost(a, fine) { const k = KINDS.indexOf(known.get(a)?.kind ?? 'kurta'), n = KINDS.length; return folk.group.children[fine ? (fine + 1) * n + k : k * 2]?.userData.triangles ?? 0; },
     end(rowsUsed = Array.from({ length: rows }, (_, k) => k)) { folk.show(lists, dark, rowsUsed, null); for (const [a, p] of known) if (clock - p.seen > 1) known.delete(a); return folk.triangles; },
     rest() { known.clear(); },
     dispose() { for (const m of folk.group.children) { m.geometry.dispose(); m.dispose(); } for (const m of folk.materials) m.dispose(); },
