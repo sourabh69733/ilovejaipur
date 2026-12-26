@@ -15,7 +15,7 @@
 // facts, all of them optional. victim: whoever was hit or nearly hit, anything that is the same thing the next time, or null if it
 // was a kerb and there is nobody to shout. quiet: true if there is no room for a line now, so it is counted and nothing is said.
 // seconds: how long you have stood since the last 'still'. what, for 'broke': what was knocked over. fare. around: who of 'uncles'
-// and 'constable' is near enough to speak. Leave it out if both are.
+// and 'constable' is near enough to speak. Leave it out if both are. alone: true while nobody sits in the back yet: the others speak.
 // 'won' and 'lost' are remembered: after 'lost' nobody says that the pickle is fine. The first of the two settles it, and after it
 // all five are silent. If a crash settles it, call 'crash' with quiet and then 'won' or 'lost'. It is safe to call 'good' and 'bad'
 // often: when a passenger has said what they have, they say nothing.
@@ -165,6 +165,11 @@ export function createLines({ mode = 'full', rnd = Math.random } = {}) {
 
   function react(moment, facts = {}) {
     if (!r) begin();
+    const { passenger } = r;
+    if (facts.alone) r.passenger = null;
+    try { return answer(moment, facts); } finally { r.passenger = passenger; }
+  }
+  function answer(moment, facts) {
     linesFor('any', 'driver', api.mode); // a wrong mode is noticed here
     let what = CALLED[moment] ?? moment;
     if (what === 'broke') what = facts.what === 'chair' || facts.what === 'barricade' ? facts.what : 'fruit';

@@ -6,7 +6,7 @@ import { createEvents } from '../events/events.js';
 import { shared } from '../real/look.js';
 import { outside } from './outside.js';
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rnd = Math.random, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const NAMES = { driver: 'You', others: 'Other driver', seller: 'Fruit seller', constable: 'Constable', uncles: 'Chai uncles', aunty: 'Aunty', student: 'Student', groom: 'Groom', tourist: 'Tourist', office: 'Office man' };
 const VOICES = { driver: 'driver', others: 'driver', seller: 'uncle', constable: 'police', uncles: 'uncle', aunty: 'aunty', student: 'boy' }; // the others: passenger
 const CALLED = { moo: 'cow', chatter: 'monkey', horn: 'horn-car' }, AGAIN = { whistle: 0.9, cow: 2.5, monkey: 1.4, splash: 1, 'horn-car': 0.5, 'horn-scooter': 0.5 }; // events/ against sound/, and seconds before it is heard again
@@ -28,8 +28,8 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
     begin(who) { rides++; again = {}; if (street) attempt(() => talk.begin(who)); attempt(() => events?.begin({ ride: rides, seconds: 62 })); },
 
     /* ---------- lines ---------- */
-    // [{ who, name, text, meaning }], or none
-    react(moment, facts = {}) { return street ? attempt(() => talk.react(moment, facts), []).map((l) => ({ ...l, name: NAMES[l.who] ?? '' })) : []; },
+    // [{ who, name, text, meaning }], or none. Of the street, there is always something to say: if nobody has a line for this very part of it, then one about the whole
+    react(moment, facts = {}) { return street ? attempt(() => { const all = talk.react(moment, facts); if (all.length || facts.quiet || !/^(baraat|cow|pothole|convoy)-/.test(moment)) return all; const who = facts.alone || rnd() < 0.5 ? 'driver' : 'uncles', one = talk.pick(moment.startsWith('convoy') ? 'vip' : moment.split('-')[0], who); return one ? [{ who, ...one }] : []; }, []).map((l) => ({ ...l, name: NAMES[l.who] ?? '' })) : []; },
     get clean() { return talk?.mode === 'shareef'; }, set clean(on) { if (talk) talk.mode = on ? 'shareef' : 'full'; },
     voice({ who, text }) { play(`talk-${VOICES[who] ?? 'passenger'}`, { chars: text.length, loud: who === 'others' || who === 'uncles' ? 0.7 : 0.9 }); },
 
