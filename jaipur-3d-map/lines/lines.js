@@ -49,7 +49,7 @@ export const WHO = {
 };
 
 // Swearing, in Hindi: to count it
-export const SWEARS = /bhenchod|madarchod|chuti(?:ya|ye)|bhosdi\w*|la[uv]d[aeu]\w*|\blod[eua]\b|gaand|jhaatu|chud\w*|\bchod\b|hara+m\w*|\bsaal[ae]\b|kamin[ea]|kutte ke|\bghanta\b|\bphat(?:i|\s)|\bpel diya/gi;
+export const SWEARS = /bhenchod|madarchod|chuti(?:ya|ye)|bhosdi\w*|la[uv]d[aeu]\w*|\blod[eua]\b|gaand|jhaatu|chud\w*|\bchod\b|\bhara+m\w*|\bsaal[ae]\b|kamin[ea]|kutte ke|\bghanta\b|\bphat(?:i|\s)|\bpel diya/gi;
 export const swearsIn = (text) => text.match(SWEARS)?.length ?? 0;
 
 function read([marked, meaning, not = '']) {
