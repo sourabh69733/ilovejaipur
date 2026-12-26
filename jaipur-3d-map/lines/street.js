@@ -251,7 +251,7 @@ export const uncles = {
   },
   wrongSide: {
     both: [['Raasta ulta hai, iraade seedhe hain.', 'Wrong way, but his heart is in the right place.']],
-    full: [['Ulta ja raha hai chutiya. Chai pakad.', "The fucker's going backwards. Hold my tea."]],
+    full: [['Ulta ja raha hai chutiya. Chai pakad.', "The fucker's going the wrong way. Hold my tea."]],
     shareef: [['Ulta ja raha hai. Chai pakad.', "He's going the wrong way. Hold my tea."]],
   },
   still: {
