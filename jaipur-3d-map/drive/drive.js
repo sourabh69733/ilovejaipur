@@ -6,7 +6,7 @@ import { createRide, KINDS, FAST, BAY } from './ride.js';
 import { createSway } from './sway.js';
 import { createWreck } from './wreck.js';
 import FARES from './fares.js';
-import LINES from './lines.js';
+import { createLines } from './lines.js';
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
@@ -14,7 +14,9 @@ const style = make('link', { rel: 'stylesheet', href: new URL('drive.css', impor
 let turnOf = 0, way = null, manual = false; // whose turn it is to ride, the way round, worked out once, and whether you drive all of it yourself. Kept until the page is closed
 
 // crash: whether you can hit things in manual. traffic: how busy the hour is, 0 to 1. wake(): draw again after a rest. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
-export async function createDrive({ crash = false, box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
+// For what is built next to this. lines: who says what, { begin(who), react(moment, facts) }, as in lines.js. heard(moment, facts): called once for everything that happens, for the sounds:
+// near, bump, crash, scrape, broke, stopped, wrongSide, still, arriveGood, arriveBad, with { fast, side, what, victim, at }. outside(dt, me, cars): one step of what else is on the road, gives its boxes (step in ride.js)
+export async function createDrive({ crash = false, lines: talk = createLines(), heard = () => {}, outside = () => [], box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
   if (!style.isConnected) document.head.append(style);
   await styled;
   const still = reduced.matches, route = way ??= createRoute(), many = Math.round((phone ? 52 : 76) * clamp(traffic, 0.45, 1)), lent = stretch.lend(), group = new Group();
@@ -70,7 +72,7 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
     ride = createRide({ route, rnd: Math.random, many, crash, calm: still });
     wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0];
     sway = createSway({ still });
-    fare = FARES[turnOf++ % FARES.length];
+    fare = FARES[turnOf++ % FARES.length]; talk.begin();
     stage = ''; told = new Set(); lines = []; words.hidden = true; eye.first = true; helped = 0;
     crowd.remove('fare');
     const [a] = route.sides(ride.stops.pickup), [u, v, h] = route.at(ride.stops.pickup, a - 1.75), [x, z] = street.world(u, v);
@@ -99,11 +101,14 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
   const tell = (text) => { lines.push(text); };
   /* ---------- what happened (manual, with crashes) ---------- */
   let hold = 0, popped = 0, lastSaid = [-9, 0], scraped = 0; // hold: for how long everything stands still, at the moment of a hit. lastSaid: when, and how much it mattered
-  const used = {}, line = (moment) => { const all = LINES[moment], left = used[moment]?.length ? used[moment] : used[moment] = [...all]; return left.splice(Math.floor(Math.random() * left.length), 1)[0]; };
-  function react(moment, matters) { // the passenger says something, unless they just did
-    if (ride.stage !== 'ride' || clock - lastSaid[0] < (matters > lastSaid[1] ? 0.8 : 4)) return;
-    lastSaid = [clock, matters];
-    say(line(moment));
+  const MATTERS = { crash: 4, broke: 3, bump: 2 };
+  // The one place for everything that happens. Whoever wants to speak does, unless somebody just did
+  function react(moment, facts = {}) {
+    const matters = MATTERS[moment] ?? 1, quiet = ride.stage !== 'ride' || clock - lastSaid[0] < (matters > lastSaid[1] ? 0.8 : 4);
+    heard(moment, facts);
+    for (const { who, text } of talk.react(moment, { ...facts, quiet })) {
+      if (who === 'others' && facts.victim) { hooter = { from: facts.victim, left: 2 }; hoot.textContent = text; } else { lastSaid = [clock, matters]; say(text); }
+    }
   }
   const say = (text) => { saying.textContent = text; words.hidden = false; shown = 1.7 + text.length * 0.05; announce(`Passenger: ${text}`); };
   const show = (text, bad = false) => { pop.textContent = text; pop.classList.toggle('bad', bad); pop.hidden = false; popped = 1.3; if (!still) { pop.style.animation = 'none'; void pop.offsetWidth; pop.style.animation = ''; } };
@@ -111,13 +116,15 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
     const { me } = ride, inMine = (u, v) => [u * Math.cos(me.h) + v * Math.sin(me.h), v * Math.cos(me.h) - u * Math.sin(me.h)]; // ahead and to the right
     for (const e of ride.events.splice(0)) {
       const from = e.at && inMine(e.at[0] - me.u, e.at[1] - me.v), way = e.n && inMine(...e.n);
-      if (e.what === 'near') { show(e.row > 1 ? `Close! ${e.row} in a row  +${e.points}` : `Close!  +${e.points}`); react('near', 1); }
-      if (e.what === 'scrape' && clock - scraped > 0.09 && Math.abs(me.speed) > 1.5) { scraped = clock; wreck.puff(e.at, 2, false, 2); }
-      if (e.what === 'bump') { wreck.puff(e.at, 7, false, 2.5); wreck.jolt(e.fast, way, e.fast > 2.5 ? 0.2 : 0); if (!still && e.fast > 2.5) hold = 0.05; react('bump', 2); }
-      if (e.what === 'crash') { wreck.puff(e.at, 26, false, 5); wreck.puff(e.at, 12, true, 3); wreck.jolt(e.fast, way, 0.5); wreck.dent(from, [-way[0], -way[1]], e.fast); if (!still) hold = 0.09; show('Crash!', true); react('crash', 4); }
-      if (e.o && e.fast > (e.what === 'crash' ? 0 : 2.5)) { hooter = { from: e.o, left: 2 }; hoot.textContent = line('angry'); }
-      if (e.thing) { wreck.puff(e.at, 5, true, 2.5); wreck.jolt(e.thing.kind === 'barricade' ? 4 : 1.2, [1, 0]); if (e.what === 'fruit') react('fruit', 3); else if (e.thing.kind === 'barricade') wreck.puff(e.at, 8, false, 3); }
-      if (e.what === 'wrong' || e.what === 'still') react(e.what, 1);
+      const facts = { fast: e.fast ?? Math.abs(me.speed), at: e.at, side: from ? clamp(from[1], -1, 1) : 0, victim: e.o ?? null }, times = e.times > 1 ? ` x${e.times}` : '';
+      if (e.what === 'near') { show(`${e.oncoming ? 'Head-on!' : 'Close!'}${times}  +₹${e.points}`); react('near', facts); }
+      if (e.what === 'scrape' && clock - scraped > 0.09 && Math.abs(me.speed) > 1.5) { scraped = clock; wreck.puff(e.at, 2, false, 2); heard('scrape', facts); }
+      if (e.what === 'bump') { wreck.puff(e.at, 7, false, 2.5); wreck.jolt(e.fast, way, e.fast > 2.5 ? 0.2 : 0); if (!still && e.fast > 2.5) hold = 0.05; react('bump', facts); }
+      if (e.what === 'crash') { wreck.puff(e.at, 26, false, 5); wreck.puff(e.at, 12, true, 3); wreck.jolt(e.fast, way, 0.5); wreck.dent(from, [-way[0], -way[1]], e.fast); if (!still) hold = 0.09; show('Crash!', true); react('crash', facts); }
+      if (e.thing) { const heavy = e.thing.kind === 'barricade'; wreck.puff(e.at, 5, true, 2.5); wreck.jolt(heavy ? 4 : 1.2, [1, 0], heavy ? 0.2 : 0); if (heavy) wreck.puff(e.at, 8, false, 3); if (popped < 0.5) show(`+₹${e.points}`); react('broke', { ...facts, what: e.thing.name }); }
+      if (e.what === 'stopped') heard('stopped', { ...facts, what: e.box.kind });
+      if (e.what === 'wrong') react('wrongSide', facts);
+      if (e.what === 'still') react('still', { ...facts, seconds: 6 });
     }
   }
   const MANY = { mango: 'mangoes', tomato: 'tomatoes' }, some = (n, one) => `${n} ${n === 1 ? one : MANY[one] ?? `${one}s`}`;
@@ -125,7 +132,7 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
   function tally() {
     const { near, best, points, crashes, bumps, broken } = ride.score, { dents, bar, roof } = wreck?.damage ?? {};
     if (!near && !crashes && !bumps && !Object.keys(broken).length) return [];
-    const rows = [['Near misses', near ? `${near}${best > 1 ? `, ${best} in a row` : ''}, ${points} points` : 'none'], ['Crashes', `${crashes || 'none'}${bumps ? ` and ${some(bumps, 'bump')}` : ''}`], ['Knocked over', Object.entries(broken).map(([name, n]) => some(n, name)).join(', ') || 'nothing'], ['Your auto', roof ? 'roof loose, back bar hanging, many dents' : bar ? 'back bar hanging, dents' : dents ? 'a dent' : 'not a scratch']];
+    const rows = [['Earned', `₹${points}`], ['Near misses', near ? `${near}${best > 1 ? `, best row ${best}` : ''}` : 'none'], ['Crashes', `${crashes || 'none'}${bumps ? ` and ${some(bumps, 'bump')}` : ''}`], ['Knocked over', Object.entries(broken).map(([name, n]) => some(n, name)).join(', ') || 'nothing'], ['Your auto', roof ? 'roof loose, back bar hanging, many dents' : bar ? 'back bar hanging, dents' : dents ? 'a dent' : 'not a scratch']];
     return [make('dl', { className: 'tally' }, ...rows.flatMap(([a, b]) => [make('dt', { textContent: a }), make('dd', { textContent: b })]))];
   }
   // The passenger: at the kerb, getting in, on the back seat, getting out
@@ -157,7 +164,9 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
     const s = Math.round(ride.time), text = s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} s`, title = make('h2', { textContent: 'You are at Hawa Mahal', tabIndex: -1 });
     const button = (textContent, onclick, className = '') => make('button', { type: 'button', textContent, onclick, className });
     let_go();
-    box.replaceChildren(make('section', { className: 'drivecard' }, title, make('p', { textContent: `“${ride.score.crashes ? line('end') : fare.end}”` }), make('p', { textContent: `The ride took ${text}.` }), ...tally(),
+    const last = ride.score.crashes ? 'arriveBad' : 'arriveGood', facts = { fare: ride.score.points }, end = talk.react(last, facts).at(-1)?.text ?? fare.end;
+    heard(last, facts);
+    box.replaceChildren(make('section', { className: 'drivecard' }, title, make('p', { textContent: `“${end}”` }), make('p', { textContent: `The ride took ${text}.` }), ...tally(),
       make('p', { className: 'row' }, button('Drive again', begin, 'main'), button('Postcard', () => onCard()), button('Leave', leave))));
     title.focus({ preventScroll: true });
   }
@@ -346,7 +355,7 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
       // Nothing moves any more a while after the ride, or when you stand and do nothing in manual
       const idle = manual && Math.abs(me.speed) < 0.01 && !now.gas && !now.brake && !now.halt && !now.steer && !thumb && /pickup|ride/.test(was);
       rested = was === 'done' || idle ? rested + dt : 0;
-      if (clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) ride.step(Math.min(left, 0.026), now, people);
+      if (clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) { const step = Math.min(left, 0.026); ride.step(step, now, people, outside(step, me, ride.cars)); }
       if (wreck) happened();
       passenger(dt);
       lean(Math.min(dt, 0.035));
