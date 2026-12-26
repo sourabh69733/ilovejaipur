@@ -529,15 +529,15 @@ export const student = {
   crash: {
     both: [
       ['Exam se bach gaya! Best driver ever!', "I'll miss the exam! Best driver ever!"],
-      ['Bhai, yeh reel toh viral hai!', 'Bro, this clip is going viral!'],
+      ['Zoom karke dekha. Galti teri hai.', "I zoomed in. It's your fault."],
     ],
     full: [
       ['Physics mein fail tha, bhosdike. Ab samjha.', 'I failed physics, motherfucker. Now I get it.'],
-      ['Maa chud gayi auto ki!', 'The auto is completely fucked!'],
+      ['Auto toh chud gaya, bhai. Story daal doon?', "The auto's fucked, bro. Can I post it?"],
     ],
     shareef: [
       ['Physics mein fail tha. Aaj samajh aayi.', 'I failed physics. Today I understood it.'],
-      ['Auto ki [battery] lag gayi, bhai!', "The auto's done for, bro!"],
+      ['Auto ki lanka lag gayi, bhai!', "The auto's gone up in flames, bro!"],
     ],
   },
   fruit: {
@@ -571,6 +571,8 @@ export const student = {
   vip: { both: [['Isne bhi exam nahi diya hoga.', 'I bet he never sat an exam either.']] },
   pothole: { both: [['Meri percentage bhi yahin giri thi.', 'My marks fell into this one too.']] },
   erickshaw: { both: [['Low battery. Same, bhai. Same.', 'Low battery. Same, bro. Same.']] },
+  monkey: { both: [['Phone le le. Assignment usi mein hai.', 'Take the phone. My assignment is on it.']] },
+  scooter: { both: [['Yeh mera roommate hai. Rent dena hai iska.', "That's my flatmate. Hide me, I owe him rent."]] },
   haggle: {
     both: [['Tetaalis rupaye. Aur ek chewing gum.', '43 rupees. And one chewing gum.']],
     full: [['Do sau? Kidney bech doon, bhosdike?', 'Two hundred? Shall I sell a kidney, fucker?']],
@@ -581,6 +583,7 @@ export const student = {
     both: [
       ['Tu legend hai, bhai. Paise udhaar rahe.', "You're a legend, bro. I'll owe you the money."],
       ['Time pe pahuncha. Zindagi mein pehli baar.', 'On time. For the first time in my life.'],
+      ['Paise kal dunga. Kaunsa kal, mat pooch.', "I'll pay tomorrow. Don't ask which tomorrow."],
     ],
     full: [['Bhenchod, kya chalata hai! Shaadi kar mujhse!', 'Fuck, you can drive! Marry me!']],
     shareef: [['Kya chalata hai! Mera exam bhi de de!', 'What driving! Sit my exam for me too!']],
