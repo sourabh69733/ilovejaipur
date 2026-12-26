@@ -127,6 +127,8 @@ const FIGHT = `
   keys([]); out.after = F.seconds; out.waited = t;
   if (!F.holds) { wrong('nobody gets out in ' + t.toFixed(0) + ' s of ramming'); console.error = error; if (begin) C.events.begin = begin; return out; }
   const at = [D.ride.me.u, D.ride.me.v, D.ride.time, D.ride.score.points], { bout } = F.fight; let held = 0, acted = false;
+  const speak = speechSynthesis.speak; out.spoken = 0; speechSynthesis.speak = (u) => { if (u.text.trim()) out.spoken++; speak(u); }; // what the fight says aloud. The checks make it silent (browser.mjs)
+  out.voices = speechSynthesis.getVoices().some((v) => v.localService && /^(hi|en)[-_]IN$/i.test(v.lang));
   while (F.holds && held < 60) {
     D.frame(dt); crowd.move(dt, { camera: cam, y: 0, sun: null }); held += dt;
     if (!F.holds) break;
@@ -141,6 +143,7 @@ const FIGHT = `
     else if (bout.state === 'ask' && bout.time > 0.4) tap(String(bout.now.replies.findIndex((r) => r.good === (HOW === 'win')) + 1));
   }
   out.held = held; if (F.holds) wrong('the fight never ends');
+  await new Promise((r) => setTimeout(r, 150)); speechSynthesis.speak = speak; // a line that cuts another one off begins 60 ms later (speech.js), and this fight took no time at all
   D.frame(dt);
   const r = F.fight?.result; out.result = r ? { won: r.won, left: r.left, rupees: r.rupees } : null; out.got = D.ride.score.points - at[3];
   if (HOW === 'broken') { if (F.fight || shown('#fight')) wrong('a fight that throws is still there'); } else if (!r || out.got !== r.rupees) wrong('the rupees of the fight are not on the ride: ' + out.got + ' for ' + r?.rupees);
@@ -152,6 +155,7 @@ const FIGHT = `
   if (D.ride.stage !== 'done') wrong('the ride does not get to its end after the fight');
   out.card = document.querySelector('.drivecard')?.innerText ?? ''; out.rank = shown('.drivecard .rank .reach'); out.up = shown('.drivecard .rank.up'); out.again = shown('.drivecard .main'); out.to = L.level; out.rupees = L.rupees;
   D.begin(); out.next = asked; if (begin) C.events.begin = begin;
+  C.loud = false; out.muted = !!C.voice({ who: 'driver', text: 'Chalo.' })?.on; C.loud = true; out.says = !!C.voice({ who: 'driver', text: 'Chalo.' })?.on;
   return out;`;
 
 // The switch, two thumbs at once, and what it does when nobody does anything
@@ -217,10 +221,10 @@ await main(async (b) => {
   if (!only && !asked.includes('off') && does('fight')) {
     await b.size(390, 844, true); await open(b, 'hawa-mahal'); await walk(b); await b.run('jaipur.places.goDrive()');
     if (!await b.until('jaipur.places.drive()', 'the auto', 20)) return;
-    console.log('\nfight     gets out after  stands  rupees  level  the road, and the fight: draw calls and triangles');
+    console.log('\nfight     gets out after  stands  rupees  level  spoken  the road, and the fight: draw calls and triangles');
     for (const how of ['win', 'lose', 'leave', 'broken']) {
       const o = await b.run(FIGHT.replaceAll('HOW', JSON.stringify(how))), r = o.result, cost = (c) => (c ? `${c.calls} and ${c.triangles}` : 'not seen');
-      console.log(`${how.padEnd(10)}${`${(o.after ?? 0).toFixed(0)} s`.padEnd(16)}${`${(o.held ?? 0).toFixed(1)} s`.padEnd(8)}${String(r?.rupees ?? '').padEnd(8)}${`${o.level} to ${o.to ?? '?'}`.padEnd(7)}${cost(o.road)}, ${cost(o.fight)}`);
+      console.log(`${how.padEnd(10)}${`${(o.after ?? 0).toFixed(0)} s`.padEnd(16)}${`${(o.held ?? 0).toFixed(1)} s`.padEnd(8)}${String(r?.rupees ?? '').padEnd(8)}${`${o.level} to ${o.to ?? '?'}`.padEnd(7)}${String(o.voices ? o.spoken ?? '' : 'no voice').padEnd(8)}${cost(o.road)}, ${cost(o.fight)}`);
       check(!o.wrong.length, `fight, ${how}: ${o.wrong.join('; ')}`);
       if (!r && how !== 'broken') continue;
       check(o.after >= 8, `fight, ${how}: somebody got out after ${o.after?.toFixed(1)} s of the ride`);
@@ -228,6 +232,8 @@ await main(async (b) => {
       if (how === 'win') check(r.won && r.rupees > 0 && /won against/.test(o.card), `fight, win: ${JSON.stringify(r)} and the card says ${JSON.stringify(o.card.match(/The fight\n.*/)?.[0])}`);
       if (how === 'lose') check(!r.won && !r.left && r.rupees < 0 && /lost to/.test(o.card), `fight, lose: ${JSON.stringify(r)} and the card says ${JSON.stringify(o.card.match(/The fight\n.*/)?.[0])}`);
       if (how === 'leave') check(r.left && r.rupees === 0 && /drove off from/.test(o.card), `fight, leave: ${JSON.stringify(r)} and the card says ${JSON.stringify(o.card.match(/The fight\n.*/)?.[0])}`);
+      if (how !== 'broken') check(o.spoken > 0 || !o.voices, `fight, ${how}: none of its lines is spoken, though this computer has a voice for it`);
+      check(!o.muted && (o.says || !o.voices), `fight, ${how}: ${o.muted ? 'a muted ride still speaks' : 'a line of the ride finds no voice, though this computer has one'}`);
       check(o.rank && o.again, `fight, ${how}: the card at the end has ${o.rank ? '' : 'no level '}${o.again ? '' : 'no button to drive again'}`);
       check(o.asked === o.level && o.next === o.to, `fight, ${how}: the street was asked for level ${o.asked} at level ${o.level}, then for ${o.next} at ${o.to}`);
       check(o.up === o.to > o.level, `fight, ${how}: level ${o.level} to ${o.to}, and the card ${o.up ? 'shouts' : 'is silent'}`);
