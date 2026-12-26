@@ -1,0 +1,5 @@
+/* The test page of the small map only */
+html, body { height: 100%; }
+body { overflow: hidden; background: linear-gradient(#8FB2D4, #DCE6EC 38%, #6B6B6B 38%, #4A4A4A); }
+body.night { background: linear-gradient(#070914, #1B1B2B 38%, #2B2A2C 38%, #17171A); }
+.credit { position: absolute; right: 0; bottom: 0; margin: 0; padding: 2px 8px; background: rgb(255 246 233 / .88); font-size: 11px; }
