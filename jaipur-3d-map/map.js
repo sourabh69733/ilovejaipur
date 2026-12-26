@@ -161,7 +161,7 @@ async function create({ tapped, watch, params, onFail }) {
   if (crowd) scene.add(crowd.group);
   const soft = real ? createSoft({ shared, phone }) : null; // the soft dark under people and vehicles, and the vehicles' lamps
   if (soft) scene.add(soft.group);
-  const world = real ? createWorld({ scene, shared, sky: sky.material.uniforms }) : null;
+  const world = real ? createWorld({ scene, shared, sky: sky.material.uniforms, phone }) : null;
   const sunDir = new Vector3(0, 1, 0);
   sky.material.uniforms.sun.value = sunDir;
   sun.shadow.mapSize.setScalar(phone ? 1024 : 2048);
@@ -870,6 +870,44 @@ async function create({ tapped, watch, params, onFail }) {
     joined.visible = lamps.visible && joined.geometry.attributes.position.count > 0;
   }
 
+  // While you drive the roads of all tiles are one draw call too, not one a tile. Only the tiles in view are in its index
+  let paved = null, pavedOf = '', pavedSeen = '';
+  function joinStreets(on) {
+    const of = on ? streets.children.map((o) => o.id).join() : '';
+    if (of !== pavedOf) {
+      pavedOf = of; pavedSeen = '';
+      if (paved) { scene.remove(paved); paved.geometry.dispose(); paved = null; }
+      for (const o of streets.children) o.visible = !on;
+      if (of) {
+        const all = streets.children.map((o) => ({ o, p: o.geometry.attributes.position, t: o.geometry.attributes.tint, i: o.geometry.index })), n = all.reduce((sum, { p }) => sum + p.count, 0), at = new Float32Array(n * 3), tint = new Uint8Array(n * 4), index = new Uint32Array(all.reduce((sum, { i }) => sum + i.count, 0));
+        const parts = [];
+        let k = 0, j = 0;
+        for (const { o, p, t, i } of all) {
+          parts.push({ from: j, to: j + i.count, ball: o.geometry.boundingSphere.clone().applyMatrix4(o.matrix) });
+          for (let e = 0; e < i.count; e++) index[j++] = i.getX(e) + k;
+          tint.set(t.array, k * 4);
+          for (let e = 0; e < p.count; e++) at.set([p.getX(e) * o.scale.x + o.position.x, p.getY(e), p.getZ(e) * o.scale.z + o.position.z], k++ * 3); // y is not a height but metres along the street (streetMaterial)
+        }
+        const g = new BufferGeometry();
+        g.setAttribute('position', new BufferAttribute(at, 3)); g.setAttribute('tint', new BufferAttribute(tint, 4, true)); g.setIndex(new BufferAttribute(index.slice(), 1));
+        paved = Object.assign(new Mesh(g, materials.street), { receiveShadow: true, renderOrder: -3, frustumCulled: false, userData: { index, parts } });
+        scene.add(paved);
+      }
+    }
+    if (paved) paved.visible = streets.visible;
+  }
+  function pavedInView() { // after the frustum is set
+    if (!paved) return;
+    const { index, parts } = paved.userData, near = parts.filter((p) => frustum.intersectsSphere(p.ball)), seen = near.map((p) => p.from).join();
+    if (seen === pavedSeen) return;
+    pavedSeen = seen;
+    const to = paved.geometry.index;
+    let n = 0;
+    for (const p of near) { to.array.set(index.subarray(p.from, p.to), n); n += p.to - p.from; }
+    to.needsUpdate = true;
+    paved.geometry.setDrawRange(0, n);
+  }
+
   // Less detail far away: only the first, larger buildings of each tile are drawn.
   // If the view would still draw too many triangles, the farthest tiles give up detail first.
   const BUDGET = phone ? { view: 100e3, shadow: 60e3, all: 175e3 } : { view: 450e3, shadow: 350e3, all: 760e3 };
@@ -879,6 +917,7 @@ async function create({ tapped, watch, params, onFail }) {
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     if (real) seeThrough();
+    pavedInView();
     stretchCost = stretch ? stretch.detail(camera, frustum, LEVELS[level].reach * (phone && nav.flying ? 0.6 : 1)) : 0;
     let placeCost = crowd?.triangles ?? 0;
     for (const p of live.values()) p.made?.detail?.(camera);
@@ -1113,7 +1152,7 @@ async function create({ tapped, watch, params, onFail }) {
       camera.near = nav.foot ? 0.16 : clamp(distance * 0.04, real ? 0.5 : 2, 40); // on foot a wall can be a hand away
       camera.far = Math.max(9000, reachNow * 1.15);
       camera.updateProjectionMatrix();
-      streets.visible = wide < 2600;
+      streets.visible = wide < 2600; joinStreets(!!drive);
       lamps.visible = night > 0.05 && wide < 2600; joinLamps();
       world?.tick(now, 1 - night);
       const open = world?.ready ? clamp((wide - 300) / 700, 0, 1) : 0; // with the hills in, high views see farther
