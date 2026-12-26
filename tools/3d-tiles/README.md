@@ -199,8 +199,9 @@ leans and where the camera looks, `fares.js` is the passengers and what they say
 in `real/lanes.js`.
 
 A ride starts in manual: gas, brake and wheel are yours, and holding the brake once you stand goes back. The switch at the top changes to automatic, also during
-a ride: it drives, you steer. It lasts until the page is closed and is stored nowhere. You stop in the box painted on the road (`BAY` in `ride.js`). Drive past
-it and you stop anywhere: the passenger runs after you. Left alone for a while, it rests until you touch something.
+a ride: it drives, you steer. It lasts until the page is closed and is stored nowhere. In manual the passenger sits in the auto from the start
+(`SHORT` in `ride.js` is where), and at Hawa Mahal you may stop anywhere from 25 m before the box (`BAY`). In automatic you fetch the passenger first, and it stops
+in the box by itself. Change to manual before that and drive past, and the passenger runs after you to wherever you stop. Left alone for a while, it rests until you touch something.
 
 In manual nothing brakes or steers for you, and you can crash. `crash.js` is who is pushed and thrown where (boxes that push each other, no physics engine), `things.js`
 the four places where the road is dug up, the loads that fall off vehicles and how things fly, `wreck.js` the sparks, dents and jolts. People step aside and are never touched. If you
@@ -209,6 +210,7 @@ are held up for more than about half a second, the others give way, and after tw
 - What each passenger wants, and when it is won or lost: `wishes.js`. `check-wishes.mjs` drives all five as a careful, a quick and a wild driver.
 - `company.js` joins what people say (`../lines/`), what you hear (`../sound/`) and what happens on the street (`../events/`). Each has its own check:
   `check-lines.mjs`, `check-sound.mjs`, `check-events.mjs`. If one of them fails, the ride goes on without it.
+- Who gets to speak: `MATTERS`, `STREET` and `SELDOM` in `drive.js`. The street comes before crashes, and bumps speak at most every 14 seconds. `check-drive.mjs 20 lines` checks it.
 - Gaali is on, with a note at every start. The button beside it, "Shareef mode", gives clean lines (`company.clean`).
 - Sound begins with the first tap and has a button beside Leave. An iPhone on silent plays nothing.
 - Points, in rupees: `PAY` at the top of `ride.js`. Near misses in a row count more, up to 5 times. Hitting a vehicle ends the row.
