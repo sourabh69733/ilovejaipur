@@ -58,6 +58,8 @@ export async function browser() {
   const key = async (k) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: { Escape: 27 }[k] }); };
   // The browser's own Back and Forward
   const travel = async (by) => { const { result: { currentIndex, entries } } = await send('Page.getNavigationHistory'), to = entries[currentIndex + by]; if (!to) return false; await send('Page.navigateToHistoryEntry', { entryId: to.id }); await wait(500); return true; };
+  // Nothing is spoken aloud by a check: the lines of the ride are read by the computer's own voice (sound/speech.js), and that ignores --mute-audio
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "if (window.speechSynthesis && !window.quiet) { window.quiet = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { u.volume = 0; window.quiet(u); }; }" });
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   return { send, run, until, size, go, key, travel, async close() { ws.close(); chrome.kill(); await wait(500); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } };
 }
