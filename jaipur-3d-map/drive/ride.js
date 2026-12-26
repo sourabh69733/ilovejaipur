@@ -256,7 +256,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
   }
   // Manual with crashes: the wheel and the pedals do what you ask, and what you hit is hit
   function wildly(dt, hand, people) {
-    const [u0, w0] = [me.u, me.v], driving = me.stun ? { steer: 0 } : hand, asks = !me.stun && (hand.gas || backing);
+    const pose = [me.u, me.v, me.h], [u0, w0] = pose, driving = me.stun ? { steer: 0 } : hand, asks = !me.stun && (hand.gas || backing);
     drive(dt, driving, me.speed, WILD.top, -WILD.back);
     const v = me.speed, rate = clamp(me.stun || me.air ? 0 : me.steer * Math.min(1 / (Math.abs(v) < 3.5 ? 2.3 : TIGHTEST), WILD.grip / (v * v || 1)) * v, -Math.abs(v) / 2.2, Math.abs(v) / 2.2);
     me.turning += (rate - me.turning) * Math.min(1, dt * 14);
@@ -270,7 +270,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     slip = Math.max(0, slip - dt);
     if (shove && !veer && asks && Math.abs(me.speed) < 1.8) me.speed = backing ? -1.8 : 1.8;
     crash.mine(dt, shove > 0, backing, slip > 0, others);
-    crash.spare(people, dt, asks); if (others.length) crash.apart(others); // also what you have just pushed
+    crash.spare(people, dt, asks, pose); if (others.length) crash.apart(others); // also what you have just pushed
     wedged = 0;
     held_up = asks && hypot(me.u - u0, me.v - w0) < 0.6 * dt ? held_up + dt : Math.max(0, held_up - dt * 3);
     if (ground) {

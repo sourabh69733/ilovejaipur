@@ -189,18 +189,25 @@ export function createCrash({ route, me, cars, box, calm, emit, ground = null })
     },
     // Nobody on foot is ever touched: they step aside (people/crowd.js), and if they cannot, you are pushed off
     // Whoever stands on in front of you while you want to go: past them, slowly, to the side with more room
-    spare(people, dt = 0, asks = false) {
+    // was: where you stood a moment ago, for when there is somebody on every side
+    spare(people, dt = 0, asks = false, was = null) {
       let stands = null;
-      for (const [u, v] of people) {
-        if (Math.abs(u - me.u) + Math.abs(v - me.v) > 4) continue;
-        const c = contact(box(me), [u, v, me.h, 0.29, 0.29]);
-        if (!c) continue;
-        const [nx, ny] = c.n, [x, y] = speedOf(me), on = x * nx + y * ny; stands = [u, v];
-        me.u -= nx * c.deep; me.v -= ny * c.deep;
-        if (on > 0) give(x - nx * on, y - ny * on, 0);
+      const close = people.filter(([u, v]) => Math.abs(u - me.u) + Math.abs(v - me.v) < 5), touch = ([u, v]) => contact(box(me), [u, v, me.h, 0.29, 0.29]);
+      function off() { // whether you had to give way to anybody
+        let any = false;
+        for (const p of close) {
+          const c = touch(p); if (!c) continue;
+          const [nx, ny] = c.n, [x, y] = speedOf(me), on = x * nx + y * ny; stands = p; any = true;
+          me.u -= nx * (c.deep + 1e-3); me.v -= ny * (c.deep + 1e-3);
+          if (on > 0) give(x - nx * on, y - ny * on, 0);
+        }
+        return any;
       }
+      off();
       before = Math.max(0, before + (stands && asks && Math.abs(me.speed) < 0.6 ? dt : -dt));
       if (before > 0.8 && stands) { const h = route.at(me.s)[2], [a, b] = route.sides(me.s), way = (me.d < (a + b) / 2 ? 1 : -1) * 0.9 * dt; me.u -= Math.sin(h) * way; me.v += Math.cos(h) * way; }
+      let n = 0; while (n < 6 && off()) n++;
+      if (n === 6 && was) { [me.u, me.v, me.h] = was; me.speed = 0; this.still(); }
     },
     // The last word: no vehicle ends in something alive on the road, whoever pushed it there
     apart(others) {
