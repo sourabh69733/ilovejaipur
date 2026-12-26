@@ -20,6 +20,7 @@ const START = 506, PICKUP = 548, DROP = 1003; // on the route: beside the stand,
 const OUT = 3.8, BACK = 1.8, SIDE = 5; // how quickly it turns to where you steer and back along the road, and the most force to the side
 const COAST = 1.5, BACKWARDS = 1.8, TIGHTEST = 3.4, ASKEW = 1.15; // manual: how it rolls out, how fast it goes back, metres of its smallest turn, and how far across the road it may stand
 export const BAY = { along: 3.5, aside: 1.3 }; // manual: how near to the stop, and to the kerb, you have to stand
+const PAY = { near: 10, oncoming: 20, thing: 5, most: 5, row: 5 }; // rupees for a near miss, one coming at you, a thing knocked over. Near misses in a row count twice, three times and so on, up to most. The row ends after so many seconds. A thing keeps it going and does not add to it, or scraping along the kerb would pay best
 const WILD = { top: 14.5, gain: 5.5, brake: 10, back: 3.2, grip: 6.5 }; // manual with crashes: 52 km/h, and how hard it pulls, brakes and corners
 const GAIN = 2.6, BRAKE = 6.5, HARD = 9;
 const LEFT = -1.45, RIGHT = 1.5; // the two rows of traffic
@@ -125,12 +126,17 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     if (wild) rough = true; else if (rough && crash.quiet) rough = false; // in automatic the traffic is left alone, once it has sorted itself out
     if (rough) crash.tumble(dt, !wild || !/pickup|ride/.test(stage));
   }
-  const events = [], score = { near: 0, row: 0, best: 0, points: 0, crashes: 0, bumps: 0, broken: {} };
-  let settling = false, rough = false, idle = 0, against = 0, held_up = 0, shove = 0, slip = 0, from = [0, 0, 0], lastCrash = -9;
+  const events = [], score = { near: 0, row: 0, best: 0, times: 0, points: 0, crashes: 0, bumps: 0, broken: {} }; // points: rupees. row: how many in a row, best: the longest
+  let settling = false, rough = false, idle = 0, against = 0, held_up = 0, shove = 0, slip = 0, from = [0, 0, 0], goes = 0; // goes: until when the row can go on
   function emit(what, more = {}) { // what happened, for drive.js to show and say
-    const now = crash.time;
-    if (what === 'near') { score.near++; score.row++; score.best = Math.max(score.best, score.row); more.points = 10 * score.row; more.row = score.row; score.points += more.points; }
-    if (what === 'crash') { if (now - lastCrash > 1) score.crashes++; else what = 'bump'; lastCrash = now; score.row = 0; } else if (what === 'bump') score.bumps++;
+    const pays = what === 'near' ? (more.oncoming ? PAY.oncoming : PAY.near) : more.thing ? PAY.thing : 0;
+    if (pays) {
+      score.row = (crash.time < goes ? score.row : 0) + (what === 'near' ? 1 : 0); goes = crash.time + PAY.row;
+      score.best = Math.max(score.best, score.row); score.times = clamp(score.row, 1, PAY.most);
+      more.times = score.times; more.points = pays * score.times; score.points += more.points;
+    }
+    if (what === 'near') score.near++; else if (what === 'crash') score.crashes++; else if (what === 'bump') score.bumps++;
+    if (more.o && /crash|bump/.test(what)) score.row = score.times = goes = 0; // you hit a vehicle: it starts again
     if (events.length < 40) events.push({ what, ...more });
   }
   const crash = crashes ? createCrash({ route, me, cars, box, calm, emit }) : null;
