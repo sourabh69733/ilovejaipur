@@ -26,4 +26,4 @@ export function makeHole() {
   for (let k = 0; k < 13; k++) { const a = k * 2.4, r = 1.14 + (k % 4) * 0.09, x = Math.cos(a) * 1.9 * r, z = Math.sin(a) * 1.25 * r, q = 0.045 + (k % 3) * 0.03; K.box(x - q, x + q, 0, q * 1.3, z - q * 0.8, z + q * 0.8, k % 2 ? '#4F4C49' : '#6A645C'); }
   return K.out();
 }
-export function makeDrop() { const K = new Kit(); K.ball([0, 0, 0], [0.05, 0.085, 0.05], 5, 2, '#D9D6CB'); return K.out(); }
+export function makeDrop() { const K = new Kit(); K.ball([0, 0, 0], [0.035, 0.075, 0.035], 5, 3, '#A9C3D2'); return K.out(); }
