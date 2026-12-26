@@ -209,6 +209,25 @@ export const rider = {
     full: [['Convoy mein ghus gaya, bhenchod! CONVOY!', "You've driven into the convoy, fuck! The CONVOY!"]],
     shareef: [['Tu convoy mein ghus gaya! CONVOY mein!', "You've driven into the convoy! The CONVOY!"]],
   },
+  'convoy-gap': { // two to five words, see driver.js
+    both: [
+      ['Peeche gap! Ghus!', 'Gap behind! Get in!'],
+      ['Peeche! Peeche! Jagah hai!', "Behind! Behind! There's room!"],
+    ],
+    full: [['Peeche dekh, chutiye! GAP!', 'Look behind, fucker! A GAP!']],
+    shareef: [['Peeche dekh! GAP!', 'Look behind! A GAP!']],
+  },
+  ambulance: {
+    both: [['Side do. Yeh VIP asli hai.', 'Move over. This is the real VIP.']],
+    full: [['Ambulance hai, bhosdike! Side mein!', "It's an ambulance, motherfucker! Move over!"]],
+    shareef: [['Ambulance hai, bhai! Side mein!', "It's an ambulance, brother! Move over!"]],
+  },
+  'ambulance-through': { both: [['Aaj tu insaan laga. Thodi der.', 'You seemed human today. For a moment.']] },
+  'ambulance-held': {
+    both: [['Hato! Yeh meter wali baat nahi hai!', "Move! This isn't about the fare!"]],
+    full: [['Tu mantri hai kya, chutiye? Hat!', 'Are you a minister, fucker? Move!']],
+    shareef: [['Tu mantri hai kya? Hat!', 'Are you a minister? Move!']],
+  },
 };
 
 // An aunty with a jar of her granny's pickle. She does not swear, she says. What is here is mild for her: how it gets worse in
@@ -311,6 +330,7 @@ export const aunty = {
     shareef: [['Achaar de mera! Paidal jaungi!', "Give me my pickle! I'm walking!", 'not lost']],
   },
   dare: { both: [['Mantri ji! Achaar loge?', 'Minister! Some pickle?', 'not lost']] },
+  'ambulance-held': { both: [['Hat! Maa ne yahi sikhaya tha?', 'Move! Is that what your mother taught you?']] },
 };
 
 // An office man, late, on the phone with his boss, who thinks he is at the dentist. The dentist gets worse in memory.js
@@ -665,5 +685,21 @@ export const tourist = {
     ['Are we the minister now?', 'People are throwing flowers.'],
     ['Everyone is waving at us! At last!', 'I waved back. It felt natural.'],
     ['The men with guns are smiling at me.', 'One of them is not smiling.'],
+  ] },
+  'convoy-gap': { both: [
+    ['Gap! Behind us!', 'What has become of me?'],
+    ['Behind us! Go, go!', 'I am enjoying this.'],
+  ] },
+  ambulance: { both: [
+    ['Is that one for the minister too?', 'No. That one is important.'],
+    ['We move over now, yes? Yes?', 'Please.'],
+  ] },
+  'ambulance-through': { both: [
+    ['Everybody moved! Everybody!', 'So they CAN do it.'],
+    ['That was the best thing today.', 'I mean it.'],
+  ] },
+  'ambulance-held': { both: [
+    ['We should have moved.', 'Nobody is waving now.'],
+    ['I said sorry to everybody. In English.', "It didn't help."],
   ] },
 };
