@@ -4,7 +4,8 @@ import { Kit } from './kit.js';
 const mirror = (f) => { for (const e of [-1, 1]) f(e); };
 const WHITE = '#F2F2F0', GLASS = '#10161B', DARK = '#2A2C2F';
 
-// Version 0 has dark windows, version 1 has them open and nobody inside, version 2 has lamps on its roof
+// Version 0 has dark windows, version 1 has them open and nobody inside, version 2 has lamps on its roof,
+// version 3 is an ambulance
 export function makeSuv(fine) {
   const K = new Kit(), S = fine ? 12 : 8;
   for (const x of [-1.38, 1.36]) mirror((e) => K.wheel(x, e * 0.78, 0.37, 0.11, S));
@@ -21,6 +22,7 @@ export function makeSuv(fine) {
   for (const [x, zs] of [[-0.12, [-0.38, 0.38]], [-1.05, [-0.45, 0, 0.45]]]) for (const z of zs) { K.box(x - 0.32, x - 0.16, 1.1, 1.52, z - 0.2, z + 0.2, '#8A6A4A', { code: 11 }); K.box(x - 0.34, x - 0.14, 1.3, 1.55, z - 0.17, z + 0.17, '#FFFFFF', { code: 11 }); }
   K.tube([[0.3, 1.1, 0.38, 0.02, 0.02], [0.2, 1.24, 0.38, 0.03, 0.03], [0.19, 1.25, 0.38, 0.17, 0.17], [0.17, 1.27, 0.38, 0.17, 0.17]], 9, '#1B1B1D', { code: 11 });
   K.box(-0.62, -0.44, 1.8, 1.86, -0.55, 0.55, DARK, { code: 12 }); K.box(-0.64, -0.42, 1.86, 1.98, -0.54, -0.06, '#E03030', { code: 32 }); K.box(-0.64, -0.42, 1.86, 1.98, 0.06, 0.54, '#3050FF', { code: 32 });
+  K.hull([[-2.2, 1.12, 0.87], [-2.16, 2.1, 0.82], [-0.1, 2.12, 0.82], [0.02, 1.12, 0.87]], WHITE, { code: 13 }); mirror((e) => { K.box(-2.1, 1.9, 0.86, 1.0, e * 0.9 - 0.02, e * 0.9 + 0.02, '#D32030', { code: 13 }); K.box(-0.5, -0.2, 2.12, 2.26, e * 0.5 - 0.2, e * 0.5 + 0.2, e > 0 ? '#3050FF' : '#E03030', { code: 33 }); }); K.box(-2.22, -2.19, 1.3, 1.46, -0.6, 0.6, '#D32030', { code: 13 });
   return K.out();
 }
 
