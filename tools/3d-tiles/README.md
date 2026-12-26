@@ -211,6 +211,8 @@ are held up for more than about half a second, the others give way, and after tw
 - `company.js` joins what people say (`../lines/`), what you hear (`../sound/`) and what happens on the street (`../events/`). Each has its own check:
   `check-lines.mjs`, `check-sound.mjs`, `check-events.mjs`. If one of them fails, the ride goes on without it.
 - Who gets to speak: `MATTERS`, `STREET` and `SELDOM` in `drive.js`. The street comes before crashes, and bumps speak at most every 14 seconds. `check-drive.mjs 20 lines` checks it.
+- The lines are spoken by a voice of the device (`../sound/speech.js`): `company.voice(line)` for the ride, `quarrel.js` for the fight, one at a time. A line that
+  nobody can say (muted, no voice, an iPhone on silent) stays 1.2 s longer in its bubble. No check speaks aloud: `browser.mjs` turns every line down to nothing.
 - The small map (`../minimap/`) is the first thing in `#drive`, so that what lies beside it makes room. `company.chart()` gives it where you are, where to, and the
   cows, processions, convoys and potholes of `../events/`. Its roads and roofs are read from what is loaded when the ride starts. `check-minimap.mjs` checks it alone.
 - After a hard crash with a vehicle its driver gets out (`../fight/`, joined in `quarrel.js`): once a ride, not in its first 8 seconds, and only once the two of you stand.
