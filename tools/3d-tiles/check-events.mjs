@@ -72,6 +72,46 @@ async function rides(name, many) {
   return out;
 }
 
+/* ---------- the test page in Chrome ---------- */
+const PAGES = { // each in a browser of its own
+  phone: (b, h) => counts(b, h, 390, 844, '&phone'), sideways: (b, h) => counts(b, h, 844, 390, '&phone&night'), laptop: (b, h) => counts(b, h, 1280, 740, ''),
+  calm: async (b, { check, BASE }) => {
+    await load(b, BASE, 390, 844, '&phone&calm');
+    const kinds = await b.run('return test.events.kinds');
+    for (const kind of kinds) check(await b.run(`test.begin('${kind}'); test.stop(); for (let t = 0; t < 9; t += 1 / 30) { test.step(1 / 30); test.draw(1 / 30); } return test.events.triangles > 0 || !test.events.active.length`), `${kind} with calm: nothing is drawn`);
+    const rest = await b.run(`test.begin('baraat'); test.stop(); test.step(.02); test.draw(); test.events.rest(); const all = test.draw().calls; test.events.group.visible = false; return { extra: all - test.draw().calls, drawn: test.events.triangles, boxes: test.events.boxes.length, kept: localStorage.length + sessionStorage.length + document.cookie.length, hidden: document.querySelector('meta[name=robots]').content }`);
+    check(rest.extra === 0 && rest.drawn === 0 && rest.boxes === 0, `at rest something is still drawn: ${JSON.stringify(rest)}`); check(rest.kept === 0, 'the page keeps something'); check(/noindex/.test(rest.hidden), 'the page may be indexed');
+    return `calm      all ${kinds.length} kinds drawn, nothing at rest, nothing kept`;
+  },
+  frames: async (b, { check, BASE }) => { // a phone four times slower than this computer
+    await load(b, BASE, 390, 844, '&phone'); await b.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const out = [];
+    for (const kind of ['baraat', 'convoy', 'cow']) {
+      const r = await b.run(`test.stop(); test.begin('${kind}'); test.stop(); const own = [], all = []; let last = 0; const step = test.events.step; test.events.step = (...a) => { const t = performance.now(); step.apply(test.events, a); own.push(performance.now() - t); };
+        await new Promise((done) => { const f = (now) => { if (last) all.push(now - last); last = now; test.step(1 / 60); test.draw(1 / 60); if (all.length < 420) requestAnimationFrame(f); else done(); }; requestAnimationFrame(f); }); test.events.step = step;
+        const at = (l, p) => l.sort((x, y) => x - y)[Math.floor(l.length * p)]; return { mid: at(all, .5), slow: at(all, .95), own: at(own, .5), most: at(own, .95) }`);
+      out.push(`${kind} ${r.mid.toFixed(1)} ms a frame (95%: ${r.slow.toFixed(1)}), events ${r.own.toFixed(1)} ms (${r.most.toFixed(1)})`);
+      check(r.own < 8, `${kind}: the events alone take ${r.own.toFixed(1)} ms of a frame`); check(r.mid < 34, `${kind}: ${r.mid.toFixed(1)} ms a frame`);
+    }
+    return `frames    ${out.join('\n          ')}`;
+  },
+};
+async function load(b, BASE, w, h, more) { await b.size(w, h, w < 1000); await b.go(`${BASE}events/?bare&seed=5${more}`); await b.until('window.test', 'the test page', 60); }
+// Whole rides, looked at four times a second: how much is drawn for events/ at most, and that every kind was seen
+async function counts(b, { check, BASE }, w, h, more) {
+  await load(b, BASE, w, h, more);
+  const r = await b.run(`const most = { triangles: 0, calls: 0, at: '', busiest: '' }, seen = {}, { group } = test.events;
+    for (let ride = 0; ride < 5; ride++) { test.begin('ride'); test.stop(); let k = 0;
+      while (!test.auto.done && k < 3600) { test.step(1 / 30); if (k++ % 8) continue;
+        const all = test.draw(1 / 30), calls = all.calls, triangles = all.triangles, on = group.visible; group.visible = false; const bare = test.draw(0); group.visible = on; const own = { calls: calls - bare.calls, triangles: triangles - bare.triangles }, now = test.events.active.map((e) => e.kind).join('+');
+        for (const e of test.events.active) seen[e.kind] = Math.max(seen[e.kind] ?? 0, own.triangles); if (own.triangles > most.triangles) { most.triangles = own.triangles; most.at = now; } if (own.calls > most.calls) { most.calls = own.calls; most.busiest = now; } } }
+    return { most, seen, kinds: test.events.kinds }`);
+  if (w < 1000) { check(r.most.triangles <= 25000, `${r.most.triangles} triangles on a phone (${r.most.at})`); check(r.most.calls <= 10, `${r.most.calls} draw calls on a phone (${r.most.busiest})`); }
+  check(r.kinds.every((k) => r.seen[k]), `not seen in five rides: ${r.kinds.filter((k) => !r.seen[k])}`);
+  return `${`${w}x${h}`.padEnd(10)}at most ${r.most.triangles} triangles (${r.most.at}), ${r.most.calls} draw calls (${r.most.busiest})`;
+}
+
+if (part === 'page') { const helper = await import('./browser.mjs'); await helper.main(async (b) => { console.log(await PAGES[more[0]](b, helper)); }); }
 if (part === 'one') { process.stdout.write(JSON.stringify(await rides(more[0], +more[1]))); process.exit(0); }
 let bad = 0, total = 0;
 const node = (args) => new Promise((done) => { const p = spawn(process.execPath, [self, ...args], { stdio: ['ignore', 'pipe', 'inherit'] }); let text = ''; p.stdout.on('data', (d) => { text += d; }); p.on('close', (code) => done({ code, text })); });
@@ -90,6 +130,11 @@ async function allRides(many) {
   console.log(`${total} rides. ${Object.entries(sum).map(([k, n]) => `${k} ${(n / total).toFixed(2)}`).join(', ')} a ride`);
   if (process.env.MOMENTS) console.log(moments);
 }
+// The frame times come last and alone, or they would measure the other parts
+async function allPages() {
+  for (const names of [['phone', 'sideways', 'laptop', 'calm'], ['frames']]) for (const { code, text } of await Promise.all(names.map((name) => node(['page', name])))) { process.stdout.write(text); if (code) bad++; }
+}
 if (part === 'all' || part === 'rides') await allRides(+(more[0] ?? 300));
+if (part === 'all' || part === 'chrome') await allPages();
 console.log(`${bad} problem${bad === 1 ? '' : 's'}`);
 process.exit(bad ? 1 : 0);
