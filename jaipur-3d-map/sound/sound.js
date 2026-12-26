@@ -8,6 +8,10 @@
 //   sound.play('crash', { loud: 0.8, side: -0.3 }) // loud 0 to 1, side -1 (left) to 1 (right). The names are in SOUNDS, desk.js
 //   sound.play('horn', { hold: true }).stop()      // your horn for as long as it is pressed
 //   sound.play('band', { loud, side })             // every frame while the procession is about: one band, which comes nearer and goes
+//   sound.play('band', { loud, side, beat })       // beat 0 to 1, as events/ gives it: the band plays on the beat of the dancers
+//   sound.play('slide', { loud })                  // every frame while the auto slides on its side, quieter as it slows down
+//   sound.play('scooters', { count: 7, every: 0.2 }) // a row that falls, and seconds from one to the next. count also for chairs and pots
+//   sound.play('horn-stuck')                       // after a crash. stop() if somebody pulls the wire
 //   sound.play('talk-uncle', { chars: 30 })        // as long as the line in the bubble
 //   sound.rest()                                   // silence at once. The next call of engine, street or play wakes it
 //
