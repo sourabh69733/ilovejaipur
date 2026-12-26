@@ -57,3 +57,9 @@
 @media (min-height: 481px) and (max-height: 600px) and (max-width: 920px) { .pop { top: 300px; } }
 @media (max-height: 480px) { .pop { top: 208px; font-size: 24px; } .fare { font-size: 14px; } .wish:not(.new) { max-width: 150px; box-sizing: border-box; } .wish.new { top: 56%; } }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; } .how { transition: none; } #drive :is(.brake, .gas, .horn).on { transform: none; } }
+/* With the small map (minimap/) in the corner, the wish goes below it, and on a phone held upright what is said below that */
+.minimap ~ .wish:not(.new) { top: 250px; max-width: 210px; box-sizing: border-box; } .minimap.big ~ .wish:not(.new) { top: calc(min(460px, 100% - 140px) + 20px); }
+@media (max-width: 960px) { .minimap ~ .wish:not(.new) { top: 190px; max-width: 150px; } .minimap.big ~ .wish:not(.new) { top: calc(min(360px, 100% - 200px) + 20px); } }
+@media (max-width: 620px) { .minimap ~ .wish:not(.new) { top: 138px; } .minimap.big ~ .wish:not(.new) { top: calc(min(288px, 38%) + 20px); } }
+@media (max-width: 620px) and (min-height: 481px) { .minimap:not(.big) ~ .fare { top: 192px; } }
+@media (max-height: 480px) { .minimap ~ .wish:not(.new) { top: 180px; } .minimap.big ~ .wish:not(.new) { display: none; } }
