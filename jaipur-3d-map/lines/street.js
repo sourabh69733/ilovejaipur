@@ -125,3 +125,82 @@ export const others = {
     full: [['Brake light bhi bech di, bhosdike?', 'Did you sell your brake light too, motherfucker?']],
   },
 };
+
+// He sees everything, mostly from the shade
+export const constable = {
+  nearMiss: {
+    both: [['Dekh raha hoon main. Chai ke saath.', "I'm watching you. With tea."]],
+    full: [['Abe saale, meri moochh hil gayi!', 'You sod, you moved my moustache!']],
+    shareef: [['Dheere! Meri moochh hil gayi!', 'Slow down! You moved my moustache!']],
+  },
+  bump: {
+    both: [['Chhoti takkar. Bada challan.', 'Small bump. Big fine.']],
+    full: [['Chutiya samjha hai? Sab dekha maine!', 'You think I was born fucking yesterday? I saw it!']],
+    shareef: [['Sab dekha maine! Chai bhi gir gayi!', 'I saw it all! And I spilled my tea!']],
+  },
+  crash: {
+    both: [
+      ['Form bharo. Teen copy. Neeli pen.', 'Fill in the form. Three copies. Blue pen.'],
+      ['Gaadi side mein. Jeb bhi side mein.', 'Pull over. Your wallet too.'],
+    ],
+    full: [
+      ['Bhosdike, lunch time mein hi thokna tha?', 'You had to crash at lunchtime, motherfucker?'],
+      ['Saale, ab report bhi likhni padegi!', 'You sod, now I have to write a report!'],
+    ],
+    shareef: [
+      ['Lunch time mein hi thokna tha?', 'You had to crash at lunchtime?'],
+      ['Ab report likhni padegi! Pen hai?', 'Now I have to write a report! Got a pen?'],
+    ],
+  },
+  fruit: {
+    both: [['Ek darjan kele. Saboot ke liye.', 'A dozen bananas, please. As evidence.']],
+    full: [['Saboot mat kha, chutiye!', "Don't eat the evidence, fucker!"]],
+    shareef: [['Saboot khaana mana hai. Mere alawa.', 'Nobody eats the evidence. Except me.']],
+  },
+  wrongSide: {
+    both: [
+      ['Wrong side pe right aadmi mil gaya.', 'On the wrong side you met the right man.'],
+      ['Challan padosi ko jaayega. Phir bhi, dega tu.', 'The fine goes to your neighbour. You still pay.'],
+      ['Kathe jaave hai, bhaya? Paachho aa!', 'Where are you off to, brother? Come back!'],
+    ],
+    full: [['Ulta aa raha hai, bhosdike? Mere saamne?', 'Wrong way, motherfucker? In front of me?']],
+    shareef: [['Arrow dekha tha? Bada sa? Safed?', 'Did you see the arrow? The big one? White?']],
+  },
+  still: {
+    both: [
+      ['Hato, yeh meri jagah hai. Chhaon wali.', "Move, that's my spot. The shady one."],
+      ['Yahan rukna mana hai. Mere siwa.', 'No stopping here. Except for me.'],
+    ],
+    full: [['Hata le, ya gaand pe challan chipkaun?', "Move it, or I'll stick the fine on your arse!"]],
+    shareef: [['Hata le, ya maathe pe challan chipkaun?', "Move it, or I'll stick the fine on your forehead!"]],
+  },
+  speeding: {
+    both: [
+      ['Camera band tha. Ek baar phir karo.', 'The camera was off. Do that again.'],
+      ['Speed gun nahi hai. Andaaza: bahut.', 'I have no speed gun. My estimate: lots.'],
+    ],
+    full: [['Itna tez kahan gaand marane ja raha hai?', 'Where the fuck are you going at that speed?']],
+    shareef: [['Itna tez? Sasural mein halwa bana hai?', 'So fast? Did the in-laws make dessert?']],
+  },
+  cow: { both: [['Gaay ka challan nahi hota. Tera hota hai.', "I can't fine the cow. I can fine you."]] },
+  baraat: { both: [['Baraat legal hai. Tu nahi.', "The wedding is legal. You're not."]] },
+  vip: {
+    both: [
+      ['Ruko! Sahab samosa lene ja rahe hain.', 'Stop! Sir is on his way to get samosas.'],
+      ['Do minute. Yaani bees.', 'Two minutes. Meaning twenty.'],
+    ],
+    full: [['Hil mat, bhosdike, sahab aa rahe hain!', "Don't move, motherfucker, sir is coming!"]],
+    shareef: [['Hilna mat! Palak bhi mat jhapakna!', "Don't move! Don't even blink!"]],
+  },
+  pothole: { both: [['Gaddhe ka challan kiske naam kaatun?', 'And who do I fine for the pothole?']] },
+  erickshaw: { both: [['Rukna mana hai. Chalna bhi. Jao.', 'No stopping. No going either. Off you go.']] },
+  haggle: {
+    both: [
+      ['Receipt chahiye? Toh mehnga padega.', 'You want a receipt? That costs more.'],
+      ['Online bharoge? Server down hai.', "You want to pay online? The server's down."],
+      ['Do hazaar. Ya phir... woh chai garam hai?', 'Two thousand. Or... is that tea hot?'],
+    ],
+    full: [['Sabzi mandi samjha hai kya, chutiye?', 'Do you think this is a vegetable market, fucker?']],
+    shareef: [['Sabzi mandi samjha hai kya?', 'Do you think this is a vegetable market?']],
+  },
+};
