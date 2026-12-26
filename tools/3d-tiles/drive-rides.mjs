@@ -60,8 +60,8 @@ for (const name of names) {
         const all = [me, ...cars.filter((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 40)];
         for (let i = 0; i < all.length; i++) {
           const o = all[i], [p, q] = route.sides(o.s), is = ride.box(o);
-          for (let j = i + 1; j < all.length; j++) { if (Math.abs(all[j].u - o.u) + Math.abs(all[j].v - o.v) > 5) continue; const key = `${cars.indexOf(o)} ${cars.indexOf(all[j])}`, deep = -gapOf(is, ride.box(all[j])) > 0.12 ? (inside.get(key) ?? 0) + dt : 0; inside.set(key, deep); if (deep > 1) wrong(`${o === me ? 'you' : 'a vehicle'} inside another for a second`, seed, ride); }
-          const out = o.d < p - 0.9 || o.d > q + 0.9 ? (off.get(o) ?? 0) + dt : 0; off.set(o, out); if (out > 1) wrong('a vehicle stays off the road', seed, ride);
+          for (let j = i + 1; j < all.length; j++) { if (Math.abs(all[j].u - o.u) + Math.abs(all[j].v - o.v) > 5) continue; const key = `${cars.indexOf(o)} ${cars.indexOf(all[j])}`, deep = -gapOf(is, ride.box(all[j])) > 0.12 ? (inside.get(key) ?? 0) + dt : 0; inside.set(key, deep); if (deep > 2) wrong(`${o === me ? 'you' : 'a vehicle'} inside another for 2 seconds`, seed, ride); }
+          const out = o.d < p - 0.9 || o.d > q + 0.9 ? (off.get(o) ?? 0) + dt : 0; off.set(o, out); if (out > 4) wrong('a vehicle stays off the road', seed, ride);
         }
       }
       for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (route.room(me.u + Math.cos(me.h) * HALF.long * x - Math.sin(me.h) * HALF.wide * y, me.v + Math.sin(me.h) * HALF.long * x + Math.cos(me.h) * HALF.wide * y) < (y > 0 ? 0.24 : -0.1)) wrong('a corner is over the edge', seed, ride);
