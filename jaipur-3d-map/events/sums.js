@@ -1,0 +1,91 @@
+// What happens on the road during a ride, and when: something new every 12 to 15 seconds, the first within 10 seconds, no kind twice in
+// a row. Only sums, so that Node can run hundreds of rides (tools/3d-tiles/check-events.mjs). events.js draws it.
+import { clamp } from './common.js';
+import { cow } from './cow.js';
+import { baraat } from './baraat.js';
+import { convoy } from './convoy.js';
+import { pothole } from './pothole.js';
+import { scooter } from './scooter.js';
+import { erickshaw } from './erickshaw.js';
+import { monkey } from './monkey.js';
+
+export const KINDS = { cow, baraat, convoy, pothole, scooter, erickshaw, monkey };
+const BEFORE = 2.5; // seconds it is there, far off, before anybody notices
+const STOPS = [548, 231]; // on the route: where somebody gets in and out (ride.js). Nothing stands there
+const BEHIND = -14; // metres behind you: out of view
+
+// keep: places on the route to leave free. rnd: random numbers. calm: gentle movements
+export function createSums({ route, rnd, calm = false, keep = STOPS, only = null }) {
+  const names = Object.keys(KINDS).filter((k) => !only || only.includes(k));
+  let active = [], bag = [], last = '', clock = 0, next = 0, waiting = null, tries = 0;
+  const w = { route, rnd, calm, me: null, others: [], clock: 0, lift: 0, said: [], heard: [], say(from, moment) { w.said.push({ from, moment }); }, hear(name, from, loud) { if (loud > 0.02) w.heard.push({ name, u: from.u, v: from.v, loud }); } };
+  const gap = () => 12.2 + rnd() * 2.6;
+  const shuffled = (list) => { const l = [...list]; for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; } return l; };
+
+  // A free place for it, so far ahead of you, or a little farther. None if there is none
+  function place(kind, from) {
+    const K = KINDS[kind], far = K.comes ? 6 : 16, long = kind === 'baraat' ? 15 : 0;
+    if (K.alone && active.some((e) => route.ahead(w.me.s, e.s) > -6)) return null;
+    for (let m = 0; m <= (K.lead ? 34 : 0); m += 2) {
+      const s = route.wrap(from + m);
+      if (!K.fits(route, s)) continue;
+      if (kind !== 'scooter' && kind !== 'convoy' && keep.some((k) => route.ahead(s, k) > -far && route.ahead(s, k) < far + long)) continue;
+      if (active.some((e) => Math.abs(route.ahead(s, e.s)) < (e.cars ? 12 : 30) + long || (e.cars && kind !== 'monkey' && !e.gone && route.ahead(s, e.cars.at(-1).s) < 12 && route.ahead(w.me.s, e.cars.at(-1).s) > -60))) continue;
+      if (K.lead && w.others.some((o) => Math.abs(route.ahead(s, o.s)) < 4.5 + long / 2)) continue; // not on top of the traffic
+      return s;
+    }
+    return null;
+  }
+  function start(kind, from = null) {
+    const s = place(kind, from ?? w.me.s + KINDS[kind].lead + Math.max(0, w.me.speed) * BEFORE);
+    if (s === null) return null;
+    const e = KINDS[kind].make(w, s);
+    e.age = 0; e.seen = false;
+    active.push(e); last = kind;
+    return e;
+  }
+  function choose(early) {
+    if (!bag.length) bag = names.map((k) => [rnd() * (/cow|pothole/.test(k) ? 0.55 : 1), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k); // these two sooner
+    const list = [...shuffled(bag.filter((k) => k === 'baraat' || k === 'convoy')), ...bag, ...shuffled(names.filter((k) => !bag.includes(k)))]; // these two need a straight road, so they go first where there is one
+    for (const kind of list) {
+      if (kind === last && names.length > 1) continue;
+      if (early && !KINDS[kind].lead) { if (place(kind, w.me.s)) { waiting = kind; return null; } continue; }
+      const e = start(kind);
+      if (e) { bag = bag.filter((k) => k !== kind); return e; }
+    }
+    return null;
+  }
+  const notice = (e) => { e.seen = true; w.say(e.first, e.kind); if (e.kind === 'cow') w.hear('moo', e.first, 0.6); next = clock + gap(); waiting = null; tries = 0; };
+  function rest() { active = []; bag = []; last = ''; clock = next = w.clock = w.lift = 0; waiting = null; w.said = []; w.heard = []; }
+
+  return {
+    rest, kinds: names,
+    get active() { return active; }, get said() { return w.said; }, get heard() { return w.heard; }, get clock() { return clock; },
+    get actors() { return active.flatMap((e) => e.actors); },
+    get boxes() { return active.flatMap((e) => e.boxes()); },
+    get gravity() { return Math.min(1, ...active.map((e) => e.gravity ?? 1)); },
+    get lift() { return w.lift; }, // metres you float above the road
+    get clear() { return active.find((e) => e.clear)?.clear ?? null; }, // { side, from, to }: a row the traffic has to leave free
+    get beat() { return clock / baraat.BEAT % 1; },
+    horn() { for (const e of active) e.horn(); },
+    // Now, whatever the time: for the test page
+    start(kind, me) { w.me = me; const e = start(kind); if (e) notice(e); return e; },
+    // others: the traffic, with s, so that nothing starts on top of it
+    step(dt, me, others = []) {
+      w.me = me; w.others = others; w.said = []; w.heard = [];
+      clock += dt; w.clock = clock;
+      if (!next) next = 4 + rnd() * 2.5;
+      let soon = active.find((e) => !e.seen);
+      if (!soon && !waiting && clock > next - BEFORE && clock > tries) { soon = choose(true); tries = clock + 0.25; }
+      if (clock >= next) { if (!soon) { if (waiting) { const kind = waiting; waiting = null; soon = start(kind); if (soon) bag = bag.filter((k) => k !== kind); } soon ??= choose(false); } if (soon && !soon.seen) notice(soon); }
+      for (const e of active) { e.age += dt; e.step(dt); }
+      w.lift = Math.max(0, ...active.map((e) => e.lift ?? 0));
+      active = active.filter((e) => {
+        if (e.gone !== undefined) return !e.gone;
+        const ahead = route.ahead(me.s, e.s);
+        return e.riding || !(ahead + (e.long || 0) < BEHIND || ahead > 125 || (e.kind === 'scooter' && ahead < BEHIND));
+      });
+    },
+  };
+}
+export const grown = (e) => clamp(e.age / 0.5, 0, 1); // it is not there from one frame to the next
