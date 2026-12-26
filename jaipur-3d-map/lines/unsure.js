@@ -18,7 +18,6 @@ export default {
     'Kaleja muh mein, bhenchod. Haan sir, bolo.',
     'Auto toh chud gaya, bhai. Story daal doon?',
     'Paanch baar bacha. Dukaan baith jaayegi.',
-    'Chal na, jhaatu! Exam chhoot jaayega!',
     'Saale ne thela bhi pel diya!',
     'Ghonchu! Nahi sir, yeh bhi aapko nahi bola.',
     'Kal se baarahvaan saal hai. Naya khaata.',
