@@ -1,11 +1,12 @@
 // Who and what is with you on a ride: what people say (lines/), what you hear (sound/), what happens on the street (events/),
-// and the small map (minimap/).
+// the small map (minimap/) and whoever gets out after a crash (fight/, through quarrel.js).
 // Everything that joins them to the ride is here, so drive.js knows none of them. If one of them fails, the ride goes on without it.
 import { createLines } from '../lines/lines.js';
 import { createSound } from '../sound/sound.js';
 import { createEvents } from '../events/events.js';
 import { shared } from '../real/look.js';
 import { outside } from './outside.js';
+import { createQuarrel } from './quarrel.js';
 
 const rnd = Math.random, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const NAMES = { driver: 'You', others: 'Other driver', seller: 'Fruit seller', constable: 'Constable', uncles: 'Chai uncles', aunty: 'Aunty', student: 'Student', groom: 'Groom', tourist: 'Tourist', office: 'Office man' };
@@ -13,11 +14,12 @@ const VOICES = { driver: 'driver', others: 'driver', seller: 'uncle', constable:
 const CALLED = { moo: 'cow', chatter: 'monkey', horn: 'horn-car' }, AGAIN = { whistle: 0.9, cow: 2.5, monkey: 1.4, splash: 1, 'horn-car': 0.5, 'horn-scooter': 0.5 }; // events/ against sound/, and seconds before it is heard again
 const MARKS = new Set(['cow', 'baraat', 'convoy', 'pothole']); // what of the street is on the small map
 const HORNS = { auto: 'horn-scooter', scooter: 'horn-scooter', scooter2: 'horn-scooter', rickshaw: 'horn-bulb', erickshaw: 'horn-bulb' };
+const NOBODY = { panel: null, holds: false, due: false, crashed: () => false, take: () => null, aim: (camera, to) => to }; // no fight: the same questions, and no to all of them
 let talk = null, sound = null, rides = 0; // for the whole visit: they remember what you did, and nothing is stored
 
-// street: whether there are events and lines, or only the sound and the map. group: the street's own frame. hour(): 0 to 24. busy: how much traffic, 0 to 1. keep: where somebody gets in and out
-// site: the street itself (world, local, wall, walk). ground(): the shapes for the small map, { city, streets, stretch }.
-export async function createCompany({ street, route, group, phone, calm, hour, busy, keep, site, ground }) {
+// street: whether there are events, lines and fights, or only the sound and the map. group: the street's own frame. hour(): 0 to 24. busy: how much traffic, 0 to 1. keep: where somebody gets in and out
+// site: the street itself (world, local, wall, walk). ground(): the shapes for the small map, { city, streets, stretch }. fights(kind): whether the driver of such a vehicle gets out yet
+export async function createCompany({ street, route, group, phone, calm, hour, busy, keep, site, ground, fights }) {
   sound ??= createSound();
   if (street) talk ??= createLines();
   let events = null, failed = false, me = null, last = {}, honk = null, again = {}, clock = 0;
@@ -28,17 +30,19 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
   // The small map: the roads and roofs are read now, from what is loaded, and nothing is downloaded
   let map = null;
   try { const [{ createMinimap }, { readGround }] = await Promise.all([import('../minimap/minimap.js'), import('../minimap/ground.js')]); map = createMinimap({ route, buildings: ground ? readGround({ ...ground(), local: (x, z) => site.local(x, z) }) : null, calm }); } catch (error) { console.error(error); map = null; }
+  // Whoever gets out after a hard crash. Its sounds come from where they stand
+  const quarrel = street ? await createQuarrel({ group, phone, calm, shared, site, open: fights, mode: talk.mode, hear: ({ name, u, v, loud = 1, chars }) => { if (!me) return; const { side, near } = where(u, v); play(name, { side, loud: loud * (0.45 + 0.55 * near), chars }); } }) : null;
 
   const company = {
     names: NAMES,
     // who: whoever sits in the back from the start, or null if you fetch them first
-    begin(who) { rides++; again = {}; if (street) attempt(() => talk.begin(who)); attempt(() => events?.begin({ ride: rides, seconds: 62 })); },
+    begin(who) { rides++; again = {}; if (street) attempt(() => talk.begin(who)); attempt(() => events?.begin({ ride: rides, seconds: 62 })); quarrel?.begin(); show(); },
     board(who) { if (street) attempt(() => talk.board(who)); }, // they get in. What you did on the way to them still counts
 
     /* ---------- lines ---------- */
     // [{ who, name, text, meaning }], or none. Of the street, there is always something to say: if nobody has a line for this very part of it, then one about the whole
     react(moment, facts = {}) { return street ? attempt(() => { const all = talk.react(moment, facts); if (all.length || facts.quiet || !/^(baraat|cow|pothole|convoy)-/.test(moment)) return all; const who = !talk.ride?.passenger || rnd() < 0.5 ? 'driver' : 'uncles', one = talk.pick(moment.startsWith('convoy') ? 'vip' : moment.split('-')[0], who); return one ? [{ who, ...one }] : []; }, []).map((l) => ({ ...l, name: NAMES[l.who] ?? '' })) : []; },
-    get clean() { return talk?.mode === 'shareef'; }, set clean(on) { if (talk) talk.mode = on ? 'shareef' : 'full'; },
+    get clean() { return talk?.mode === 'shareef'; }, set clean(on) { if (talk) talk.mode = on ? 'shareef' : 'full'; if (quarrel) quarrel.mode = on ? 'shareef' : 'full'; },
     voice({ who, text }) { play(`talk-${VOICES[who] ?? 'passenger'}`, { chars: text.length, loud: who === 'others' || who === 'uncles' ? 0.7 : 0.9 }); },
 
     /* ---------- the street ---------- */
@@ -49,7 +53,12 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
       return attempt(() => { events.step(dt, me, cars); company.said.push(...events.said); listen(); return outside(route, me, events); }, { boxes: [], more: {} });
     },
     said: [], // what happened there since you last looked: { from, moment }
-    get lift() { return events?.lift ?? 0; }, get triangles() { return events?.group.visible ? events.triangles : 0; }, get events() { return events; },
+    get lift() { return events?.lift ?? 0; }, get triangles() { return (events?.group.visible ? events.triangles : 0) + (quarrel?.triangles ?? 0); }, get events() { return events; },
+
+    /* ---------- the fight ---------- */
+    get fight() { return quarrel ?? NOBODY; },
+    // Every frame, after the ride's own step. While it holds, what is on the street is not drawn: the fight needs its triangles
+    fighting(dt, you, stage) { if (!quarrel) return; me = you; quarrel.step(dt, you, stage); show(); },
 
     /* ---------- the small map ---------- */
     get map() { return map?.el ?? null; }, // first in the box, or what lies beside it makes no room
@@ -74,10 +83,11 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
       else play(what, { side });
     },
     // The ride is over: the street is empty, and the last sounds end by themselves
-    over() { company.horn(false); attempt(() => events?.rest()); attempt(() => map?.rest()); },
+    over() { company.horn(false); attempt(() => events?.rest()); attempt(() => map?.rest()); quarrel?.rest(); show(); },
     rest() { company.horn(false); attempt(() => sound.rest()); }, // silence
-    leave() { company.rest(); attempt(() => map?.rest()); if (events) { events.group.removeFromParent(); attempt(() => events.dispose()); events = null; } },
+    leave() { company.rest(); attempt(() => map?.rest()); quarrel?.dispose(); if (events) { events.group.removeFromParent(); attempt(() => events.dispose()); events = null; } },
   };
+  function show() { if (events) events.group.visible = !quarrel?.holds; }
   function listen() { // what is heard on the street, from where it is
     for (const { name, u, v, loud } of events.heard) {
       if (name === 'siren') continue; // there is none, on purpose: nobody should look for a real one
