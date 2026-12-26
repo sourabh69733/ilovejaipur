@@ -613,7 +613,7 @@ export const groom = {
     full: [
       ['Bhenchod, suhaagraat hospital mein manegi?', 'Fuck! Is my wedding night going to be in hospital?'],
       ['Dulha hoon madarchod, crash test nahi!', "I'm a groom, motherfucker, not a crash test!"],
-      ['Tatte sehre tak aa gaye!', 'My balls just reached my turban!'],
+      ['Kaleja sehre mein atka hai, bhenchod!', 'My heart is stuck in my veil, fuck!'],
     ],
     shareef: [
       ['Dulha hoon, bhai, crash test nahi!', "I'm a groom, brother, not a crash test!"],
@@ -659,31 +659,40 @@ export const groom = {
     both: [
       ['Ruk mat! Doosra dulha dhoondh lenge!', "Don't stop! They'll find another groom!"],
       ['Band wala ghante ke hisaab se leta hai!', 'The band charges by the hour!'],
+      ['Khaana thanda, sasur garam ho raha hai.', "The food's getting cold. Her father's getting hot."],
     ],
     full: [['Abhi se mat ruk, bhosdike! Raat baaki hai!', "Don't stop now, fucker! The night's still ahead!"]],
     shareef: [['Ruk gaya? Bhaagne ka mauka hai kya?', 'We stopped? Is this my chance to run?']],
   },
   speeding: {
-    both: [['Itni jaldi? Shaadi ka soch toh lene de!', 'So fast? Let me at least think it over!']],
+    both: [
+      ['Itni jaldi? Shaadi ka soch toh lene de!', 'So fast? Let me at least think it over!'],
+      ['Dheere! Unko zinda dulha chahiye!', 'Slow down! They want the groom alive!'],
+    ],
     full: [['Dheere! Jaldi khatam karna mera kaam hai!', 'Slow down! Finishing too fast is my job!']],
     shareef: [['Sehra udd gaya! Dulha kaun hai ab?', "My veil flew off! So who's the groom now?"]],
   },
   cow: { both: [['Yeh bhi sasural se hai? Hil nahi rahi.', "Is she from the bride's side? She won't budge."]] },
   baraat: {
-    both: [['Yeh MERI baraat hai! Mere bina naach rahe!', "That's MY wedding party! Dancing without me!"]],
+    both: [
+      ['Yeh MERI baraat hai! Mere bina naach rahe!', "That's MY wedding party! Dancing without me!"],
+      ['Ghodi pe kaun hai? Main toh yahan hoon.', "Who's on the horse? I'm over here."],
+    ],
     full: [['Meri baraat, aur main auto mein, bhenchod!', "My own wedding party, and I'm in a fucking auto!"]],
   },
   vip: { both: [['Aaj VIP main hoon! Sehra nahi dikhta?', "Today I'm the VIP! Can't they see the veil?"]] },
   pothole: { both: [['Pehle pyaar mein gira, ab gaddhe mein.', 'First I fell in love, now in a pothole.']] },
   erickshaw: { both: [['Yeh bhi shaadi se darr gaya lagta hai.', 'Looks like he got scared of marriage too.']] },
+  monkey: { both: [['Sehra mat chhoona! Kiraye ka hai!', "Don't touch the veil! It's rented!"]] },
+  scooter: { both: [['Mere saale hain. Teeno. Ek scooter pe.', 'Those are her brothers. All three. On one scooter.']] },
   haggle: { both: [
     ['Jo maange le le! Sasur dega, main nahi.', "Name your price! Her father's paying, not me."],
     ['Gyaarah rupaye. Shagun samajh le.', 'Eleven rupees. Call it a wedding gift.'],
   ] },
   quit: {
     both: [['Bas! Baraat paidal le jaunga!', "Enough! I'll walk to my own wedding!"]],
-    full: [['Rok, bhenchod! Kunwara nahi marna mujhe!', "Stop, fuck! I'm not dying a virgin!"]],
-    shareef: [['Rok, bhai! Kunwara nahi marna mujhe!', 'Stop, brother! I refuse to die a bachelor!']],
+    full: [['Rok, bhenchod! Mujhe kunwara nahi marna!', "Stop, fuck! I'm not dying a virgin!"]],
+    shareef: [['Rok, bhai! Mujhe kunwara nahi marna!', 'Stop, brother! I refuse to die a bachelor!']],
   },
   arriveGood: {
     both: [
