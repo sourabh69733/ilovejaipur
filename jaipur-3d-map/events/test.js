@@ -40,13 +40,14 @@ const own = createCopies(K.out(), createSkin(lent(shared), { value: 0 }), 1); sc
 
 /* ---------- driving ---------- */
 let seed = +(asks.get('seed') ?? 0); const rnd = seed ? () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; } : Math.random;
-const events = createEvents({ route, rnd, calm, phone, shared, keep: has('ride') ? undefined : [] });
+const events = createEvents({ route, rnd, calm, phone, shared, keep: has('ride') ? undefined : [], odds: has('rare') ? 1 : undefined });
 scene.add(events.group);
-const WHERE = { cow: 200, baraat: 200, convoy: 225, pothole: 200, scooter: 190, erickshaw: 200, monkey: 210 };
+const WHERE = { cow: 200, baraat: 200, convoy: 225, pothole: 200, scooter: 190, erickshaw: 200, monkey: 210, cab: 190 };
+let rides = +(asks.get('nth') ?? 0); // ?nth=1: the first ride of the visit, and one more each time. Without it every kind comes
 let auto = createStandIn({ route, stops: has('ride') }), riding = has('ride'), steer = 0, brake = false, thumb = null, view = 0, hold = 0, shownFor = 0, rolled = 0, running = true;
 const say = (text) => { $('#said').textContent = text; shownFor = 3; };
 function begin(kind) { // a ride, or one event on a straight piece of road
-  events.rest(); riding = kind === 'ride';
+  events.begin(rides && kind === 'ride' ? { ride: rides++ } : {}); riding = kind === 'ride';
   auto = createStandIn({ route, stops: riding }); steer = 0;
   if (!riding) { const [u, v, h] = route.at(WHERE[kind], 0); Object.assign(auto.me, { s: WHERE[kind], d: 0, u, v, h, speed: 7 }); events.start(kind, auto.me); }
   for (const b of $('#kinds').children) b.setAttribute('aria-pressed', String(b.textContent === kind));

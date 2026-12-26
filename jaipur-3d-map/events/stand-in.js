@@ -3,8 +3,9 @@
 import { HALF, shortest } from '../drive/route.js';
 import { clamp, near, gapOf, mine, PASS } from './common.js';
 
-const FAR = { from: 506, pickup: 548, drop: 1003 };
-export function createStandIn({ route, stops = true }) {
+// drop: metres along where the ride ends, counted on from 506
+export function createStandIn({ route, stops = true, drop = 1003 }) {
+  const FAR = { from: 506, pickup: 548, drop };
   const me = { s: FAR.from, d: 0, u: 0, v: 0, h: 0, speed: 0 };
   let along = FAR.from, waits = 0, got = !stops, done = false, against = 0, back = 0;
   const place = () => { const [u, v] = route.at(me.s, me.d); me.u = u; me.v = v; };
