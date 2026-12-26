@@ -563,3 +563,108 @@ export const student = {
     shareef: [['Main zinda hoon. Assignment bhi. Dukh hai.', "I'm alive. So is the assignment. Sad."]],
   },
 };
+
+// A groom, late for his own wedding, in a rented suit and with second thoughts
+export const groom = {
+  start: {
+    both: [
+      ['Jaldi, bhai! Shaadi hai. Meri!', "Hurry, brother! There's a wedding. Mine!"],
+      ['Ghodi bhaag gayi. Ab tu hi ghodi hai.', "The wedding horse ran off. You're the horse now."],
+    ],
+    full: [['Chal bhosdike, sasur ke paas bandook hai!', 'Drive, fucker! My father-in-law owns a gun!']],
+    shareef: [['Chal bhai, sasur ke paas bandook hai!', 'Drive, brother! My father-in-law owns a gun!']],
+  },
+  nearMiss: {
+    both: [
+      ['Abhi toh shaadi bhi nahi hui, marun kaise?', "I can't die yet, I'm not even married!"],
+      ['Sehra aage tha, kuch dikha nahi. Shukar hai.', 'My veil was in the way. I saw nothing. Good.'],
+    ],
+    full: [
+      ['Bhenchod, suhaagraat hospital mein manegi?', 'Fuck! Is my wedding night going to be in hospital?'],
+      ['Dulha hoon madarchod, crash test nahi!', "I'm a groom, motherfucker, not a crash test!"],
+      ['Tatte sehre tak aa gaye!', 'My balls just reached my turban!'],
+    ],
+    shareef: [
+      ['Dulha hoon, bhai, crash test nahi!', "I'm a groom, brother, not a crash test!"],
+      ['Honeymoon hospital mein manega kya?', 'Is my honeymoon going to be in hospital?'],
+    ],
+  },
+  bump: {
+    both: [
+      ['Sherwani kiraye ki hai! Deposit gaya!', 'This suit is rented! There goes my deposit!'],
+      ['Anguthi gir gayi! ...Achha, nigal li thi.', 'I dropped the ring! ...Oh, I swallowed it.'],
+    ],
+    full: [['Chutiye, dulhe ko dulhan se pehle mat hila!', "Don't rock the groom before the bride does!"]],
+    shareef: [['Dheere! Mehendi abhi geeli hai!', 'Gently! My henna is still wet!']],
+  },
+  crash: {
+    both: [
+      ['Yeh ishaara hai? Shaadi na karun?', 'Is this a sign? Should I not get married?'],
+      ['Dulha ready hai. Thoda tuta hua.', 'The groom is ready. Slightly broken.'],
+    ],
+    full: [
+      ['Suhaagraat gayi maa chudane!', 'Well, there goes the fucking wedding night!'],
+      ['Bhenchod, shaadi se pehle hi barbaad!', "Fuck! Ruined, and I'm not even married yet!"],
+    ],
+    shareef: [
+      ['Shaadi se pehle hi barbaad kar diya!', "You've ruined me before marriage could!"],
+      ['Album mein yeh photo mat daalna!', "Don't put this one in the wedding album!"],
+    ],
+  },
+  fruit: {
+    both: [['Sasur ko bolunga shagun ke fal hain.', "I'll tell her father it's a gift of fruit."]],
+    full: [['Kela sambhaal ke! Raat ko kaam hai!', "Careful with the banana! It's needed tonight!"]],
+    shareef: [['Sherwani pe papita! Ab design lagta hai.', 'Papaya on my suit! It looks like a design now.']],
+  },
+  wrongSide: {
+    both: [['Mandap udhar hai! Bacha raha hai kya mujhe?', "The wedding's that way! Are you saving me?"]],
+    full: [['Ulta kahan, bhosdike? Dulhan udhar hai!', "Wrong way, fucker! The bride's over there!"]],
+    shareef: [['Ulta kahan? Dulhan udhar hai!', "Wrong way! The bride's over there!"]],
+  },
+  still: {
+    both: [
+      ['Ruk mat! Doosra dulha dhoondh lenge!', "Don't stop! They'll find another groom!"],
+      ['Band wala ghante ke hisaab se leta hai!', 'The band charges by the hour!'],
+    ],
+    full: [['Abhi se mat ruk, bhosdike! Raat baaki hai!', "Don't stop now, fucker! The night's still ahead!"]],
+    shareef: [['Ruk gaya? Bhaagne ka mauka hai kya?', 'We stopped? Is this my chance to run?']],
+  },
+  speeding: {
+    both: [['Itni jaldi? Shaadi ka soch toh lene de!', 'So fast? Let me at least think it over!']],
+    full: [['Dheere! Jaldi khatam karna mera kaam hai!', 'Slow down! Finishing too fast is my job!']],
+    shareef: [['Sehra udd gaya! Dulha kaun hai ab?', "My veil flew off! So who's the groom now?"]],
+  },
+  cow: { both: [['Ghodi bhaagi, gaay mili. Chalegi?', 'Lost the horse, found a cow. Will she do?']] },
+  baraat: {
+    both: [['Yeh MERI baraat hai! Mere bina naach rahe!', "That's MY wedding party! Dancing without me!"]],
+    full: [['Meri baraat, aur main auto mein, bhenchod!', "My own wedding party, and I'm in a fucking auto!"]],
+  },
+  vip: { both: [['Aaj VIP main hoon! Sehra nahi dikhta?', "Today I'm the VIP! Can't they see the veil?"]] },
+  pothole: { both: [['Pehle pyaar mein gira, ab gaddhe mein.', 'First I fell in love, now in a pothole.']] },
+  erickshaw: { both: [['Yeh bhi shaadi se darr gaya lagta hai.', 'Looks like he got scared of marriage too.']] },
+  haggle: { both: [
+    ['Jo maange le le! Sasur dega, main nahi.', "Name your price! Her father's paying, not me."],
+    ['Gyaarah rupaye. Shagun samajh le.', 'Eleven rupees. Call it a wedding gift.'],
+  ] },
+  quit: {
+    both: [['Bas! Baraat paidal le jaunga!', "Enough! I'll walk to my own wedding!"]],
+    full: [['Rok, bhenchod! Kunwara nahi marna mujhe!', "Stop, fuck! I'm not dying a virgin!"]],
+    shareef: [['Rok, bhai! Kunwara nahi marna mujhe!', 'Stop, brother! I refuse to die a bachelor!']],
+  },
+  arriveGood: {
+    both: [
+      ['Time pe aa gaya. Ab koi bahana nahi.', "On time. Now I've got no excuse."],
+      ['Pehle bachche ka naam Auto rakhunga!', "I'm naming my first child Auto!"],
+    ],
+    full: [['Bhenchod, pahunch gaya! Matlab shaadi pakki?', "Fuck, I'm here! So it's really happening?"]],
+    shareef: [['Tu bhi aa! Paneer khatam hone se pehle!', 'Come in too! Before the paneer runs out!']],
+  },
+  arriveBad: {
+    both: [
+      ['Dulhan pehchaanegi nahi. Achha hi hai.', "The bride won't recognise me. Maybe that's good."],
+      ['Shaadi baad mein. Pehle plaster.', 'Wedding later. Plaster cast first.'],
+    ],
+    full: [['Dulhan se pehle tune le li, bhosdike!', 'You screwed me before my bride could, fucker!']],
+    shareef: [['Haldi lagi thi. Ab haldi doodh bhi chahiye.', 'I had the turmeric paste. Now I need the painkiller.']],
+  },
+};
