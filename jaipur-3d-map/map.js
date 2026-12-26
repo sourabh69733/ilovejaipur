@@ -943,7 +943,7 @@ async function create({ tapped, watch, params, onFail }) {
   // Tiles nearest the middle of the view cast shadows, until the shadow budget is spent. A frame that draws the shadows again has
   // less to spend if the view itself is heavy, so that it is not the one frame that stutters.
   function setCasters() {
-    const all = phone && drive ? 150e3 : BUDGET.all; // people, traffic and what flies about come on top of it in a ride
+    const all = phone && drive ? 140e3 : BUDGET.all; // people, traffic and what flies about come on top of it in a ride
     const going = phone && nav.flying && chosen ? hostOf(chosen.id) : null; // in flight on a phone only the place you are going to has shadows
     const view = viewCost + Math.max(0, planned - plannedThen);
     let left = Math.min(BUDGET.shadow, all - view), least = BUDGET.shadow * 0.25;
