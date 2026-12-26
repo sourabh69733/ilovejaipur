@@ -16,11 +16,11 @@ import { createThings, CARRIES } from './things.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
 export const CRUISE = 8, FAST = 10; // metres a second: 29 and 36 km/h
-const START = 506, PICKUP = 548, DROP = 1003; // on the route: beside the stand, some shops on, and before Hawa Mahal on the way back
+const START = 506, SHORT = 680, PICKUP = 548, DROP = 1003; // on the route: beside the stand, some shops on, and before Hawa Mahal on the way back
 const OUT = 3.8, BACK = 1.8, SIDE = 5; // how quickly it turns to where you steer and back along the road, and the most force to the side
 const RUN = 7; // metres a second: a passenger you drove past
 const COAST = 1.5, BACKWARDS = 1.8, TIGHTEST = 3.4, ASKEW = 1.15; // manual: how it rolls out, how fast it goes back, metres of its smallest turn, and how far across the road it may stand
-export const BAY = { along: 3.5, aside: 1.3 }; // manual: how near to the stop, and to the kerb, you have to stand
+export const BAY = { along: 3.5, aside: 1.3, before: 25 }; // manual: the box on the road, and how far before it you may stop as well. With crashes anywhere across the road will do
 const PAY = { near: 10, oncoming: 20, thing: 5, most: 5, row: 5 }; // rupees for a near miss, one coming at you, a thing knocked over. Near misses in a row count twice, three times and so on, up to most. The row ends after so many seconds. A thing keeps it going and does not add to it, or scraping along the kerb would pay best
 const WILD = { top: 14.5, gain: 5.5, brake: 10, back: 3.2, grip: 6.5 }; // manual with crashes: 52 km/h, and how hard it pulls, brakes and corners
 const GAIN = 2.6, BRAKE = 6.5, HARD = 9;
@@ -46,11 +46,12 @@ const far = (a, b) => (Math.abs(a.u - b.u) + Math.abs(a.v - b.v) > 9);
 
 // rnd: random numbers. many: how many vehicles there are on the whole loop
 // crash: whether manual can crash. calm: with reduced motion
-export function createRide({ route, rnd, many, crash: crashes = false, calm = false }) {
-  const me = { s: START, d: 0, u: 0, v: 0, h: 0, speed: 0, steer: 0, turning: 0, force: 0, slowing: 0, braked: false };
+// aboard: the passenger is in it from the start, and it starts nearer to Hawa Mahal, so there is no pick-up and a ride takes about a minute
+export function createRide({ route, rnd, many, crash: crashes = false, calm = false, aboard = false }) {
+  const begins = aboard ? SHORT : START, me = { s: begins, d: 0, u: 0, v: 0, h: 0, speed: 0, steer: 0, turning: 0, force: 0, slowing: 0, braked: false };
   const wheel = weight(), pedal = weight(); // the steering, and the gas in manual
   let manual = false, wild = false, pressed = 0; // pressed: for how long you have held the brake while standing
-  let stage = 'pickup', time = 0, waited = 0, held = 0, stood = 0, backing = false, shy = 0, wedged = 0, said = [], quiet = 0, sums = 0;
+  let stage = aboard ? 'ride' : 'pickup', time = 0, waited = 0, held = 0, stood = 0, backing = false, shy = 0, wedged = 0, said = [], quiet = 0, sums = 0;
   const L = route.length, box = (o, grow = 0) => [o.u, o.v, o.h, (o.long ?? HALF.long) + grow, (o.wide ?? HALF.wide) + grow];
   const place = (o) => { const [u, v, h] = route.at(o.s, o.d); o.u = u; o.v = v; o.h = h + (o.drift ?? 0); };
 
@@ -65,7 +66,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     const o = { kind, long, wide, row, s: 0, d: 0, u: 0, v: 0, h: 0, drift: 0, speed: pace * 0.8, pace: pace * (0.92 + rnd() * 0.16) * (row > 0 ? 1.12 : 0.97), side: (rnd() - 0.5) * 0.3, give: 0, behind: 0, out: 0 };
     for (let n = 0; n < 60; n++) { // somewhere with room round it, and none just where you start
       o.s = (k + rnd() * 0.8 + n * 0.37) / many * L;
-      if ([START - 12, START, START + 14].every((s) => Math.abs(route.ahead(s, o.s)) > 14) && cars.every((q) => q.row !== row || Math.abs(route.ahead(q.s, o.s)) > q.long + long + 2.5)) { cars.push(o); break; }
+      if ([begins - 12, begins, begins + 14].every((s) => Math.abs(route.ahead(s, o.s)) > 14) && cars.every((q) => q.row !== row || Math.abs(route.ahead(q.s, o.s)) > q.long + long + 2.5)) { cars.push(o); break; }
     }
     o.d = keep(o);
     place(o);
@@ -154,7 +155,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
       }
     }
     if (wild) rough = true; else if (rough && crash.quiet) rough = false; // in automatic the traffic is left alone, once it has sorted itself out
-    if (rough) crash.tumble(dt, !wild || !/pickup|ride/.test(stage), others);
+    if (rough) { crash.tumble(dt, !wild || !/pickup|ride/.test(stage), others); if (others.length) crash.apart(others); }
   }
   const events = [], score = { near: 0, row: 0, best: 0, times: 0, points: 0, crashes: 0, bumps: 0, broken: {} }; // points: rupees. row: how many in a row, best: the longest
   let settling = false, rough = false, idle = 0, against = 0, held_up = 0, shove = 0, slip = 0, from = [0, 0, 0], goes = 0; // goes: until when the row can go on
@@ -171,17 +172,17 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     if (what === 'crash' && more.o?.pace && !more.o.empty && CARRIES.includes(more.o.kind)) { more.o.empty = true; const fell = things.spill(more.o); if (fell) knocked(fell); }
   }
   const crash = crashes ? createCrash({ route, me, cars, box, calm, emit }) : null;
-  const things = crashes ? createThings({ route, clear: [START, PICKUP, DROP % L] }) : null;
+  const things = crashes ? createThings({ route, clear: [begins, PICKUP, DROP % L] }) : null;
   const knocked = (o) => { score.broken[o.name] = (score.broken[o.name] ?? 0) + 1; if (o.kind !== 'fruit' && o.kind !== 'brick') emit(o.kind === 'basket' ? 'fruit' : 'knock', { thing: o, at: [o.u, o.v] }); };
   const say = (o, text) => { if (quiet > 0) return; quiet = 3.2; said.push({ from: o, text }); };
 
   /* ---------- you ---------- */
   place(me);
-  me.d = route.sides(START)[0] + 0.4;
+  me.d = route.sides(begins)[0] + 0.4;
   place(me);
-  let drop = DROP, late = false, runner = null, boarding = 2.4; // late: you are past the stop, so it is wherever you stand still now. runner: where the passenger is who runs after you, in metres on the route. boarding: seconds until they sit
+  let drop = DROP, late = false, runner = null, still = 0, boarding = 2.4; // late: you are past the stop, so it is wherever you stand still now. runner: where the passenger is who runs after you, in metres on the route. boarding: seconds until they sit
   const goal = () => (stage === 'pickup' ? PICKUP : stage === 'ride' ? drop : null);
-  let along = START; // metres since the start of the route, not wrapped
+  let along = begins; // metres since the start of the route, not wrapped
   // Metres to where you have to stop. Below 0 you are past it. Nobody has to go all the way round for that
   const left = () => goal() - along;
   const askew = (room) => Math.asin(clamp((room + CLEAR) / HALF.long, 0.12, 0.92)); // how far it can stand across the road before a corner is over the edge
@@ -224,7 +225,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     slip = Math.max(0, slip - dt);
     if (shove && asks && Math.abs(me.speed) < 1.8) me.speed = backing ? -1.8 : 1.8;
     crash.mine(dt, shove > 0, backing, slip > 0, others);
-    crash.spare(people);
+    crash.spare(people, dt, asks); if (others.length) crash.apart(others); // also what you have just pushed
     wedged = 0;
     held_up = asks && hypot(me.u - u0, me.v - w0) < 0.6 * dt ? held_up + dt : Math.max(0, held_up - dt * 3);
     crash.passing((o) => route.driven(me.s, o.s, me.d), others.filter((o) => o.key));
@@ -353,8 +354,9 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     const d0 = me.d - route.sides(me.s)[0], to_go = left();
     if (!late && to_go < -BAY.along) { late = true; if (stage === 'pickup') runner = PICKUP; }
     if (late && to_go > -BAY.along) { late = false; runner = null; } // you went back
-    me.inBay = Math.abs(to_go) < BAY.along && d0 < BAY.aside && Math.abs(me.off) < 0.4;
-    if (manual ? (me.inBay || late) && Math.abs(me.speed) < 0.12 && !hand.gas && !(hand.brake && me.speed < 0) && !me.stun : to_go < 0.45 && Math.abs(me.speed) < 0.7) { me.speed = 0; waited = 0; boarding = 2.4 + (runner === null ? 0 : Math.max(0, along - runner - 3) / RUN); stage = stage === 'pickup' ? 'board' : 'leave'; }
+    me.inBay = wild ? to_go < BAY.before && to_go > -BAY.along : Math.abs(to_go) < BAY.along && d0 < BAY.aside && Math.abs(me.off) < 0.4;
+    if (Math.abs(me.speed) >= 0.12) still = 0;
+    if (manual ? (me.inBay || late) && Math.abs(me.speed) < 0.12 && !hand.gas && !(hand.brake && me.speed < 0) && !me.stun && (still += dt) > (Math.abs(to_go) < BAY.along || late ? 0.1 : 0.5) : to_go < 0.45 && Math.abs(me.speed) < 0.7) { me.speed = 0; waited = still = 0; boarding = 2.4 + (runner === null ? 0 : Math.max(0, along - runner - 3) / RUN); stage = stage === 'pickup' ? 'board' : 'leave'; }
   }
   // You hoot: whoever is right ahead of you makes room
   function hoot() {
