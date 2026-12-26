@@ -190,30 +190,6 @@ export const driver = {
     full: [['Bhaad mein jao! Kiraya deke jao!', 'Go to hell! But pay me first!']],
     shareef: [['Jao jao! Bas rating mat dena!', "Go, go! Just don't rate me!"]],
   },
-  arriveGood: {
-    both: [
-      ['Pahunch gaye. Main bhi hairaan hoon.', "We made it. I'm as surprised as you are."],
-      ['Do sau. Stunt ke paise nahi liye.', "Two hundred. I didn't charge for the stunts."],
-      ['Khulla nahi hai. Kabhi nahi tha.', "I don't have change. I never had change."],
-      ['Ghano chokho! Lao do sau.', 'Splendid! Two hundred, please.'],
-    ],
-    full: [
-      ['Dekha? Ek bhi chutiya nahi mara.', 'See? Not one fucker died.'],
-      ['Itna seedha chalaya, bhenchod, neend aa gayi.', 'I drove so straight I nearly fucking fell asleep.'],
-    ],
-    shareef: [['Dekha? Sab zinda hain. Pachaas extra.', "See? Everyone's alive. That's fifty extra."]],
-  },
-  arriveBad: {
-    both: [
-      ['Pahunch toh gaye na?', "Well, we got here, didn't we?"],
-      ['Paanch star dena. Ek hi haddi tooti hai.', 'Five stars, please. Only one bone broke.'],
-    ],
-    full: [
-      ['Zinda ho na, bhenchod? Toh paise do.', "You're alive, aren't you? Then fucking pay."],
-      ['Chudi Pinky hai. Tum kyun ro rahe ho?', "Pinky's the one who got fucked. Why are you crying?"],
-    ],
-    shareef: [['Zinda ho na? Toh paise do.', "You're alive, aren't you? Then pay."]],
-  },
   dare: {
     both: [
       ['Jagah thi. Main aa gaya.', 'There was room. I came in.'],

@@ -200,32 +200,6 @@ export const rider = {
     ],
     shareef: [['Rok do. Mujhe thoda aur jeena hai.', "Stop. I'd like to live a bit longer."]],
   },
-  arriveGood: {
-    both: [
-      ['Pahunch gaye. Dono kidney ke saath.', 'We made it. With both kidneys.'],
-      ['Kuch toota nahi. Shak ho raha hai.', "Nothing broke. I'm suspicious."],
-      ['Yeh lo tip. Naya horn mat lena.', "Here's a tip. Don't buy a louder horn.", 'not student'],
-    ],
-    full: [
-      ['Gaand salamat, dil khush. Rakh tip.', 'Arse intact, heart happy. Keep the tip.', 'not student'],
-    ],
-    shareef: [
-      ['Haddi salamat, dil khush. Rakh tip.', 'Bones intact, heart happy. Keep the tip.', 'not student'],
-    ],
-  },
-  arriveBad: {
-    both: [
-      ['Pahunch gaye. Kaise, mat poochho.', "We arrived. Don't ask how."],
-      ['Ek star. Woh bhi horn ke liye.', "One star. And that's for the horn."],
-      ['Kiraya ab doctor ko jaayega.', 'Your fare is going to my doctor now.'],
-    ],
-    full: [
-      ['Auto tera, gaand meri, nuksaan mera.', 'Your auto, my arse, my loss.'],
-    ],
-    shareef: [
-      ['Auto tera, kamar meri, nuksaan mera.', 'Your auto, my back, my loss.'],
-    ],
-  },
   dare: { // a gap in the VIP's convoy, and you are in it
     both: [
       ['Hum VIP ke beech mein hain. Haath hilao.', "We're in the VIP's convoy. Wave."],
@@ -336,18 +310,6 @@ export const aunty = {
     full: [['Bhaad mein ja, kamine! Achaar de mera!', 'Go to hell, rascal! And give me my pickle!', 'not lost']],
     shareef: [['Achaar de mera! Paidal jaungi!', "Give me my pickle! I'm walking!", 'not lost']],
   },
-  arriveGood: {
-    both: [
-      ['Wah beta! Meri bhanji se milega?', 'Well done, son! Want to meet my niece?'],
-      ['Itna seedha ladka! Biodata bhej dena.', 'Such a nice straight boy! Send me your CV.'],
-    ],
-  },
-  arriveBad: {
-    both: [
-      ['Paise? Pehle teri mummy se baat hogi.', "Money? First I'm talking to your mother."],
-      ['Mohalle mein sabko tera naam bataungi.', "I'll tell the whole neighbourhood your name."],
-    ],
-  },
   dare: { both: [['Mantri ji! Achaar loge?', 'Minister! Some pickle?', 'not lost']] },
 };
 
@@ -432,17 +394,6 @@ export const office = {
     full: [['Bhaad mein jaaye meeting! Utaar, bhosdike!', 'To hell with the meeting! Let me out, motherfucker!']],
     shareef: [['Notice period nahi dunga. Abhi utaar!', "I'm not serving notice. Let me out now!"]],
   },
-  arriveGood: {
-    both: [
-      ['Itna achha KPI maine kabhi nahi dekha.', 'I have never seen performance like it.'],
-    ],
-  },
-  arriveBad: {
-    both: [
-      ['Ab sach mein dentist chahiye.', 'Now I really do need a dentist.'],
-      ['Feedback form bhejunga. Do page ka.', "I'll send you a feedback form. Two pages."],
-    ],
-  },
   dare: { both: [['Sir? Minister ke saath hoon. Sach mein.', "Sir? I'm with the minister. No, really."]] },
 };
 
@@ -525,18 +476,6 @@ export const student = {
     shareef: [['Ek kidney chalegi? Do hain mere paas.', 'Would you take a kidney? I have two.']],
   },
   quit: { both: [['Bas, bhai. Isse safe toh exam tha.', 'Enough, bro. The exam was safer than this.']] },
-  arriveGood: {
-    both: [
-      ['Tu legend hai, bhai. Paise udhaar rahe.', "You're a legend, bro. I'll owe you the money."],
-      ['Paise kal dunga. Kaunsa kal, mat pooch.', "I'll pay tomorrow. Don't ask which tomorrow."],
-    ],
-    shareef: [['Kya chalata hai! Mera exam bhi de de!', 'What driving! Sit my exam for me too!']],
-  },
-  arriveBad: {
-    both: [['Medical certificate dila, kiraya le le.', "Get me a sick note and I'll pay the fare."]],
-    full: [['Tetaalis rupaye wapas de, bhosdike!', 'Give me back my 43 rupees, motherfucker!']],
-    shareef: [['Main zinda hoon. Assignment bhi. Dukh hai.', "I'm alive. So is the assignment. Sad."]],
-  },
   dare: { both: [['Live ja raha hoon! Mummy, main VIP hoon!', "I'm going live! Mum, I'm a VIP!"]] },
 };
 
@@ -636,19 +575,6 @@ export const groom = {
     full: [['Rok, bhenchod! Mujhe kunwara nahi marna!', "Stop, fuck! I'm not dying a virgin!"]],
     shareef: [['Rok, bhai! Mujhe kunwara nahi marna!', 'Stop, brother! I refuse to die a bachelor!']],
   },
-  arriveGood: {
-    both: [
-      ['Pehle bachche ka naam Auto rakhunga!', "I'm naming my first child Auto!", 'not lost'],
-    ],
-    shareef: [['Tu bhi aa! Paneer khatam hone se pehle!', 'Come in too! Before the paneer runs out!', 'not lost']],
-  },
-  arriveBad: {
-    both: [
-      ['Shaadi baad mein. Pehle plaster.', 'Wedding later. Plaster cast first.', 'not lost'],
-    ],
-    full: [['Dulhan se pehle tune le li, bhosdike!', 'You screwed me before my bride could, fucker!', 'not lost']],
-    shareef: [['Photo side se lena. Doosri side se.', 'Take my picture from the side. No, the other side.']],
-  },
   dare: { both: [['Itni badi baraat! Sab mere liye!', 'Such a big wedding procession! All for me!']] },
 };
 
@@ -734,18 +660,6 @@ export const tourist = {
   quit: { both: [
     ["I'll walk. Which way is England?", 'I want my mum.'],
     ['Thank you! I am full of culture now.', 'Let me out.'],
-  ] },
-  arriveGood: { both: [
-    ['Namaste! Dhanyavaad! Pakora!', 'Thank you! That is all my Hindi.'],
-    ['Again! Can we do it again?', "I'm not the person I was this morning."],
-    ['So that is what the horn is for!', "Everything. It's for everything."],
-    ['I understood nothing. Ten out of ten.', 'I mean it.'],
-  ] },
-  arriveBad: { both: [
-    ['What an... experience.', 'I need to lie down.'],
-    ['Is the palace spinning, or is it me?', "It's me."],
-    ['Is the ground always this nice?', 'I kissed it.'],
-    ['Do I tip you or forgive you?', "I'll need a day for both."],
   ] },
   dare: { both: [
     ['Are we the minister now?', 'People are throwing flowers.'],

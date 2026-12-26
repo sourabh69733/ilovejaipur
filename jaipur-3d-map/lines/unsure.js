@@ -3,7 +3,6 @@
 export default {
   'Rajasthani, written by somebody who does not speak it. Is it right, and is it how Jaipur says it (Dhundhari)?': [
     'Padharo sa! Auto thaaro, kharcho thaaro.',
-    'Ghano chokho! Lao do sau.',
     'Thaaro auto hai ke bhaato?',
     'Kathe jaave hai, bhaya? Paachho aa!',
     'Arey bhaya, kai kar ryo hai?',
@@ -31,7 +30,6 @@ export default {
     'Dulhan se pehle tune le li, bhosdike!',
     'Chutiye, dulhe ko dulhan se pehle mat hila!',
     'Khada hai, par kisi kaam ka nahi.',
-    'Chudi Pinky hai. Tum kyun ro rahe ho?',
     'Who is Ben Chod? They all shout for him.',
     'Teri maa ki kasam, dekh ke chal!',
     'DJ ki maa ki aawaaz, volume kam kar!',

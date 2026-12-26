@@ -285,10 +285,5 @@ export const uncles = {
   pothole: { both: [['Yeh gaddha humse bhi purana hai.', 'That pothole is older than we are.']] },
   monkey: { both: [['Bandar ne achha chalaya hota.', 'The monkey would have driven better.']] },
   erickshaw: { both: [['Shart laga, ab ulta jaayega.', "Bet you he'll go backwards next."]] },
-  arriveGood: { both: [['Theek tha. Par mazaa nahi aaya.', 'It was fine. No fun, though.']] },
-  arriveBad: { both: [
-    ['Aisa kalaakaar roz nahi milta.', "You don't see an artist like this every day."],
-    ['Sham ko phir aana, beta. Bhaiya bhi aayenge.', 'Come back tonight, son. My brother wants to watch.'],
-  ] },
   dare: { both: [['Isko vote dunga main.', "He's got my vote."]] },
 };
