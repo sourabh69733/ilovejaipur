@@ -26,9 +26,9 @@ function look(l, most, where) {
   }
   const key = JSON.stringify(l); right(!seen.has(key), 'the same line twice', where); seen.set(key, where);
 }
-let lines = 0; const OFTEN = ['car', 'scooter', 'auto']; // whom you hit most: three fights without hearing anything twice
+let lines = 0; const RIDES = 3; // so many fights with the same one without hearing anything twice
 for (const [who, f] of Object.entries(FIGHTERS)) {
-  const often = OFTEN.includes(who); right(f.rounds.length >= (often ? 9 : 6), 'too few rounds', who); right(Math.min(f.win.length, f.lose.length) >= (often ? 3 : 2), 'too few ways to end', who); right(f.name.length <= 22, 'a long name', who);
+  right(f.rounds.length >= 3 * RIDES, 'too few rounds', who); right(Math.min(f.win.length, f.lose.length) >= RIDES, 'too few ways to end', who); right(f.name.length <= 22, 'a long name', who);
   f.rounds.forEach((r, k) => { const at = `${who} ${k + 1}`; look(r.says, 40, at); look(r.good, 38, at); for (const w of Array.isArray(r.weak[0]) ? r.weak : [r.weak]) look(w, 38, at); lines += 3; });
   for (const w of f.win) { right(['pays', 'leaves', 'laughs'].includes(w.how), 'an unknown way to win', who); look(w.line, 40, `${who} win`); }
   for (const l of f.lose) look(l, 40, `${who} lose`);
@@ -49,7 +49,7 @@ const time = {}, how = {}; let nearest = 9, fights = 0;
 for (let seed = 1; seed <= 1400 && process.argv[2] !== 'chrome'; seed++) {
   const rnd = random(seed), name = Object.keys(PLAYERS)[seed % 7], mode = seed % 3 ? 'full' : 'shareef', dt = [1 / 60, 1 / 30, 0.05][seed % 3], bout = createBout({ rnd, mode }), kind = KINDS[seed % KINDS.length], heard = new Set();
   const wall = rnd() < 0.5 ? 2.8 + rnd() * 4 : 99, free = (u, v) => Math.abs(v) < wall, scene = createScene({ rnd, people: seed % 2 ? 14 : 22, free });
-  for (let ride = 0; ride < (OFTEN.includes(WHO[kind]) ? 3 : 2); ride++) {
+  for (let ride = 0; ride < RIDES; ride++) {
     const at = `${kind}, ${name}, seed ${seed}, ride ${ride + 1}`, me = { u: 0, v: 0, h: rnd() * 6.28, speed: 0 }, way = rnd() * 6.28, [long, wide] = SIZE[kind], other = { u: Math.cos(way) * (1.7 + long), v: Math.sin(way) * (1.7 + long), h: rnd() * 6.28, long, wide };
     bout.rest(); right(bout.start(kind, rnd()), 'does not start', at); right(!bout.start(kind), 'starts twice in a ride', at); scene.start(other, me, bout.who);
     let t = 0, held = 0, told = 0, still = null; const rang = []; const quits = name === 'runs' ? 0.75 + rnd() * 7 : 99, run = rnd() < 0.8 ? me.h : me.h + 2;
@@ -100,7 +100,8 @@ await main(async (b) => {
         for (const e of [bubble, ...buttons]) if (e) { const c = box(e); if (c[0] < 0 || c[1] < 0 || c[2] > innerWidth || c[3] > innerHeight) out.bad.push('off the screen: ' + e.textContent); if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) out.bad.push('text does not fit: ' + e.textContent); }
         all.forEach((p, i) => all.slice(i + 1).forEach((o) => { if (over(p, o)) out.bad.push('one over the other in ' + fight.state); }));
         for (const e of buttons) out.small = Math.min(out.small, e.getBoundingClientRect().height); };
-      for (let turn = 0; turn < 24; turn++) { test.crash(test.kinds[turn % 6]); test.stop(); let was = '';
+      for (let turn = 0; turn < 30; turn++) { // five fights with each of them, so that every round is on the screen once
+        test.crash(test.kinds[turn % 6]); test.stop(); let was = '';
         for (let t = 0; t < 30 && fight.state !== 'idle'; t += 1 / 30) { test.step(1 / 30); if (fight.state === 'ask' && fight.bout.time > 1) { const k = 1 + fight.bout.now.replies.findIndex((a) => a.good === (turn % 4 < 2)); fight.answer(k); } if (Math.round(t * 30) % 9 === 0) count(); const key = fight.state + fight.bout.round; if (key !== was) { was = key; await new Promise((d) => setTimeout(d)); layout(); } }
         out.ends[fight.result.how] = 1; }
       out.bad = [...new Set(out.bad)].slice(0, 4); out.ends = Object.keys(out.ends).length; return out;`);
