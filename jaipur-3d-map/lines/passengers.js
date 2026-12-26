@@ -736,7 +736,7 @@ export const tourist = {
   ] },
   crash: { both: [
     ['Is this Hawa Mahal?', 'This is not Hawa Mahal.'],
-    ['So many words that I do not know!', 'They were not kind words.'],
+    ['He is drawing around the auto with chalk.', 'I have seen this in films.'],
     ['Nobody looks worried. Should I be?', 'I am worried.'],
     ['Do we swap sweets now, or phone numbers?', "I don't know the custom."],
     ['My travel insurance has questions.', 'So do I.'],
@@ -779,11 +779,19 @@ export const tourist = {
   ] },
   pothole: { both: [
     ['Is that the famous stepwell?', "That's a pothole."],
-    ['Are we allowed to swim in it?', 'I saw a fish.'],
+    ['Are we allowed to swim in it?', 'Somebody already was.'],
   ] },
   erickshaw: { both: [
     ['Is he broken, or thinking?', 'Nobody knows. Not even him.'],
     ['Do we go round, or wait for spring?', 'He has stopped for good.'],
+  ] },
+  monkey: { both: [
+    ['Is he with the company?', 'He sat down as if the auto was his.'],
+    ['He took my sunglasses. They suit him.', "I'm not getting them back."],
+  ] },
+  scooter: { both: [
+    ['Is he lost, or are we?', 'He looked very sure.'],
+    ['Four people and a ladder. On one scooter.', 'And a goat, I think.'],
   ] },
   haggle: { both: [
     ['Two hundred? I say... three hundred!', "I haven't understood haggling."],
