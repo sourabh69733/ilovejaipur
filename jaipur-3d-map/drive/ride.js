@@ -9,7 +9,7 @@
 // and a kerb, the divider or a vehicle beside you pushes the front wheel back, so you scrape along and are never held.
 //
 // With crash on, manual has none of that help: it is faster, and you hit things (crash.js) and knock them over (things.js).
-import { HALF, CLEAR, KERB, shortest } from './route.js';
+import { HALF, CLEAR, KERB, GAPS, shortest } from './route.js';
 import { weight, settle } from './sway.js';
 import { createCrash } from './crash.js';
 import { createThings, CARRIES } from './things.js';
@@ -18,6 +18,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
 export const CRUISE = 8, FAST = 10; // metres a second: 29 and 36 km/h
 const START = 506, SHORT = 680, PICKUP = 548, DROP = 1003; // on the route: beside the stand, some shops on, and before Hawa Mahal on the way back
 const OUT = 3.8, BACK = 1.8, SIDE = 5; // how quickly it turns to where you steer and back along the road, and the most force to the side
+export const FINE = 200; // rupees, if a constable sees you go through a gap in the divider
+const UNSEEN = 0.75, WHISTLE = 1.1; // how often nobody sees it, away from the gap where one stands, and seconds until the whistle
 const RUN = 7; // metres a second: a passenger you drove past
 const COAST = 1.5, BACKWARDS = 1.8, TIGHTEST = 3.4, ASKEW = 1.15; // manual: how it rolls out, how fast it goes back, metres of its smallest turn, and how far across the road it may stand
 const KERB_AT = 0.07; // metres above the road: here a wheel is on the kerb
@@ -186,11 +188,21 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
   let along = begins; // metres since the start of the route, not wrapped
   // Metres to where you have to stop. Below 0 you are past it. Nobody has to go all the way round for that
   const left = () => goal() - along;
-  // You went on to s, so many metres. Across a square or through a gap in the divider you get to another part of the way round, where there
-  // may be much more to go. That is never thrown at you at once: it counts up only as you drive on, and is right again as soon as you turn
+  // You went on to s, so many metres. What is left is the way round. Through a gap in the divider (GAPS, it is solid everywhere else)
+  // there can be much less: that is a shortcut, once a ride, and a constable may have seen it. From then on you know the gaps, so what
+  // is left is the shortest way through any of them. Whatever you do, it never grows by more than you have driven, and falls at once only with that shortcut
+  const guard = Math.floor(rnd() * 4); // the gap where a constable stands, one of the four you come near
+  let known = false, whistle = 0;
   function onward(s, moved, jumped) {
     if (!ground || goal() === null || left() < 0) { along += jumped ? 0 : route.ahead(me.s, s); return; }
-    along = goal() - Math.min(((goal() - s + 40) % L + L) % L - 40, left() + moved * 1.2);
+    const round = ((goal() - s + 40) % L + L) % L - 40, gap = wild && jumped && route.lane(s) !== route.lane(me.s) ? route.gap(me.u) : -1;
+    let cut = !wild;
+    if (gap >= 0 && !known && stage === 'ride') {
+      known = true; const saved = left() - round;
+      if (saved > 30) { cut = true; score.shortcut = { saved: Math.round(saved), fine: 0 }; emit('shortcut', { saved: Math.round(saved), at: [me.u, me.v] }); if (gap === guard || rnd() > UNSEEN) whistle = WHISTLE; }
+    }
+    const to = known && wild && round > 0 ? Math.min(round, route.shortest(s, goal())) : round;
+    along = goal() - clamp(to, cut ? -99 : left() - moved * 3, left() + moved);
   }
   const askew = (room) => Math.asin(clamp((room + CLEAR) / HALF.long, 0.12, 0.92)); // how far it can stand across the road before a corner is over the edge
   // hand: { steer: -1 left to 1 right, brake, fast }, or in manual { manual: true, steer, gas, brake, halt }, where halt brakes and does not go back. people: [u, v] of whoever is near
@@ -308,6 +320,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     bulk = others.map((o) => { const h = o.h - route.at(o.s)[2], c = Math.abs(Math.cos(h)), e = Math.abs(Math.sin(h)); return { ...o, long: o.long * c + o.wide * e, wide: o.long * e + o.wide * c, speed: o.speed * Math.cos(h) }; });
     moveCars(dt);
     if (stage === 'ride') time += dt;
+    if (whistle > 0 && (whistle -= dt) <= 0) { score.shortcut.fine = FINE; score.points -= FINE; emit('caught', { fine: FINE }); }
     if (runner !== null) runner = Math.max(along - 13, Math.min(along - 1, runner + RUN * dt)); // they keep up, just out of your sight
     if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = wheel.at = wheel.go = pedal.at = pedal.go = me.slowing = me.turning = me.force = 0; if (waited > (stage === 'board' ? boarding : wild ? 0.9 : 2.4)) { if (stage === 'board' && drop - along < 120) drop += L; stage = stage === 'board' ? 'ride' : 'done'; waited = 0; late = false; runner = null; } return; }
     if (stage === 'done') { me.speed = me.force = me.turning = 0; return; }
@@ -431,6 +444,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
   }
   return {
     me, cars, step, hoot, box, events, score, things, get now() { return crash?.time ?? 0; },
+    guard: ground ? GAPS[guard][2] : null, // where on the divider the constable stands, u
     get stage() { return stage; }, get time() { return time; }, get waited() { return waited; }, get said() { return said; }, get steps() { return sums; },
     get late() { return late; }, get runner() { return runner; }, get boarding() { return boarding; },
     get rest() { return goal() === null ? 0 : manual ? left() : Math.max(0, left()); }, // metres to go. In manual below 0 when you are past it, and then you stop anywhere

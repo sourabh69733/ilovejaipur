@@ -9,6 +9,10 @@ const MIDDLE = [[-129, -5.8], [-44, -5.8], [-33.5, -7.2], [-21, -14.5], [-10.5, 
   [235.4, -1.7], [231, 2.4], [140, 2.8], [44, 3.1], [33.5, 4.6], [21, 14], [10.5, 23.2], [0, 25.6], [-10.5, 23.2], [-21, 14], [-33.5, 4.6], [-44, 3], [-129, 2.9], [-133.2, -1.5]];
 export const CLEAR = 0.35, KERB = 0.3; // KERB: the stone of the pool and the divider begins up to 24 cm before what room() says
 const WIDEST = 3.4;
+// Where one can cross to the other side of the road: the divider is solid but for these. [from, to, where a constable stands on it], all u.
+// The two wide ones are the open square on each side of the pool. across: where the way through each is measured
+export const GAPS = [[-86, -80, -79.3], [-38, -11, -39.2], [11, 38, 39.2], [80, 86, 87.3], [128, 134, 135.3], [176, 182, 183.3]];
+const ACROSS = [-83, -32, -22, 22, 32, 83, 131, 179];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
 
@@ -57,5 +61,9 @@ export function createRoute() {
     // The same as it is driven at d to the side: less on the inside of a bend, more on the outside
     driven(from, to, d) { const m = route.ahead(from, to); return Math.abs(m) > 30 ? m : m * clamp(1 - route.bend(from + m / 2) * d, 0.4, 1.7); },
   };
+  const ways = ACROSS.map((u) => { const [a, b] = [route.find(u, -5.8).s, route.find(u, 3).s], [p, q] = [route.at(a), route.at(b)]; return [a, b, Math.hypot(p[0] - q[0], p[1] - q[1])]; }).flatMap(([a, b, l]) => [[a, b, l], [b, a, l]]);
+  route.gap = (u) => GAPS.findIndex(([a, b]) => u > a && u < b); // which gap this is at, or -1
+  route.lane = (s) => (route.at(s)[1] < -1.5 ? 0 : 1); // the side of the divider
+  route.shortest = (from, to) => ways.reduce((least, [a, b, l]) => Math.min(least, Math.abs(route.ahead(from, a)) + l + Math.abs(route.ahead(b, to))), Math.abs(route.ahead(from, to))); // metres either way along the road, and through any gap
   return route;
 }
