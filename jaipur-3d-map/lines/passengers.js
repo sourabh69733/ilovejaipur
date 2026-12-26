@@ -31,7 +31,7 @@ export const rider = {
     ],
     full: [
       ['Bhenchod, [please] brake maar!', 'Motherfucker, please brake!'],
-      ['Phat gayi, bhenchod! Abhi bhi phat rahi hai!', "I shat myself, fuck! I'm still at it!"],
+      ['Phat gayi, bhenchod! Ab tak phati hai!', "I shat myself, fuck! I'm still at it!"],
     ],
     shareef: [
       ['Teri [himmat] ko salaam hai!', 'I salute your courage!'],
@@ -42,12 +42,12 @@ export const rider = {
     both: [
       ['Suspension tha isme. Ab yaadein hain.', 'It had suspension once. Now it has memories.'],
       ['Yeh jhatka kiraye mein shaamil hai?', 'Is that jolt included in the fare?'],
-      ['Kuch nahi hua. Bolte raho, kuch nahi hua.', 'Nothing happened. Keep saying nothing happened.'],
+      ['Kuch nahi hua. Bolo, kuch nahi hua.', 'Nothing happened. Say it: nothing happened.'],
       ['Ek daant gira hai. Mera nahi hai.', "There's a tooth down here. It isn't mine."],
     ],
     full: [
       ['Itna mat thok, pyaar se kar!', "Don't bang so hard! Be gentle!"],
-      ['Gaand sunn ho gayi. Achha hi hua, bhosdike.', 'My arse has gone numb. Just as well, fucker.'],
+      ['Gaand sunn ho gayi. Shukriya, bhosdike.', 'My arse has gone numb. Thank you, fucker.'],
     ],
     shareef: [
       ['Teri [driving] ke kya kehne!', 'What can one say about your driving!'],
@@ -95,7 +95,7 @@ export const rider = {
     ],
     shareef: [
       ['Janaab, duniya us taraf ja rahi hai.', 'Sir, the world is going the other way.'],
-      ['Truck aa raha hai. Bada hai. Bas bata diya.', "There's a truck coming. A big one. Just saying."],
+      ['Truck hai. Bada hai. Bas bata diya.', "There's a truck. A big one. Just saying."],
     ],
   },
   still: {
@@ -113,7 +113,7 @@ export const rider = {
   },
   speeding: {
     both: [
-      ['Isko kisi ne bataya nahi ki yeh auto hai.', "Nobody has told this thing that it's an auto."],
+      ['Isko bata do ki yeh auto hai.', "Somebody tell this thing it's an auto."],
       ['Purse gir gaya. Do mod pehle.', 'My purse fell out. Two bends ago.'],
     ],
     full: [
@@ -145,7 +145,7 @@ export const rider = {
       ['Itni security? Isko darr kis se hai?', 'So much security? Who is he afraid of?'],
     ],
     full: [['Kaunsa chutiya itna zaroori hota hai?', 'What fucker is ever that important?']],
-    shareef: [['Bees gaadi. Andar ek aadmi, ek samosa.', 'Twenty cars. Inside, one man and one samosa.']],
+    shareef: [['Bees gaadi. Ek aadmi. Ek samosa.', 'Twenty cars. One man. One samosa.']],
   },
   pothole: {
     both: [
@@ -175,9 +175,9 @@ export const rider = {
   scooter: { // it comes at you on the wrong side
     both: [
       ['Helmet kohni pe hai. Kohni bach jaayegi.', 'His helmet is on his elbow. The elbow will live.'],
-      ['Ulta aa raha hai, aur horn bhi de raha hai!', "He's on the wrong side, and he's honking at US!"],
+      ['Khud ulta hai, aur horn hamein?', "He's on the wrong side, and he honks at US?"],
     ],
-    full: [['Chutiye, hum sahi side pe hain! Pehli baar!', "Fucker, we're on the right side! For once!"]],
+    full: [['Chutiye, aaj hum sahi side pe hain!', "Fucker, for once we're on the RIGHT side!"]],
     shareef: [['Hum sahi side pe hain! Pehli baar!', "We're on the right side! For once!"]],
   },
   haggle: {
@@ -202,7 +202,7 @@ export const rider = {
   },
   dare: { // a gap in the VIP's convoy, and you are in it
     both: [
-      ['Hum VIP ke beech mein hain. Haath hilao.', "We're in the VIP's convoy. Wave."],
+      ['Hum VIP ban gaye. Haath hilao.', "We're VIPs now. Wave."],
       ['Peeche wala guard salute kar raha hai.', 'The guard behind us is saluting.'],
       ['Ab hum bhi zaroori log hain.', 'Now we are important people too.'],
     ],
@@ -235,7 +235,7 @@ export const rider = {
 export const aunty = {
   start: {
     both: [
-      ['Shaadi hui? Chala, dekh ke rishta bataungi.', "Married? Drive. I'll judge, then find a match."],
+      ['Shaadi hui? Chala. Phir rishta bataungi.', "Married? Drive. Then I'll find you a match."],
       ['Seedha chalana. Main dekh rahi hoon.', "Drive straight. I'm watching you."],
     ],
     full: [['Seat geeli kyun hai? Mat bata, kamine.', "Why is the seat wet? Don't tell me, you rascal."]],
@@ -243,7 +243,7 @@ export const aunty = {
   },
   nearMiss: {
     both: [
-      ['Beta, itne paas toh mere pati nahi aate!', "Son, even my husband doesn't come that close!"],
+      ['Itne paas toh mere pati nahi aate!', "Even my husband doesn't come that close!"],
       ['Achaar hil gaya. Abhi kuch nahi keh rahi.', "The pickle moved. I'm saying nothing. Yet.", 'not lost'],
     ],
     full: [
@@ -288,14 +288,14 @@ export const aunty = {
     both: [
       ['Beta, sab ulte aa rahe hain ya hum?', 'Son, are they all going the wrong way, or us?'],
       ['Tere pitaji bhi ulte chalte the kya?', 'Did your father drive the wrong way too?'],
-      ['Main aankhein band kar rahi hoon. Bata dena.', "I'm closing my eyes. Tell me when it's over."],
+      ['Aankhein band hain meri. Bata dena.', "My eyes are shut. Tell me when it's over."],
     ],
-    full: [['Ulta chalega, kamine, toh kiraya bhi tu dega!', 'Wrong way, you rascal? Then you pay the fare!']],
+    full: [['Ulta chala, kamine? Kiraya tu dega!', 'Wrong way, you rascal? Then YOU pay the fare!']],
     shareef: [['Ulta chalega toh kiraya bhi tu dega!', 'Drive the wrong way and you pay the fare!']],
   },
   still: {
     both: [
-      ['Ruk gaya? Chal, rishte ki baat karte hain.', "Stopped? Good. Let's discuss your marriage."],
+      ['Ruk gaya? Chal, rishte ki baat karein.', "Stopped? Good. Let's discuss your marriage."],
       ['Itni der mein sweater bun jaata.', 'I could have knitted a sweater by now.'],
     ],
     full: [['Ande de raha hai kya, kamine?', 'Are you laying eggs, you rascal?']],
@@ -311,12 +311,12 @@ export const aunty = {
     shareef: [['Dheere! Dentures ek hi hain!', 'Slowly! I only have one set of teeth!']],
   },
   cow: { both: [['Gaay ko kuch mat bolna. Tu hat.', 'Not one word to the cow. You move.']] },
-  baraat: { both: [['Ruk! Khaane mein kya hai, pooch ke aati hoon.', "Stop! I'll just go and ask what's on the menu."]] },
-  vip: { both: [['Mantri ji ko bolo, achaar kharab ho raha hai.', 'Tell the minister my pickle is going off.', 'not lost']] },
+  baraat: { both: [['Ruk! Khaane mein kya hai, poochne de!', "Stop! Let me ask what's for dinner!"]] },
+  vip: { both: [['Mantri ko bolo, achaar kharab ho raha hai.', 'Tell the minister my pickle is going off.', 'not lost']] },
   pothole: { both: [['Gaddha tha? Kamar ko laga kuan tha.', 'A pothole? My back says it was a well.']] },
   erickshaw: { both: [['Isse tez toh main ghutno pe chal loon.', "I'd be faster on my bad knees."]] },
   monkey: { both: [['Achaar chhupao. Bandar jaante hain.', 'Hide the pickle. Monkeys know.', 'not lost']] },
-  scooter: { both: [['Iski mummy ko pata hai yeh aise chalata hai?', 'Does his mother know he drives like this?']] },
+  scooter: { both: [['Iski mummy ko pata hai kya?', 'Does his mother know about this?']] },
   haggle: {
     both: [
       ['Itne mein toh dulha mil jaata hai.', 'I could get a groom for that price.'],
@@ -342,17 +342,17 @@ export const office = {
   },
   nearMiss: {
     both: [
-      ['Sir, main mute pe hoon! MAIN MUTE PE HOON!', "Sir, I'm on mute! I'M ON MUTE!"],
+      ['Sir, mute pe hoon! MUTE PE HOON!', "Sir, I'm on mute! I'M ON MUTE!"],
       ['Dheere! EMI baaki hai, marna mana hai!', "Slow! My loan isn't paid, I'm not allowed to die!"],
     ],
     full: [
-      ['Abe lavde! Nahi sir, network ka naam hai.', "Dickhead! No, sir, that's the network's name."],
-      ['Gaand phat gayi! Haan sir, PPT ready hai.', 'I nearly shat myself! Yes, sir, slides are ready.'],
-      ['Kaleja muh mein, bhenchod. Haan sir, bolo.', 'My heart is in my mouth, fuck. Yes, sir, go on.'],
+      ['Abe lavde! Network ka naam hai, sir.', "Dickhead! That's the network's name, sir."],
+      ['Gaand phati! Haan sir, PPT ready hai.', 'I nearly shat myself! Yes, sir, slides are ready.'],
+      ['Kaleja muh mein, bhenchod. Ji sir?', 'My heart is in my mouth, fuck. Yes, sir?'],
     ],
     shareef: [
-      ['Nalayak! Nahi sir, khud ko bol raha tha.', 'Idiot! No, sir, I was talking to myself.'],
-      ['Jaan nikal gayi! Haan sir, PPT ready hai.', 'I nearly died! Yes, sir, slides are ready.'],
+      ['Nalayak! Nahi sir, khud ko bola.', 'Idiot! No, sir, I meant myself.'],
+      ['Jaan gayi! Haan sir, PPT ready hai.', 'I nearly died! Yes, sir, slides are ready.'],
     ],
   },
   bump: {
@@ -360,8 +360,8 @@ export const office = {
       ['Bag mein tiffin tha. Ab bag tiffin mein hai.', 'My lunch was in my bag. Now my bag is in my lunch.'],
       ['Laptop theek hai. Main? Pata nahi.', "The laptop's fine. Me? No idea."],
     ],
-    full: [['Kya chutiyapa hai! Nahi sir, aapka plan nahi.', 'What bullshit! No, sir, not your plan.']],
-    shareef: [['Kya bakwaas hai! Nahi sir, aapka plan nahi.', 'What rubbish! No, sir, not your plan.']],
+    full: [['Kya chutiyapa hai! Nahi sir, plan nahi.', 'What bullshit! No, sir, not the plan.']],
+    shareef: [['Kya bakwaas hai! Nahi sir, plan nahi.', 'What rubbish! No, sir, not the plan.']],
   },
   crash: {
     both: [
@@ -369,17 +369,17 @@ export const office = {
       ['Tere khilaf ticket raise karunga.', "I'm raising a support ticket against you."],
     ],
     full: [
-      ['Sir, main thoda chud gaya hoon. Kal baat?', "Sir, I'm a bit fucked. Can we talk tomorrow?"],
+      ['Sir, thoda chud gaya hoon. Kal?', "Sir, I'm a bit fucked. Tomorrow?"],
     ],
     shareef: [
-      ['Sir, main thoda [gir] gaya hoon. Kal baat?', "Sir, I've had a small fall. Talk tomorrow?"],
+      ['Sir, thoda [gir] gaya hoon. Kal?', "Sir, I've had a small fall. Tomorrow?"],
     ],
   },
   fruit: {
     both: [
       ['Expense mein daal dunga. Client ke kele.', "I'll expense it. Bananas for the client."],
     ],
-    full: [['Nahi sir, mera kela nahi. Thele ka!', "No, sir, not my banana. The cart's!"]],
+    full: [['Mera kela nahi, sir. Thele ka!', "Not my banana, sir. The cart's!"]],
     shareef: [['Sir, main fruit break pe hoon.', "Sir, I'm on a fruit break."]],
   },
   wrongSide: {
@@ -399,12 +399,12 @@ export const office = {
     full: [['Bhenchod, office jaana hai, upar nahi!', "I'm going to the office, fucker, not to heaven!"]],
     shareef: [['Office jaana hai bhai, upar nahi!', "I'm going to the office, brother, not to heaven!"]],
   },
-  cow: { both: [['Sir, woh gaay nahi, doosra patient hai.', "That's not a cow, sir, it's another patient."]] },
+  cow: { both: [['Woh gaay? Doosra patient hai, sir.', 'That cow? Another patient, sir.']] },
   baraat: { both: [['Nahi sir, dentist ke yahan shaadi hai.', "No, sir, there's a wedding at the dentist's."]] },
   vip: { both: [['Inki sadak khaali, hamari jeb khaali.', 'An empty road for him, empty pockets for us.']] },
   pothole: { both: [['Mera road tax yahin gira tha. Mil gaya.', 'So this is where my road tax fell.']] },
   erickshaw: { both: [['Office ka computer bhi aise hi rukta hai.', 'My office computer stops just like that.']] },
-  monkey: { both: [['Sir, bandar nahi. Dentist ka assistant hai.', "Not a monkey, sir. He's the dentist's assistant."]] },
+  monkey: { both: [['Bandar? Dentist ka assistant hai, sir.', "Monkey? He's the dentist's assistant, sir."]] },
   scooter: { both: [['Yeh pakka hamare sales team ka hai.', 'He has to be from our sales team.']] },
   haggle: { both: [
     ['Itna toh mera increment nahi tha.', 'My last pay rise was less than that.'],
@@ -421,7 +421,7 @@ export const office = {
 export const student = {
   start: {
     both: [
-      ['UPI mein tetaalis rupaye hain. Chal, bhai.', 'I have 43 rupees in my account. Drive, bro.'],
+      ['Tetaalis rupaye hain. Chal, bhai.', 'I have 43 rupees. Drive, bro.'],
       ['Exam hai. Syllabus raaste mein padhunga.', "I've an exam. I'll read the syllabus on the way."],
     ],
     full: [['Exam hai, aur aata ghanta kuch nahi.', "I've got an exam and I know fuck all."]],
@@ -454,8 +454,8 @@ export const student = {
       ['Zoom karke dekha. Galti teri hai.', "I zoomed in. It's your fault."],
     ],
     full: [
-      ['Physics mein fail tha, bhosdike. Ab samjha.', 'I failed physics, motherfucker. Now I get it.'],
-      ['Auto toh chud gaya, bhai. Story daal doon?', "The auto's fucked, bro. Can I post it?"],
+      ['Ab samjha physics, bhosdike!', 'NOW I get physics, motherfucker!'],
+      ['Auto chud gaya, bhai. Story daal doon?', "The auto's fucked, bro. Can I post it?"],
     ],
     shareef: [
       ['Physics mein fail tha. Aaj samajh aayi.', 'I failed physics. Today I understood it.'],
@@ -476,7 +476,7 @@ export const student = {
     both: [
       ['Ruka kyun? Buffering ho raha hai?', 'Why have we stopped? Buffering?'],
     ],
-    shareef: [['Chal na! Exam nahi, canteen band hogi!', "Move! Not the exam, the canteen's closing!"]],
+    shareef: [['Exam chhod! Canteen band hogi!', "Forget the exam! The canteen's closing!"]],
   },
   speeding: {
     both: [['Aur tez! Ex ka ghar aane wala hai!', "Faster! We're about to pass my ex's house!"]],
@@ -496,7 +496,7 @@ export const student = {
     shareef: [['Ek kidney chalegi? Do hain mere paas.', 'Would you take a kidney? I have two.']],
   },
   quit: { both: [['Bas, bhai. Isse safe toh exam tha.', 'Enough, bro. The exam was safer than this.']] },
-  dare: { both: [['Live ja raha hoon! Mummy, main VIP hoon!', "I'm going live! Mum, I'm a VIP!"]] },
+  dare: { both: [['Live hoon! Mummy, main VIP hoon!', "I'm live! Mum, I'm a VIP!"]] },
 };
 
 // A groom, late for his own wedding, in a rented suit and with second thoughts
@@ -511,8 +511,8 @@ export const groom = {
   },
   nearMiss: {
     both: [
-      ['Abhi toh shaadi bhi nahi hui, marun kaise?', "I can't die yet, I'm not even married!"],
-      ['Sehra aage tha, kuch dikha nahi. Shukar hai.', 'My veil was in the way. I saw nothing. Good.'],
+      ['Shaadi nahi hui abhi, marun kaise?', "I can't die yet, I'm not even married!"],
+      ['Sehre se kuch dikha nahi. Shukar hai.', 'I saw nothing through the veil. Good.'],
     ],
     full: [
       ['Bhenchod, suhaagraat hospital mein manegi?', 'Fuck! Is my wedding night going to be in hospital?'],
@@ -529,7 +529,7 @@ export const groom = {
       ['Sherwani kiraye ki hai! Deposit gaya!', 'This suit is rented! There goes my deposit!'],
       ['Anguthi gir gayi! ...Achha, nigal li thi.', 'I dropped the ring! ...Oh, I swallowed it.'],
     ],
-    full: [['Chutiye, dulhe ko dulhan se pehle mat hila!', "Don't rock the groom before the bride does!"]],
+    full: [['Dulhan se pehle tu mat hila, chutiye!', "Don't rock me before the bride does, fucker!"]],
     shareef: [['Dheere! Mehendi abhi geeli hai!', 'Gently! My henna is still wet!']],
   },
   crash: {
@@ -550,11 +550,11 @@ export const groom = {
       ['Angoor phenk! Varmala toot gayi hai!', 'Throw me the grapes! My garland is torn!'],
     ],
     full: [['Kela sambhaal ke! Raat ko kaam hai!', "Careful with the banana! It's needed tonight!", 'not lost']],
-    shareef: [['Sherwani pe papita! Ab design lagta hai.', 'Papaya on my suit! It looks like a design now.']],
+    shareef: [['Sherwani pe papita! Design lagta hai.', 'Papaya on my suit! It looks like a design.']],
   },
   wrongSide: {
     both: [['Mandap udhar hai! Bacha raha hai kya mujhe?', "The wedding's that way! Are you saving me?", 'not lost']],
-    full: [['Ulta kahan, bhosdike? Dulhan udhar hai!', "Wrong way, fucker! The bride's over there!", 'not lost']],
+    full: [['Bhosdike, dulhan udhar hai!', "Motherfucker, the bride's over THERE!", 'not lost']],
     shareef: [['Ulta kahan? Dulhan udhar hai!', "Wrong way! The bride's over there!", 'not lost']],
   },
   still: {
@@ -563,7 +563,7 @@ export const groom = {
       ['Band wala ghante ke hisaab se leta hai!', 'The band charges by the hour!'],
       ['Khaana thanda, sasur garam ho raha hai.', "The food's getting cold. Her father's getting hot.", 'not lost'],
     ],
-    full: [['Abhi se mat ruk, bhosdike! Raat baaki hai!', "Don't stop now, fucker! The night's still ahead!", 'not lost']],
+    full: [['Mat ruk, bhosdike! Raat baaki hai!', "Don't stop, fucker! The night's still ahead!", 'not lost']],
     shareef: [['Ruk gaya? Bhaagne ka mauka hai kya?', 'We stopped? Is this my chance to run?', 'not lost']],
   },
   speeding: {
@@ -585,15 +585,15 @@ export const groom = {
   pothole: { both: [['Pehle pyaar mein gira, ab gaddhe mein.', 'First I fell in love, now in a pothole.']] },
   erickshaw: { both: [['Yeh bhi shaadi se darr gaya lagta hai.', 'Looks like he got scared of marriage too.']] },
   monkey: { both: [['Sehra mat chhoona! Kiraye ka hai!', "Don't touch the veil! It's rented!"]] },
-  scooter: { both: [['Dulhan ke bhai hain. Teeno. Ek scooter pe.', 'Those are her brothers. All three. On one scooter.']] },
+  scooter: { both: [['Dulhan ke teen bhai. Ek scooter pe.', "The bride's three brothers. On one scooter."]] },
   haggle: { both: [
-    ['Jo maange le le! Sasur dega, main nahi.', "Name your price! Her father's paying, not me.", 'not lost'],
+    ['Jo maange le le! Sasur dega!', "Name your price! Her father's paying!", 'not lost'],
     ['Gyaarah rupaye. Shagun samajh le.', 'Eleven rupees. Call it a wedding gift.', 'not lost'],
   ] },
   quit: {
     both: [['Bas! Baraat paidal le jaunga!', "Enough! I'll walk to my own wedding!", 'not lost']],
-    full: [['Rok, bhenchod! Mujhe kunwara nahi marna!', "Stop, fuck! I'm not dying a virgin!"]],
-    shareef: [['Rok, bhai! Mujhe kunwara nahi marna!', 'Stop, brother! I refuse to die a bachelor!']],
+    full: [['Rok, bhenchod! Kunwara nahi marna!', "Stop, fuck! I'm not dying a virgin!"]],
+    shareef: [['Rok, bhai! Kunwara nahi marna!', 'Stop, brother! I refuse to die a bachelor!']],
   },
   dare: { both: [['Itni badi baraat! Sab mere liye!', 'Such a big wedding procession! All for me!']] },
 };
@@ -608,7 +608,7 @@ export const tourist = {
   ] },
   nearMiss: { both: [
     ['Oh! He waved! With one finger!', "He wasn't waving."],
-    ['Bhaiya, chalo! No! The opposite of chalo!', 'What is the word for stop?'],
+    ['Chalo! No! The opposite of chalo!', 'What is the word for stop?'],
     ['Is that how buses say hello?', 'I could read its number plate with my nose.'],
     ['Does the horn also do the braking?', 'I have a theory, and I hate it.'],
     ['Was that on purpose?', "Please say it wasn't."],
