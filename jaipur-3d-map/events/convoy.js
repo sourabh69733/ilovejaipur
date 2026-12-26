@@ -35,7 +35,7 @@ export const convoy = {
           if (over_ && ahead > 0 && ahead < 40) to = Math.min(to, room < 0 ? 0 : Math.sqrt(2 * 9 * room)); // you are in the way
           if (before) { const gap = route.ahead(c.s, before.s) - 2 * LONG - 0.9; to = Math.min(to, gap < 0 ? 0 : Math.sqrt(before.speed ** 2 + 2 * 8 * gap)); }
           c.speed += clamp(to - c.speed, -14 * dt, 5 * dt);
-          const was = [c.s, c.d], held = Math.abs(ahead) < 8 ? gapOf(mine(me), c) : 9; c.s += c.speed * dt; c.jam = held < 0.4 ? Math.min(0.55, (c.jam ?? 0) + 0.4 * dt) : Math.max(0, (c.jam ?? 0) - 0.1 * dt); /* you are right beside it: a little farther over */ c.d = near(c.d, lane(c.s) + side * c.jam, dt * Math.max(c.speed / 9, c.jam ? 0.5 : 0)); if (before && route.ahead(c.s, before.s) < 2 * LONG + 0.3) { c.s = before.s - 2 * LONG - 0.3; c.speed = Math.min(c.speed, before.speed); } put(route, c); c.go += c.speed * dt;
+          const was = [c.s, c.d], held = Math.abs(ahead) < 8 ? gapOf(mine(me), c) : 9; c.s += c.speed * dt; c.jam = held < 0.4 ? Math.min(1.5, (c.jam ?? 0) + 0.4 * dt) : Math.max(0, (c.jam ?? 0) - 0.1 * dt); /* you are right beside it: a little farther over */ c.d = near(c.d, lane(c.s) + side * c.jam, dt * Math.max(c.speed / 9, c.jam ? 0.5 : 0)); if (before && route.ahead(c.s, before.s) < 2 * LONG + 0.3) { c.s = before.s - 2 * LONG - 0.3; c.speed = Math.min(c.speed, before.speed); } put(route, c); c.go += c.speed * dt;
           // Never into you: not sideways, and if that is not enough, not ahead either
           const into = () => { const now = gapOf(mine(me), c); return now < 0.01 && now < held - 1e-6; };
           if (held < 1 && into()) { c.d = was[1]; put(route, c); if (into()) { [c.s, c.d] = was; c.speed = 0; put(route, c); } }
