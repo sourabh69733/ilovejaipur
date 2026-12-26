@@ -1,0 +1,12 @@
+/* The test page of the street events */
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; background: #C9D3DA; color: #2A1118; font: 600 14px/1.3 system-ui, sans-serif; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#kinds { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: rgb(255 246 233 / .94); color: inherit; font: inherit; }
+button[aria-pressed=true] { background: #4B1626; color: #FFF6E9; }
+button:focus-visible { outline: 3px solid #F2B92B; outline-offset: 2px; }
+#pedals { position: fixed; left: 14px; bottom: 18px; display: flex; gap: 10px; }
+#pedals button { width: 84px; height: 72px; border-radius: 22px; background: #4B1626; color: #FFF6E9; touch-action: none; }
+#said { position: fixed; right: 12px; bottom: 18px; max-width: calc(100% - 220px); margin: 0; padding: 6px 12px; border-radius: 12px; background: rgb(42 17 24 / .82); color: #FFF6E9; }
+#said:empty, .bare :is(#kinds, #pedals, #said) { display: none; }
