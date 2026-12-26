@@ -5,7 +5,7 @@ const STEP = 0.1;
 // plane, back: from the page's x, z to the map's own and the other way, without stretching.
 export function createGround(map, plane, back) {
   const { x0, z0, w, h, cell, low, body, dist, floor, solid } = map, FREE = Math.round(body * 200);
-  let things = [], life = { crowd: 1, open: 1 }, spots = null;
+  let things = [], stalls = [], life = { crowd: 1, open: 1 }, spots = null;
   const mix = (grid, x, z) => {
     const p = (x - x0) / cell, q = (z - z0) / cell, i = Math.floor(p), j = Math.floor(q);
     if (i < 0 || j < 0 || i >= w - 1 || j >= h - 1) return 0;
@@ -13,9 +13,9 @@ export function createGround(map, plane, back) {
     return ((grid[k] * (1 - s) + grid[k + 1] * s) * (1 - t) + (grid[k + w] * (1 - s) + grid[k + w + 1] * s) * t) / 200;
   };
   // Metres to the nearest thing in the way, from 0 to 0.9
-  function room(x, z) {
-    let d = mix(dist, x, z);
-    for (const t of things) { // carts and goods that are only there while the street is busy
+  const bare = (x, z) => past(things, x, z, mix(dist, x, z)), room = (x, z) => past(stalls, x, z, bare(x, z)); // bare: without the stalls of a ride, which an auto goes through
+  function past(list, x, z, d) {
+    for (const t of list) { // carts and goods that are only there while the street is busy
       if (Math.abs(x - t.x) > 3 || Math.abs(z - t.z) > 3 || life[t.kind] < t.need) continue;
       const dx = t.b[0] - t.a[0], dz = t.b[1] - t.a[1], k = Math.min(1, Math.max(0, ((x - t.a[0]) * dx + (z - t.a[1]) * dz) / (dx * dx + dz * dz || 1e-9)));
       d = Math.min(d, Math.hypot(x - t.a[0] - dx * k, z - t.a[1] - dz * k) - t.r);
@@ -101,11 +101,12 @@ export function createGround(map, plane, back) {
     for (let i = 0; i < cells.length - 1;) { let j = cells.length - 1; while (j > i + 1 && !straight(cells[i], cells[j])) j -= Math.max(1, Math.floor((j - i) / 10)); line.push(cells[j]); i = j; }
     return line.map((p) => back(...p));
   }
+  const thing = ([ax, az, bx, bz, r, need, kind]) => ({ a: [ax, az], b: [bx, bz], x: (ax + bx) / 2, z: (az + bz) / 2, r, need, kind });
   return {
     map, slide, nearest, route,
-    room: (x, z) => room(...plane(x, z)),
+    room: (x, z) => room(...plane(x, z)), bare: (x, z) => bare(...plane(x, z)),
     height: (x, z) => low + mix(floor, ...plane(x, z)),
-    setThings(list) { things = list.map(([ax, az, bx, bz, r, need, kind]) => ({ a: [ax, az], b: [bx, bz], x: (ax + bx) / 2, z: (az + bz) / 2, r, need, kind })); },
+    setThings(list) { things = list.map(thing); }, setStalls(list) { stalls = list.map(thing); }, // [x, z, x, z, half the width, need, kind] each
     setLife(next) { life = next; },
     get things() { return things.map((t) => ({ ...t, at: back(t.x, t.z), ends: [back(...t.a), back(...t.b)], on: life[t.kind] >= t.need })); },
     solid(x, y, z) { const [p, q] = plane(x, z), i = Math.round((p - x0) / cell), j = Math.round((q - z0) / cell); return i >= 0 && j >= 0 && i < w && j < h && y < (map.tall ?? 5) && !!(solid[j * w + i] & (y < 1.55 ? 1 : y < 3 ? 2 : 4)); },
