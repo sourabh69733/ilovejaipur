@@ -282,7 +282,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
       me.u -= Math.sin(h0) * way; me.v += Math.cos(h0) * way;
       if (cars.some((o) => !far(me, o) && gapOf(box(me), box(o)) < 0.1)) { me.u = u0; me.v = w0; }
     }
-    if (settling) { crash.fence(me); crash.still(); settling = Math.abs(shortest(me.h - route.at(me.s)[2])) > 0.3; } // it stood across the road when you gave it back
+    if (settling) settling = !crash.settle(dt); // it stood across the road when you gave it back
     me.braked = !stops && (person || !!first) && v0 - me.speed > 3 * dt;
     }
     const at = route.find(me.u, me.v, me.s, 6), [a, b] = route.sides(at.s);

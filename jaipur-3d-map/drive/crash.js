@@ -63,7 +63,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
   // The edge of the road, for a box that may stand across it. Puts it back and says how fast it came: below 0 on the left
   function fence(o) {
     const p = route.find(o.u, o.v, o.s, 8), [a, b] = route.sides(p.s), h = route.at(p.s)[2], off = o.h - h, most = Math.abs(route.bend(p.s)) * 0.9, e = long(o) * Math.abs(Math.sin(off)) + wide(o) * Math.abs(Math.cos(off)) + most * Math.abs(Math.cos(off));
-    let lo = a - HALF.wide - 0.03 + e, hi = b + HALF.wide - KERB + 0.1 - e;
+    let lo = a - HALF.wide - 0.03 + e, hi = b + HALF.wide - KERB + 0.05 - e;
     if (lo > hi) lo = hi = (lo + hi) / 2;
     if (p.d >= lo && p.d <= hi) return 0;
     const side = p.d < lo ? -1 : 1, x = -Math.sin(h) * side, y = Math.cos(h) * side, [u, v] = speedOf(o), out = u * x + v * y;
@@ -155,6 +155,18 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
         me.u -= nx * c.deep; me.v -= ny * c.deep;
         if (on > 0) give(x - nx * on, y - ny * on, 0);
       }
+    },
+    // You gave the wheel back while it stood crooked: it turns along the road where it is, and whoever is close makes room. Whether it is done
+    settle(dt) {
+      const v = me.speed, h = route.at(me.s)[2], off = shortest(me.h - h), [a, b] = route.sides(me.s), over = clamp(me.d, a + 0.05, b - KERB - 0.05) - me.d, by = clamp(over, -0.7 * dt, 0.7 * dt); // off the kerb too
+      me.u -= Math.sin(h) * by; me.v += Math.cos(h) * by;
+      me.h -= Math.sign(off) * Math.min(Math.abs(off), 1.4 * dt);
+      for (let n = 0; n < 2; n++) {
+        fence(me);
+        for (const o of cars) { const c = near(me, o) && contact(box(me, 0.3), box(o)); if (c) { o.u += c.n[0] * c.deep; o.v += c.n[1] * c.deep; if (o.loose) o.ku = o.kv = 0; fence(o); onRoute(o); } }
+      }
+      me.speed = v; this.still();
+      return Math.abs(off) < 0.12 && Math.abs(over) < 0.05 && !cars.some((o) => near(me, o) && contact(box(me, 0.2), box(o)));
     },
     // How you slide after a hit
     slide(dt) { me.u += me.ku * dt; me.v += me.kv * dt; me.h += me.spin * dt; slow(me, dt); me.spin *= Math.exp(-dt); me.stun = Math.max(0, me.stun - dt); },
