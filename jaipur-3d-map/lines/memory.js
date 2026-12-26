@@ -78,11 +78,11 @@ export const memory = [
   { on: HIT, with: 'office', steps: 'dentist', both: [['office', 'Sir, clinic palat gaya. Kal aata hoon.', 'The clinic has turned over, sir. See you tomorrow.']] },
 
   /* ---------- the student posts it ---------- */
-  { on: [...HIT, 'fruit'], with: 'student', steps: 'student', sure: true, both: [['student', 'Post kar diya. Chaar likes. Teen mere.', 'Posted. Four likes. Three are mine.']] },
+  { on: [...HIT, 'fruit'], with: 'student', steps: 'student', sure: true, full: [['student', 'Post kiya. Chaar likes, bhenchod! Teen mere.', 'Posted. Four fucking likes! Three are mine.']], shareef: [['student', 'Post kar diya. Chaar likes. Teen mere.', 'Posted. Four likes. Three are mine.']] },
   { on: [...HIT, 'fruit'], with: 'student', steps: 'student', full: [['student', 'Bhosdike, is takkar pe nabbe view aa gaye!', 'Motherfucker, this crash has ninety views!']], shareef: [['student', 'Is takkar pe nabbe view aa gaye.', 'This crash has ninety views already.']] },
   { on: [...HIT, 'fruit'], with: 'student', steps: 'student', both: [['student', 'Comment aaya: "Driver ko award do."', "There's a comment: 'Give that driver an award.'"]] },
   { on: [...HIT, 'fruit'], with: 'student', steps: 'student', full: [['student', 'Bhenchod, mummy ne dekh li. Phone aaya hai.', "Fuck, Mum has seen it. She's calling."]], shareef: [['student', 'Mummy ne dekh li. Phone aa raha hai.', "Mum has seen it. She's calling."]] },
-  { on: [...HIT, 'fruit'], with: 'student', steps: 'student', both: [['student', 'Exam centre ne bhi like kar diya.', 'The exam centre has liked it too.']] },
+  { on: [...HIT, 'fruit'], with: 'student', steps: 'student', full: [['student', 'Bhosdike, exam centre ne bhi like kar diya!', 'Motherfucker, the exam centre has liked it too!']], shareef: [['student', 'Exam centre ne bhi like kar diya.', 'The exam centre has liked it too.']] },
 
   /* ---------- the groom tells her father about the horse ---------- */
   { on: [...HIT, 'still', 'wrongSide'], with: 'groom', steps: 'groom', sure: true, full: [['groom', 'Sasur ka phone, bhenchod! Main ghodi pe hoon!', "It's her father, fuck! I'm on the horse, okay?"]], shareef: [['groom', 'Sasur ka phone hai. Bolo main ghodi pe hoon.', "It's her father. Tell him I'm on the horse."]] },
