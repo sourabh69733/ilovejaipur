@@ -2,7 +2,7 @@
 // way: 1 to its right, -1 to its left }. Its neighbour goes when it leans on it.
 import { HALF, seenFrom } from '../events/common.js';
 
-const TALL = 0.95, REACH = 1.25, FLAT = 1.42, LEAN = 1.12, COST = 900; // how high the handlebar is, how near a neighbour is, and how far over they end: on the ground, or on the next one
+const TALL = 0.95, REACH = 1.25, FLAT = 1.42, LEAN = 1.12, COST = [200, 50]; // rupees for the first and for each one after it; how high the handlebar is, how near a neighbour is, and how far over they end: on the ground, or on the next one
 
 export function createBikes({ list, rnd = Math.random, calm = false }) {
   const bikes = list.map((b, k) => ({ ...b, k, home: [b.u, b.v], tilt: 0, rate: 0, way: 0, down: false, rests: FLAT, row: 0 }));
@@ -12,7 +12,7 @@ export function createBikes({ list, rnd = Math.random, calm = false }) {
     if (b.way) return;
     const n = next(b, way);
     b.way = way; b.rate = rate; b.next = n && !n.o.way ? n : null; b.rests = n ? Math.min(FLAT, LEAN + rnd() * 0.12) : FLAT; b.at = clock;
-    moving.push(b); row++; bill += COST; costs.push({ name: 'scooter', kind: 'scooter', cost: COST, u: b.u, v: b.v });
+    moving.push(b); row++; const cost = COST[row > 1 ? 1 : 0]; bill += cost; costs.push({ name: 'scooter', kind: 'scooter', cost, u: b.u, v: b.v });
     if (row === 1) { said.push({ from: b, moment: 'footpath-scooter' }); } else if (row === 4) said.push({ from: b, moment: 'footpath-dominoes' });
     heard.push({ name: 'steel', u: b.u, v: b.v, loud: Math.max(0.35, 0.9 - row * 0.06) });
   }
