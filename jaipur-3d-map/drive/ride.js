@@ -247,8 +247,8 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
   }
   // Back on the road, where nobody is: when you gave the wheel back somewhere off it, or there was no way out. Whether there is room for it
   function home(people) {
-    for (const x of [0, 3, 6, 9, 12, 15]) { // never further from the drop
-      const s = route.wrap(me.s + x), [a, b] = route.sides(s), d = clamp(me.d, a + 0.3, b - KERB - 0.3), [u, v, h] = route.at(s, d), now = [u, v, h, HALF.long + 0.6, HALF.wide + 0.3];
+    for (const x of [0, 3, 6, 9, 12, 15]) for (const k of [0, 0.5, 1]) { // never further from the drop. k: to the side you are on, the middle, the other side
+      const s = route.wrap(me.s + x), [a, b] = route.sides(s), l = a + 0.3, r = b - KERB - 0.3, d = me.d < (l + r) / 2 ? l + (r - l) * k : r - (r - l) * k, [u, v, h] = route.at(s, d), now = [u, v, h, HALF.long + 0.6, HALF.wide + 0.3];
       if ([...cars, ...others].some((o) => Math.abs(o.u - u) + Math.abs(o.v - v) < 9 + o.long && gapOf(now, box(o)) < 0) || people.some(([p, q]) => Math.hypot(p - u, q - v) < 2.2)) continue;
       Object.assign(me, { s, d, u, v, h, speed: 0, turning: 0, ku: 0, kv: 0, spin: 0, y: 0, tip: 0, away: 0, air: false }); up = 0; onKerb = false; return true;
     }
@@ -275,8 +275,9 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     held_up = asks && hypot(me.u - u0, me.v - w0) < 0.6 * dt ? held_up + dt : Math.max(0, held_up - dt * 3);
     if (ground) {
       rise(dt);
-      if (hypot(me.u - pocket[0], me.v - pocket[1]) > 2 || [...cars, ...others].some((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 9 + o.long && gapOf(box(me), box(o)) < 0.4)) pocket = [me.u, me.v, 0]; else if (hand.gas || hand.brake) pocket[2] += dt;
-      if (pocket[2] > 2.8 && home(people)) { pocket[2] = 0; emit('home'); } // no way out: back on the road
+      if (hypot(me.u - pocket[0], me.v - pocket[1]) > 2) pocket = [me.u, me.v, 0]; else if (hand.gas || hand.brake) pocket[2] += dt;
+      const held = pocket[2] > 2.8 && [...cars, ...others].some((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 9 + o.long && gapOf(box(me), box(o)) < 0.4); // by somebody who may still move on
+      if (pocket[2] > (!held ? 2.8 : me.away > 0.5 ? 5 : 10) && home(people)) { pocket[2] = 0; emit('home'); } // no way out: back on the road
     }
     crash.passing((o) => route.driven(me.s, o.s, me.d), others.filter((o) => o.key));
     const movers = [[box(me), Math.cos(me.h) * me.speed + me.ku, Math.sin(me.h) * me.speed + me.kv, true], ...cars.filter((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 45).map((o) => [box(o), o.loose ? o.ku : Math.cos(o.h) * o.speed, o.loose ? o.kv : Math.sin(o.h) * o.speed, false, o.loose])];
