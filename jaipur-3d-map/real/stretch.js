@@ -3,6 +3,7 @@ import { Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, Matrix4, V
 import { get, urlOf, work } from '../get.js';
 import { createGround, measured } from '../walk.js';
 import { LOOPS, SPEED, PARKED, STAND, STROLLS, smoothed } from './lanes.js';
+import { createRow } from './rows.js';
 import { setPictures, stretchMaterial, monumentMaterial, pavedMaterial, photoMaterial } from './look.js';
 
 export { STAND };
@@ -144,6 +145,7 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       setLife(life);
       group.updateMatrixWorld(true);
       for (const m of meshes) m.userData.middle = m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld);
+      if (phone) for (const m of meshes.filter((m) => m.userData.layer === 'bikes')) { const far = meshes.find((o) => o.userData.layer === 'farBikes' && o.userData.name === m.userData.name); if (far) m.userData.row = far.userData.row = createRow(m, far); }
       const [c, s] = [Math.cos(TURN), Math.sin(TURN)];
       people = data.people.map(([need, x, z]) => [need, MIDDLE[0] + x * c + z * s, -MIDDLE[1] - x * s + z * c]);
       ground = createGround(data.map, (x, z) => { const [u, v] = STREET.local(x, z); return [v, -u]; }, (x, z) => STREET.world(-z, x));
@@ -300,9 +302,10 @@ export function createStretch({ renderer, phone, onReady, onPhoto, onError }) {
       if (!ready) return 0;
       let seen = 0;
       for (const m of meshes) {
-        const { name, layer, middle, triangles } = m.userData, far = middle.distanceTo(camera.position), rough = far > (phone ? 420 : 700) * trim;
+        const { name, layer, middle, row } = m.userData, far = middle.distanceTo(camera.position), rough = far > (phone ? 420 : 700) * trim;
         m.visible = /hoto/.test(layer) ? (name !== 'hawa' || front) && (layer === 'photo' ? !rough || name !== 'hawa' : rough) : layer === 'bikes' ? far < (phone ? 75 : 300) * trim : layer === 'farBikes' ? far >= (phone ? 75 : 300) * trim && far < (phone ? 230 : 380) * trim : layer === 'small' || layer === 'bars' ? far < (phone ? 230 : 380) * trim : layer.startsWith('rough') ? rough : layer === 'holes' ? far < (phone ? 420 : 700) * trim : !rough;
-        if (m.visible) { ball.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); if (frustum.intersectsSphere(ball)) seen += triangles; }
+        if (row) { row.look(camera, trim); m.visible = layer === 'bikes' ? row.fine : row.simple && far < 230 * trim; }
+        if (m.visible) { ball.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); if (frustum.intersectsSphere(ball)) seen += m.userData.triangles; }
       }
       const near = this.near(camera), close = waiting.filter((w) => !(away && w.k === PARKED.length) && w.at.distanceTo(camera.position) < (phone ? 130 : 400));
       if (close.map((w) => w.k).join() !== drawn) { // only the parked ones that are near enough to matter
