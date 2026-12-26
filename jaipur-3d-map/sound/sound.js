@@ -1,7 +1,7 @@
 // The sound of the ride. Made in code while it plays: no recordings, no downloads, nothing stored.
 //
 //   const sound = createSound();
-//   button.onclick = () => sound.unlock();        // from the first tap. Before it, everything below does nothing
+//   button.onclick = () => sound.unlock();        // from the first tap. Before it, everything below does nothing, but on Android any tap on the page will do
 //   sound.set(false)                               // the mute. set(true) from a tap also unlocks
 //   sound.engine(speed, gas)                       // metres a second and 0 to 1, every frame of the ride
 //   sound.street(hour, busy)                       // 0 to 24 and 0 to 1, every frame or a few times a second
@@ -50,8 +50,12 @@ export function createSound({ rnd = Math.random, voice = 'speech', note } = {}) 
     desk.tick();
     if (desk.busy) idle = performance.now(); else if (performance.now() - idle > LINGER) doze();
   }
+  // Chrome on Android needs no tap of its own for this, any tap on the page before will do. The ride unlocks only when a finger lifts, and
+  // whoever holds the gas from the start would not hear the first lines
+  const open = () => { if (!ctx && /Android/i.test(navigator.userAgent) && navigator.userActivation?.hasBeenActive) api.unlock(); };
   // May it be heard now? A sound asked for while the clock stands still would come late, all of them at once
   function ready() {
+    open();
     if (!ctx || !on || document.hidden) return false;
     if (running() && timer) return true;
     if (!timer) wake();
@@ -59,7 +63,7 @@ export function createSound({ rnd = Math.random, voice = 'speech', note } = {}) 
   }
   function again() { if (ctx && on && !document.hidden && voice === 'speech') speech.prime(); if (ctx && on && !document.hidden && !running() && (timer || ctx.state === 'interrupted')) wake(); }
 
-  return {
+  const api = {
     get on() { return on; }, // not muted
     get unlocked() { return !!ctx; },
     get playing() { return running() && !!desk?.busy; },
@@ -85,6 +89,7 @@ export function createSound({ rnd = Math.random, voice = 'speech', note } = {}) 
     // who: a name of speech.js, anybody else gets a voice too. text: as in the bubble. devanagari: the same, if it is there. lang: 'en' for English
     say(line) {
       if (voice === 'blips') return this.play(`talk-${person(line.who).blip ?? 'passenger'}`, { chars: line.text?.length, loud: line.loud });
+      open();
       return voice === 'speech' && ctx && on && !document.hidden ? speech.say(line) : NONE;
     },
     get speaks() { return on && voice === 'speech' && speech.speaks; },
@@ -96,4 +101,5 @@ export function createSound({ rnd = Math.random, voice = 'speech', note } = {}) 
     street(hour, busy) { if (ready()) desk.street(hour, busy); },
     rest() { sleep(); },
   };
+  return api;
 }
