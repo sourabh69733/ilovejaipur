@@ -19,7 +19,7 @@ export function createParked({ ground, list, rnd, calm }) {
   return {
     bikes,
     ground: { height: ground.height, room(u, v) {
-      const d = ground.room(u, v); if (d >= 0.7) return d;
+      const d = ground.room(u, v); if (d >= 0.8) return d;
       const other = Math.min(1, Math.max(0, (toBike(u, v) - d - SAME) / 0.35)); // 0: it is the scooter that is in the way, 1: it is something else
       return other < 1 ? d + (Math.max(d, tall(u, v)) - d) * (1 - other) : d;
     } },

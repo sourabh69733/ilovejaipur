@@ -235,7 +235,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
   // Its nose is against something on the footpath and you still give gas: it goes back a little and turns to where there is room, the least way round
   let veer = null, pocket = [0, 0, 0]; // pocket: where you are and for how long you have tried to get out of there
   function wayOut() {
-    const open = (h) => { let m = 0; while (m < 5 && ground.room(me.u + Math.cos(h) * m, me.v + Math.sin(h) * m) > 0.72) m += 0.4; return m; }, h0 = me.h;
+    const open = (h) => { let m = 0; while (m < 5 && ground.room(me.u + Math.cos(h) * m, me.v + Math.sin(h) * m) > 0.76) m += 0.4; return m; }, h0 = me.h;
     let best = null, most = 0;
     for (let k = 1; k <= 7; k++) for (const e of me.steer < 0 ? [-1, 1] : [1, -1]) { const h = h0 + e * k * 0.42, far = open(h) - k * 0.25; if (far > most + 0.6) { most = far; best = h; } }
     return best;

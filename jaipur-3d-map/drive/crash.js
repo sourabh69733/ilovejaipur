@@ -11,7 +11,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
 export const HARD = 5, LIGHT = 1.2, CLOSE = 0.6; // metres a second into something: from here a crash, from here a bump. And how near is a near miss
 const AGAIN = 0.8; // seconds after you have your wheel back in which nothing is a crash again
 const MASS = { scooter: 0.45, scooter2: 0.45, auto: 0.9, car: 1.35, car2: 1.35, rickshaw: 0.5 }, MINE = 1.1;
-const ROUND = 0.66, SHAPE = [[ROUND, 0, ROUND], [0, 0, ROUND], [-ROUND, 0, ROUND], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [a * 1.23, b * 0.61, 0.16])]; // what you are on the real ground: three circles in a row, and small ones for the corners
+const ROUND = 0.72, SHAPE = [[0.61, 0, ROUND], [0, 0, ROUND], [-0.61, 0, ROUND], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [a * 1.23, b * 0.61, 0.16])]; // what you are on the real ground: three circles in a row, and small ones for the corners
 const GRIP = 6.5; // how quickly what is thrown comes to a stop
 
 // Two boxes [u, v, heading, half length, half width]. Nothing if they do not touch, else how deep, the way out from a to b, and where
@@ -192,7 +192,7 @@ export function createCrash({ route, me, cars, box, calm, emit, ground = null })
     // was: where you stood a moment ago, for when there is somebody on every side
     spare(people, dt = 0, asks = false, was = null) {
       let stands = null;
-      const close = people.filter(([u, v]) => Math.abs(u - me.u) + Math.abs(v - me.v) < 5), touch = ([u, v]) => contact(box(me), [u, v, me.h, 0.29, 0.29]);
+      const close = people.filter(([u, v]) => Math.abs(u - me.u) + Math.abs(v - me.v) < 5), touch = ([u, v]) => contact(box(me), [u, v, me.h, 0.36, 0.36]);
       function off() { // whether you had to give way to anybody
         let any = false;
         for (const p of close) {
