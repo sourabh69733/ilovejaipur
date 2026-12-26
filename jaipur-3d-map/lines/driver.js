@@ -173,8 +173,8 @@ export const driver = {
       ['Amateur hai. Ulta chalna bhi kala hai.', 'An amateur. Driving the wrong way is an art.'],
       ['Main karun toh style. Yeh toh galat hai.', "When I do it, it's style. This is just wrong."],
     ],
-    full: [['Side mein chal, chutiye! Ulta main chalta hoon!', "Keep left, fucker! Wrong side is MY job!"]],
-    shareef: [['Side mein chalo! Ulta main chalta hoon!', 'Keep left! The wrong side is MY job!']],
+    full: [['Side mein, chutiye! Ulta main chalta hoon!', "Keep left, fucker! Wrong side is MY job!"]],
+    shareef: [['Side mein! Ulta main chalta hoon!', 'Keep left! The wrong side is MY job!']],
   },
   haggle: {
     both: [

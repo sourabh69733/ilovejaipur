@@ -95,8 +95,8 @@ export const others = {
   },
   cow: {
     both: [['Gaay ke peeche main tha! Line mein aa!', 'I was behind the cow first! Join the queue!']],
-    full: [['Gaay ko horn deta hai, chutiye?', 'Honking at a cow, you fucker?']],
-    shareef: [['Gaay ko horn? Tameez hai ki nahi?', 'Honking at a cow? Where are your manners?']],
+    full: [['Horn deta hai? Gaay ko, chutiye?', 'Honking at a cow, you fucker?']],
+    shareef: [['Horn? Gaay ko? Tameez hai ki nahi?', 'Honking at a cow? Where are your manners?']],
   },
   baraat: {
     both: [['Naacho kam, hato zyada!', 'Less dancing, more moving!']],
@@ -187,7 +187,7 @@ export const constable = {
       ['Camera band tha. Ek baar phir karo.', 'The camera was off. Do that again.'],
       ['Speed gun nahi hai. Andaaza: bahut.', 'I have no speed gun. My estimate: lots.'],
     ],
-    full: [['Marne ki itni jaldi, saale? Form bharna padega.', 'In a hurry to die, you sod? There is a form for that.']],
+    full: [['Marne ki jaldi, saale? Form bharna padega.', 'In a hurry to die, you sod? There is a form for that.']],
     shareef: [['Marne ki itni jaldi? Form bharna padega.', 'In a hurry to die? There is a form for that.']],
   },
   cow: { both: [['Gaay ka challan nahi hota. Tera hota hai.', "I can't fine the cow. I can fine you."]] },
@@ -201,7 +201,7 @@ export const constable = {
     shareef: [['Hilna mat! Palak bhi mat jhapakna!', "Don't move! Don't even blink!"]],
   },
   pothole: { both: [['Gaddhe ka challan kiske naam kaatun?', 'And who do I fine for the pothole?']] },
-  monkey: { both: [['Bandar mera nahi hai. Main usko jaanta hoon, bas.', "He's not my monkey. We just know each other."]] },
+  monkey: { both: [['Bandar mera nahi hai. Bas jaan-pehchaan hai.', "He's not my monkey. We just know each other."]] },
   scooter: { both: [['Aaj ek saath do. Pen ki ink khatam hogi.', "Two of you at once. I'll run out of ink."]] },
   erickshaw: { both: [['Rukna mana hai. Chalna bhi. Jao.', 'No stopping. No going either. Off you go.']] },
   haggle: {
@@ -211,7 +211,7 @@ export const constable = {
       ['Do hazaar. Ya phir... woh chai garam hai?', 'Two thousand. Or... is that tea hot?'],
     ],
     full: [['Sabzi mandi samjha hai kya, chutiye?', 'Do you think this is a vegetable market, fucker?']],
-    shareef: [['Sabzi mandi samjha hai kya?', 'Do you think this is a vegetable market?']],
+    shareef: [['Yeh sarkaar hai, sabzi mandi nahi.', 'This is the government, not a vegetable market.']],
   },
 };
 
@@ -242,13 +242,13 @@ export const uncles = {
       ['Chutiya hai, par consistent hai.', "He's a fucker, but a consistent one."],
       ['Maa chud gayi auto ki. Do chai aur.', "Well, that auto's fucked. Two more teas."],
       ['Itni khaali road, chutiye ne phir bhi thoka!', 'All that empty road, and the fucker still hit!'],
-      ['Bhosdike ko trophy do, license nahi.', 'Give the fucker a trophy, not a licence.'],
+      ['Bhosdike ko trophy do, chaabi mat do.', 'Give the fucker a trophy. Not the keys.'],
     ],
     shareef: [
       ['Kharab chalata hai, par roz chalata hai.', 'He drives badly, but he does it every day.'],
       ['Auto gaya. Do chai aur.', 'There goes the auto. Two more teas.'],
       ['Itni khaali road, phir bhi thok diya!', 'All that empty road, and he still hit something!'],
-      ['Isko trophy do, license nahi.', 'Give him a trophy, not a licence.'],
+      ['Isko trophy do, chaabi mat do.', 'Give him a trophy. Not the keys.'],
     ],
   },
   fruit: {

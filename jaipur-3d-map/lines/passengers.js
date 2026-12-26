@@ -211,8 +211,8 @@ export const rider = {
       ['Do sau? Petrol mein kesar daalte ho kya?', 'Two hundred? Do you put saffron in the petrol?'],
       ['Pachaas! Jaun? Sach mein jaun?', "Fifty! I'll walk away! I really will!"],
     ],
-    full: [['Do sau? Maathe pe chutiya likha hai?', "Two hundred? Does my forehead say 'fucker'?"]],
-    shareef: [['Do sau? Maathe pe tourist likha hai?', "Two hundred? Does my forehead say 'tourist'?"]],
+    full: [['Mere maathe pe chutiya likha hai kya?', "Is there 'fucker' written on my forehead?"]],
+    shareef: [['Mere maathe pe tourist likha hai kya?', "Is there 'tourist' written on my forehead?"]],
   },
   quit: {
     both: [
@@ -356,11 +356,11 @@ export const aunty = {
   scooter: { both: [['Iski mummy ko pata hai yeh aise chalata hai?', 'Does his mother know he drives like this?']] },
   haggle: {
     both: [
-      ['Do sau? Itne mein toh dulha mil jaata hai.', 'Two hundred? I could get a groom for that.'],
+      ['Itne mein toh dulha mil jaata hai.', 'I could get a groom for that price.'],
       ['Pachaas. Aur achaar chakha dungi.', 'Fifty. And a taste of the pickle.'],
     ],
-    full: [['Do sau? Muh dhoke aa, haramkhor!', 'Two hundred? Go wash your face, you crook!']],
-    shareef: [['Do sau? Mahal dekhna hai, khareedna nahi!', "Two hundred? I'm seeing the palace, not buying it!"]],
+    full: [['Pehle muh dhoke aa, haramkhor!', 'Go and wash your face first, you crook!']],
+    shareef: [['Mahal dekhna hai, beta. Khareedna nahi.', "I'm going to see the palace, son. Not buy it."]],
   },
   quit: {
     both: [['Utaar mujhe! Aur tera rishta cancel!', 'Let me out! And your marriage match is off!']],
@@ -468,7 +468,7 @@ export const office = {
   monkey: { both: [['Sir, bandar nahi. Dentist ka assistant hai.', "Not a monkey, sir. He's the dentist's assistant."]] },
   scooter: { both: [['Yeh pakka hamare sales team ka hai.', 'He has to be from our sales team.']] },
   haggle: { both: [
-    ['Do sau? Itna toh increment nahi mila!', 'Two hundred? My pay rise was less than that!'],
+    ['Itna toh mera increment nahi tha.', 'My last pay rise was less than that.'],
     ['GST bill dega? Tab theek hai.', 'Can I have a tax invoice? Then fine.'],
   ] },
   quit: {
@@ -575,8 +575,8 @@ export const student = {
   scooter: { both: [['Yeh mera roommate hai. Rent dena hai iska.', "That's my flatmate. Hide me, I owe him rent."]] },
   haggle: {
     both: [['Tetaalis rupaye. Aur ek chewing gum.', '43 rupees. And one chewing gum.']],
-    full: [['Do sau? Kidney bech doon, bhosdike?', 'Two hundred? Shall I sell a kidney, fucker?']],
-    shareef: [['Do sau? Ek kidney chalegi?', 'Two hundred? Will you take a kidney?']],
+    full: [['Kidney bech doon kya, bhosdike?', 'Shall I sell a kidney, motherfucker?']],
+    shareef: [['Ek kidney chalegi? Do hain mere paas.', 'Would you take a kidney? I have two.']],
   },
   quit: { both: [['Bas, bhai. Isse safe toh exam tha.', 'Enough, bro. The exam was safer than this.']] },
   arriveGood: {
@@ -684,7 +684,7 @@ export const groom = {
   pothole: { both: [['Pehle pyaar mein gira, ab gaddhe mein.', 'First I fell in love, now in a pothole.']] },
   erickshaw: { both: [['Yeh bhi shaadi se darr gaya lagta hai.', 'Looks like he got scared of marriage too.']] },
   monkey: { both: [['Sehra mat chhoona! Kiraye ka hai!', "Don't touch the veil! It's rented!"]] },
-  scooter: { both: [['Mere saale hain. Teeno. Ek scooter pe.', 'Those are her brothers. All three. On one scooter.']] },
+  scooter: { both: [['Dulhan ke bhai hain. Teeno. Ek scooter pe.', 'Those are her brothers. All three. On one scooter.']] },
   haggle: { both: [
     ['Jo maange le le! Sasur dega, main nahi.', "Name your price! Her father's paying, not me."],
     ['Gyaarah rupaye. Shagun samajh le.', 'Eleven rupees. Call it a wedding gift.'],
@@ -744,7 +744,7 @@ export const tourist = {
   fruit: { both: [
     ['Oh, breakfast is thrown? How fresh!', 'There is papaya in my ear.'],
     ['One banana, please. Not the whole cart!', 'The whole cart has arrived.'],
-    ['Is it a fruit festival?', 'It is now.'],
+    ['So this is the fruit festival!', 'It is now.'],
     ['Do we pay, or do we applaud?', 'Some people are applauding.'],
   ] },
   wrongSide: { both: [
@@ -755,9 +755,9 @@ export const tourist = {
   ] },
   still: { both: [
     ['Is this the meditation part?', 'I have never been so calm, or so lost.'],
-    ['Are we there? I see no palace.', 'We have simply stopped.'],
+    ['Here already? I see no palace.', 'We have simply stopped.'],
     ['Take your time. I have found my pulse.', "Let's never move again."],
-    ['Is it asleep? Should I push?', 'I have good shoes on.'],
+    ['I think it is asleep. Should I push?', 'I have good shoes on.'],
   ] },
   speeding: { both: [
     ['Goodbye, hat! He lives here now.', 'The hat is gone.'],
