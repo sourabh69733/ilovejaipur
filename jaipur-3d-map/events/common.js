@@ -57,6 +57,15 @@ export function dodge(w, p, dt) {
   put(route, p);
   return true;
 }
+// And out of the way of the traffic (w.others), which comes slowly: to the side they are on already
+export function letBy(w, p, dt) {
+  for (const o of w.others) {
+    const on = w.route.ahead(o.s, p.s), y = p.d - o.d;
+    if (on < -o.long - 0.5 || on > o.long + 1.7 || Math.abs(y) > o.wide + 0.42) continue;
+    const [a, b] = w.route.sides(p.s), was = p.d; p.d = clamp(p.d + (Math.sign(y) || 1) * 2.4 * dt, a - EDGE - 1.6, b + EDGE + 0.6);
+    if (gapTo(w.me, ...w.route.at(p.s, p.d)) < 0.45) p.d = was; else put(w.route, p);
+  }
+}
 // Walks to a place, not through you. Says how far it still is
 export function walk(w, p, s, d, speed, dt, face = null) {
   const x = w.route.ahead(p.s, s), y = d - p.d, far = hypot(x, y), go = Math.min(far, speed * dt), was = [p.s, p.d], gap = gapTo(w.me, p.u, p.v);
