@@ -31,7 +31,7 @@ const DRIVE = `
   const name = Object.keys(DRIVERS)[NUMBER % Object.keys(DRIVERS).length], dt = [1 / 60, 1 / 30, 0.045][NUMBER % 3], rnd = Math.random, stops = (h) => (MANUAL ? h.brake || h.halt || !h.gas : h.includes('s')), out = { name, wrong: {}, near: 9, person: 9, still: 0, cars: 0, held: 0 }, WILD = !!MANUAL && document.documentElement.dataset.crash !== 'off';
   if (D.ride.stage === 'done') D.begin();
   D.choose(!!MANUAL);
-  let t = 0, stopped = 0, mark = [0, 0], held = [0, 0, 0];
+  let t = 0, stopped = 0, mark = [0, 0], held = [0, 0, 0], busy = 0; // busy: until when something on the street (events/) may hold everybody up
   const wrong = (what, more = '') => { out.wrong[what] ??= what + ' at ' + D.ride.me.s.toFixed(0) + ' m after ' + t.toFixed(0) + ' s ' + more; };
   let owed = 0;
   const pressed = (h) => { // the wheel by tapping keys, as it is on a keyboard
@@ -48,12 +48,13 @@ const DRIVE = `
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const [cx, cz] = S.world(me.u + Math.cos(me.h) * 1.32 * a - Math.sin(me.h) * 0.7 * b, me.v + Math.sin(me.h) * 1.32 * a + Math.cos(me.h) * 0.7 * b); if (S.walk.room(cx, cz) < 0.02) wrong('runs into something'); if (S.floor(cx, cz) > 0.12) wrong('is up on a kerb'); }
     const c = cam.position; if (S.wall(c.x, c.y, c.z)) wrong('camera inside something');
     for (const o of ride.cars) { const [u, v] = S.local(c.x, c.z); if (c.y < 2.1 && Math.hypot(o.u - u, o.v - v) < 1) wrong('camera inside a vehicle'); }
-    stopped = Math.abs(me.speed) < 0.3 && !stops(hand) && /pickup|ride/.test(ride.stage) ? stopped + dt : 0;
+    if (D.company.events?.active.some((e) => { const on = D.route.ahead(me.s, e.s); return on > -8 && on < 50; })) busy = t + 4;
+    stopped = t > busy && Math.abs(me.speed) < 0.3 && !stops(hand) && /pickup|ride/.test(ride.stage) ? stopped + dt : 0;
     if (stopped > out.still) { out.still = stopped; if (stopped > 6) out.stuck = JSON.stringify({ s: me.s, d: me.d, off: me.off, cars: ride.cars.map((o) => [o.kind, D.route.ahead(me.s, o.s), o.d, o.speed].map((q) => (q.toFixed ? +q.toFixed(2) : q))).filter((o) => Math.abs(o[1]) < 9), people: crowd.within(x, z, 9).map((p) => { const q = D.route.find(...S.local(p.x, p.z), me.s, 20); return [+D.route.ahead(me.s, q.s).toFixed(1), +q.d.toFixed(1), p.pose, !!p.lane, !!p.fixed]; }) }); }
-    if (!(hand.gas || hand.brake) || D.manual !== !!MANUAL || !/pickup|ride/.test(ride.stage) || Math.hypot(me.u - held[0], me.v - held[1]) > 0.5) held = [me.u, me.v, t]; else out.held = Math.max(out.held, t - held[2]);
+    if (!(hand.gas || hand.brake) || D.manual !== !!MANUAL || !/pickup|ride/.test(ride.stage) || Math.hypot(me.u - held[0], me.v - held[1]) > 0.5) held = [me.u, me.v, 0]; else out.held = Math.max(out.held, held[2] += t < busy ? dt / 4 : dt); // a cow takes its time
     if (WILD && out.held > 3.2) wrong('held up for more than 3 seconds');
     if (stops(hand) || !/pickup|ride/.test(ride.stage) || Math.abs(D.route.ahead(mark[0], me.s)) > 2) mark = [me.s, t];
-    if (t - mark[1] > (WILD ? 20 : 8)) wrong('gets no further');
+    if (t - mark[1] > (t < busy ? 40 : WILD ? 20 : 8)) wrong('gets no further');
     out.cars = ride.cars.length;
   }
   keys([]);
@@ -89,6 +90,8 @@ async function hands(b, w, h) {
   const at = `${w}x${h}, manual: `, me = () => b.run('const { me } = jaipur.places.drive().ride; return { v: me.speed, h: me.h, d: me.d, steer: me.steer }'), pressed = () => b.run("return [...document.querySelectorAll('#drive .choice button')].map((e) => e.getAttribute('aria-pressed')).join()");
   check(await pressed() === (asked.includes('off') ? 'true,false' : 'false,true'), `${at}a ride does not begin in ${asked.includes('off') ? 'automatic' : 'manual'}`);
   await b.run("document.querySelectorAll('#drive .choice button')[0].click()"); check(await pressed() === 'true,false', `${at}the switch does not go to automatic`);
+  { const l = "document.querySelector('#drive .loud')"; await b.run(`${l}.click()`); check(await b.run(`return ${l}.getAttribute('aria-pressed') === 'false' && !jaipur.places.drive().company.loud`), `${at}the sound button does not switch it off`); await b.run(`${l}.click()`); check(await b.run(`return ${l}.getAttribute('aria-pressed') === 'true' && jaipur.places.drive().company.loud`), `${at}the sound button does not switch it on`); }
+  check(await b.run("return document.querySelector('#drive .note').hidden") === asked.includes('off'), `${at}the note about the jokes`);
   await b.run("document.querySelectorAll('#drive .choice button')[1].click()");
   check(await pressed() === 'false,true' && await b.run("return !document.querySelector('#drive .gas').hidden && document.activeElement.className === 'brake' && /Gas|gas/.test(document.querySelector('.how').textContent)"), `${at}the switch does not switch`);
   await b.until('Math.abs(jaipur.places.drive().ride.me.speed) < 0.01', `${at}it does not stand still without gas`, 12);
