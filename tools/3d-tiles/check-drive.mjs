@@ -8,7 +8,7 @@
 //   node tools/3d-tiles/check-drive.mjs 60       as many as you like
 //   node tools/3d-tiles/check-drive.mjs 20 manual    only the rides in manual, for while you work
 //   node tools/3d-tiles/check-drive.mjs 20 manual off   manual with data-crash="off", which touches nothing
-//   node tools/3d-tiles/check-drive.mjs 20 sway      one part only: sway, phone or laptop. The three can run at the same time
+//   node tools/3d-tiles/check-drive.mjs 20 sway      one part only: sway, phone, laptop or lines. They can run at the same time
 //
 // Needs Node 22 and Google Chrome. The rides run as fast as they can be worked out. drive-rides.mjs is the same without a browser.
 import { site, check, wait, main, open, walk, BASE } from './browser.mjs';
@@ -83,6 +83,25 @@ const SWAY = `
   }
   D.begin(); return out;`;
 
+// Does the street get its lines? Three rides from the start, and three in which you never stop for the passenger. Then: does it end where you stop, short of the box?
+const LINES = `
+  const D = jaipur.places.drive(), { crowd } = jaipur.places, cam = jaipur.camera, C = D.company, was = C.react, dt = 1 / 60, M = (${manualDrivers})(D.route), out = [];
+  const send = (type, key) => dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+  let down = [], owed = 0; const keys = (now) => { for (const k of down) if (!now.includes(k)) send('keyup', k); for (const k of now) if (!down.includes(k)) send('keydown', k); down = now; };
+  const go = (h) => { owed = Math.max(-1.5, Math.min(1.5, owed + h.steer)); const way = Math.abs(owed) > 0.5 ? Math.sign(owed) : 0; owed -= way; keys([...(way ? [way < 0 ? 'a' : 'd'] : []), ...(h.gas ? ['w'] : []), ...(h.brake ? ['s'] : []), ...(h.halt ? [' '] : [])]); D.frame(dt); crowd.move(dt, { camera: cam, y: 0, sun: null }); };
+  for (let n = 0; n < 6; n++) {
+    const alone = n > 2, mind = {}, near = {}, said = {}; let t = 0, first = 0, bumps = 0;
+    C.react = (m, f) => { const l = was(m, f); if (l.length && !f?.quiet) { first ||= t; if (m === 'bump') bumps++; const kind = m.split('-')[0]; said[kind] = (said[kind] ?? 0) + 1; } return l; };
+    D.choose(!alone); D.begin(); D.choose(true); const start = D.ride.stage;
+    while (D.ride.stage === start && t < (alone ? 60 : 200) && !(start === 'ride' && D.ride.rest < 18)) {
+      go(M[alone ? 'gas, no steering' : 'sensible'](t, Math.random, D.ride, mind)); t += dt;
+      for (const e of D.company.events?.active ?? []) if (Math.abs(D.route.ahead(D.ride.me.s, e.s)) < 20) near[e.kind] = (near[e.kind] ?? 0) + dt;
+    }
+    let stop = 0; if (!alone) while (D.ride.stage === 'ride' && stop < 10) { go({ steer: 0, halt: true }); stop += dt; }
+    keys([]); out.push({ start, end: D.ride.stage, t, first, stop, near: Object.keys(near).filter((k) => near[k] > 6), said, bumps, hit: D.ride.score.bumps });
+  }
+  C.react = was; D.choose(true); D.begin(); return out;`;
+
 // The switch, two thumbs at once, and what it does when nobody does anything
 const point = (type, id, x, y) => `document.elementFromPoint(${x}, ${y}).dispatchEvent(new PointerEvent('${type}', { pointerId: ${id}, clientX: ${x}, clientY: ${y}, bubbles: true, cancelable: true }));`;
 const middle = (sel) => `(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`;
@@ -127,6 +146,19 @@ await main(async (b) => {
       console.log(`${what.padEnd(33)}${o.lean.toFixed(1).padEnd(11)}${o.often.toFixed(1).padEnd(16)}${o.tilt.toFixed(2)}`);
       check(o.done, `${what}: does not get there`);
       check(o.lean <= 3 && o.often <= (name === 'hands off' ? 4 : 8) && o.tilt < 0.1, `${what}: it sways: leans ${o.lean.toFixed(1)} degrees, ${o.often.toFixed(1)} swings in 10 s, horizon ${o.tilt.toFixed(2)} degrees`);
+    }
+  }
+  if (!only && !asked.includes('off') && does('lines')) {
+    await b.size(390, 844, true); await open(b, 'hawa-mahal'); await walk(b); await b.run('jaipur.places.goDrive()');
+    if (!await b.until('jaipur.places.drive()', 'the auto', 20)) return;
+    console.log('\nride       first line  the street, and how many lines');
+    for (const o of await b.run(LINES)) {
+      const what = o.start === 'pickup' ? 'nobody in it' : 'aboard', all = Object.entries(o.said).map(([k, v]) => `${k} ${v}`).join(', ');
+      console.log(`${what.padEnd(14)}${`${o.first.toFixed(0)} s`.padEnd(8)}${all}`);
+      check(o.first > 0 && o.first < 12, `${what}: the first line comes after ${o.first.toFixed(0)} s`);
+      for (const k of o.near) check(o.said[k], `${what}: nobody says anything about the ${k}. ${all}`);
+      check(o.bumps <= 1 + o.t / 14, `${what}: ${o.bumps} lines about bumps`);
+      if (o.start === 'ride') check(o.end !== 'ride', `stopped 18 m before Hawa Mahal: ${o.stop.toFixed(0)} s and the ride does not end`);
     }
   }
   for (const [w, h, mobile, time] of [[390, 844, true, '17:00'], [1280, 740, false, '20:00']]) {

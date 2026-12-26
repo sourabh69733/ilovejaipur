@@ -40,7 +40,7 @@ for (const name of names) {
   const wrong = (what, seed, ride) => { if (!problems.has(what)) problems.set(what, `${what} (seed ${seed}, at ${ride.me.s.toFixed(0)} m)`); };
   for (let seed = 1; seed <= many; seed++) {
     let k = seed * 7919; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; };
-    const ride = createRide({ route, rnd, many: [20, 40, 56, 76][seed % 4], crash: CRASHES }), dt = [1 / 60, 1 / 30, 0.05][seed % 3];
+    const ride = createRide({ route, rnd, many: [20, 40, 56, 76][seed % 4], crash: CRASHES, aboard: wild && seed % 5 < 2 }), dt = [1 / 60, 1 / 30, 0.05][seed % 3];
     // Some stand right at the kerb and never move: one just past the pick-up, the rest anywhere on the way
     const standing = [547.7 + rnd() * 3, ...Array.from({ length: 7 }, () => 560 + rnd() * 420)].map((s, n) => { const at = route.wrap(s), [a, b] = route.sides(at), off = (n ? 1.3 : 1.35) + rnd() * 0.5; return route.at(at, n % 3 === 2 ? b + off : a - off); });
     const mind = {}, waits = new Map(); let t = 0, stopped = 0, way = 0, was = false, mark = [0, 0], held = [0, 0, 0], inside = new Map(), off = new Map();
@@ -64,7 +64,7 @@ for (const name of names) {
           const out = o.d < p - 0.9 || o.d > q + 0.9 ? (off.get(o) ?? 0) + dt : 0; off.set(o, out); if (out > 4) wrong('a vehicle stays off the road', seed, ride);
         }
       }
-      for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (route.room(me.u + Math.cos(me.h) * HALF.long * x - Math.sin(me.h) * HALF.wide * y, me.v + Math.sin(me.h) * HALF.long * x + Math.cos(me.h) * HALF.wide * y) < (y > 0 ? 0.24 : -0.1)) wrong('a corner is over the edge', seed, ride);
+      for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const at = [me.u + Math.cos(me.h) * HALF.long * x - Math.sin(me.h) * HALF.wide * y, me.v + Math.sin(me.h) * HALF.long * x + Math.cos(me.h) * HALF.wide * y], p = route.find(...at, me.s, 8), [a, b] = route.sides(p.s); if (route.room(...at) < (p.d > (a + b) / 2 ? 0.24 : -0.1)) wrong('a corner is over the edge', seed, ride); } // the stone of the pool and the divider is on the right of the road
       stopped = Math.abs(me.speed) < 0.3 && !stops && /pickup|ride/.test(ride.stage) ? stopped + dt : 0;
       still = Math.max(still, stopped);
       for (const o of cars) { waits.set(o, o.speed < 0.2 ? (waits.get(o) ?? 0) + dt : 0); if (waits.get(o) > 60) wrong('traffic stands for a minute', seed, ride); }
@@ -120,7 +120,7 @@ if (CRASHES && (!only || only.includes('events'))) {
     const problems = new Map(), times = []; let most = 0, near = 0, mixed = 0;
     for (let seed = 1; seed <= many; seed++) {
       let k = seed * 7919, t = 0; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }, wrong = (what) => { if (!problems.has(what)) problems.set(what, `${what} (seed ${seed}, at ${ride.me.s.toFixed(0)} m)`); };
-      const ride = createRide({ route, rnd, many: [40, 52, 76][seed % 3], crash: true }), { me, cars } = ride, sums = createSums({ route, rnd, keep: ride.keep }), mind = {}, manual = !!MANUAL[name], dt = 1 / 60, inside = {}; let mark = [me.s, 0];
+      const ride = createRide({ route, rnd, many: [40, 52, 76][seed % 3], crash: true, aboard: !!MANUAL[name] && seed % 4 > 0 }), { me, cars } = ride, sums = createSums({ route, rnd, keep: ride.keep }), mind = {}, manual = !!MANUAL[name], dt = 1 / 60, inside = {}; let mark = [me.s, 0];
       sums.begin({ ride: 1 + seed % 6, seconds: 62 });
       while (ride.stage !== 'done' && t < 400) {
         sums.step(dt, me, cars); const { boxes, more } = outside(route, me, sums);
