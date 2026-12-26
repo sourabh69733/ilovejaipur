@@ -260,85 +260,100 @@ export const rider = {
   },
 };
 
-// An aunty with a jar of her granny's pickle. She never swears, she says, and then she does
+// An aunty with a jar of her granny's pickle. She does not swear, she says. What is here is mild for her: how it gets worse in
+// the course of a ride is in memory.js
 export const aunty = {
   start: {
     both: [
       ['Achaar hai saath mein. Dheere chalana.', "I'm carrying pickle. Drive gently."],
       ['Shaadi hui? Chala, dekh ke rishta bataungi.', "Married? Drive. I'll judge, then find a match."],
+      ['Seedha chalana. Main dekh rahi hoon.', "Drive straight. I'm watching you."],
     ],
     full: [['Seat geeli kyun hai? Mat bata, kamine.', "Why is the seat wet? Don't tell me, you rascal."]],
-    shareef: [['Seat pe kya gira hai? Mat bata, beta.', "What's on this seat? Don't tell me, son."]],
+    shareef: [['Seat geeli kyun hai? Mat bata, beta.', "Why is the seat wet? Don't tell me, son."]],
   },
   nearMiss: {
     both: [
       ['Beta, itne paas toh mere pati nahi aate!', "Son, even my husband doesn't come that close!"],
-      ['Achaar hil gaya! Abhi kuch nahi keh rahi.', "The pickle moved! I'm saying nothing. Yet."],
+      ['Achaar hil gaya. Abhi kuch nahi keh rahi.', "The pickle moved. I'm saying nothing. Yet."],
     ],
     full: [
-      ['Main gaali nahi deti, bhosdike! Dheere!', "I don't swear, motherfucker! Slow down!"],
-      ['Kamine, achaar ki maa chud jaati abhi!', 'One more inch and my pickle was fucked!'],
       ['Haraami, BP ki goli ghar pe hai!', 'My blood pressure pills are at home, you bastard!'],
+      ['Kutte ke pille! ...Tujhe nahi, truck ko.', 'Son of a dog! ...Not you, the truck.'],
     ],
     shareef: [
-      ['Main gaali nahi deti. Par [soch] rahi hoon.', "I don't swear. But I'm thinking about it."],
       ['Nalayak, BP ki goli ghar pe hai!', 'My blood pressure pills are at home, you pest!'],
+      ['Teri [mummy] ko phone lagaun?', 'Shall I ring your mother?'],
     ],
   },
   bump: {
     both: [
       ['Beta, yeh auto hai ya washing machine?', 'Son, is this an auto or a washing machine?'],
       ['Kamar gayi. Achaar theek hai.', 'My back is gone. The pickle is fine.'],
+      ['Kisne sikhaya tujhe? Naam bata uska.', 'Who taught you to drive? Give me his name.'],
     ],
-    full: [['Saale, kamar hai meri, speed breaker nahi!', "That's my back, you sod, not a speed bump!"]],
-    shareef: [['Thappad padega, phir seedha chalega tu.', "One slap and you'll drive straight."]],
+    full: [['Kamar hai meri, saale, speed breaker nahi!', "That's my back, you sod, not a speed bump!"]],
+    shareef: [['Ek thappad mein seedha chalega tu.', "One slap and you'll drive straight."]],
   },
   crash: {
     both: [
       ['Teri mummy ka number de. Abhi ke abhi.', "Give me your mother's number. Right now."],
-      ['Achaar bach gaya! Ab tu apni soch.', 'The pickle survived! Now worry about yourself.'],
+      ['Pehle achaar dekh. Phir mujhe.', 'Check the pickle first. Then me.'],
+      ['Achaar bach gaya. Ab tu apni soch.', 'The pickle survived. Now worry about yourself.'],
     ],
     full: [
-      ['Bhenchod! ...Sorry beta, nikal gaya.', 'Motherfucker! ...Sorry, son, it slipped out.'],
-      ['Chutiye! Nani ke haath ka achaar tha!', "You fucker! That was my granny's own pickle!"],
-      ['Haraami, chala raha hai ya badla le raha hai?', 'Are you driving, bastard, or taking revenge?'],
+      ['Kamine, yeh mujhse badla le raha hai kya?', 'You rascal, is this revenge on me for something?'],
+      ['Haraami! Nani ke haath ka achaar tha!', "You bastard! That was my granny's own pickle!"],
     ],
     shareef: [
       ['Nalayak! Nani ke haath ka achaar tha!', "You pest! That was my granny's own pickle!"],
-      ['Chala raha hai ya badla le raha hai?', 'Are you driving, or taking revenge?'],
+      ['Maine kya bigaada tha tera, beta?', 'What did I ever do to you, son?'],
     ],
   },
   fruit: {
     both: [
       ['Kachche aam utha le! Achaar banega!', "Grab the raw mangoes! I'll pickle them!"],
       ['Dhaniya bhi gira de, free mein chahiye.', 'Knock over the coriander too, I want it free.'],
+      ['Tamatar daba ke dekha? Pake hue the.', 'Did you feel those tomatoes? They were ripe.'],
+      ['Isse pooch, kal kitne baje aata hai.', 'Ask him what time he is here tomorrow.'],
     ],
-    full: [['Saale, tamatar assi rupaye kilo hai!', 'Tomatoes are eighty rupees a kilo, you sod!']],
-    shareef: [['Nalayak, tamatar assi rupaye kilo hai!', 'Tomatoes are eighty rupees a kilo, you pest!']],
+    full: [['Tamatar assi rupaye kilo hai, saale!', 'Tomatoes are eighty rupees a kilo, you sod!']],
+    shareef: [['Tamatar assi rupaye kilo hai, nalayak!', 'Tomatoes are eighty rupees a kilo, you pest!']],
   },
   wrongSide: {
-    both: [['Beta, sab ulte aa rahe hain ya hum?', 'Son, are they all going the wrong way, or us?']],
-    full: [['Kamine, ulta chalega toh kiraya bhi ulta!', 'Wrong way, you rascal? Then you pay me!']],
+    both: [
+      ['Beta, sab ulte aa rahe hain ya hum?', 'Son, are they all going the wrong way, or us?'],
+      ['Tere pitaji bhi ulte chalte the kya?', 'Did your father drive the wrong way too?'],
+      ['Main aankhein band kar rahi hoon. Bata dena.', "I'm closing my eyes. Tell me when it's over."],
+    ],
+    full: [['Ulta chalega, kamine, toh kiraya bhi tu dega!', 'Wrong way, you rascal? Then you pay the fare!']],
     shareef: [['Ulta chalega toh kiraya bhi tu dega!', 'Drive the wrong way and you pay the fare!']],
   },
   still: {
     both: [
       ['Chal bhi! Achaar pak gaya itni der mein!', 'Move! My pickle has matured by now!'],
       ['Ruk gaya? Chal, rishte ki baat karte hain.', "Stopped? Good. Let's discuss your marriage."],
+      ['Itni der mein sweater bun jaata.', 'I could have knitted a sweater by now.'],
     ],
-    full: [['Kamine, auto hai ya ande de raha hai?', 'Is this an auto, rascal, or are you laying eggs?']],
-    shareef: [['Beta, khada kyun hai? Ande dega kya?', 'Why have we stopped, son? Are you laying eggs?']],
+    full: [['Ande de raha hai kya, kamine?', 'Are you laying eggs, you rascal?']],
+    shareef: [['Khada kyun hai, beta? Ande dega?', 'Why have we stopped, son? Are you laying eggs?']],
   },
   speeding: {
-    both: [['Itni jaldi toh bahu bhi nahi bhaagi thi!', "Even my daughter-in-law didn't leave this fast!"]],
-    full: [['Bhosdike, meri wig! ...Kuch nahi. Dheere!', 'My wig, motherfucker! ...Nothing. Slow down!']],
-    shareef: [['Arey, meri wig! ...Kuch nahi. Dheere!', 'Oh no, my wig! ...Nothing. Slow down!']],
+    both: [
+      ['Itni jaldi toh bahu bhi nahi bhaagi thi!', "Even my daughter-in-law didn't leave this fast!"],
+      ['Dheere! Achaar ko chakkar aa rahe hain!', 'Slowly! The pickle is feeling dizzy!'],
+      ['Baal kaale the jab baithi thi.', 'My hair was black when I got in.'],
+    ],
+    full: [['Haraami, dheere! Dentures ek hi hain!', 'Slowly, you bastard! I only have one set of teeth!']],
+    shareef: [['Dheere! Dentures ek hi hain!', 'Slowly! I only have one set of teeth!']],
   },
   cow: { both: [['Gaay ko kuch mat bolna. Tu hat.', 'Not one word to the cow. You move.']] },
   baraat: { both: [['Ruk! Khaane mein kya hai, pooch ke aati hoon.', "Stop! I'll just go and ask what's on the menu."]] },
   vip: { both: [['Mantri ji ko bolo, achaar kharab ho raha hai.', 'Tell the minister my pickle is going off.']] },
   pothole: { both: [['Gaddha tha? Kamar ko laga kuan tha.', 'A pothole? My back says it was a well.']] },
   erickshaw: { both: [['Isse tez toh main ghutno pe chal loon.', "I'd be faster on my bad knees."]] },
+  monkey: { both: [['Achaar chhupao. Bandar jaante hain.', 'Hide the pickle. Monkeys know.']] },
+  scooter: { both: [['Iski mummy ko pata hai yeh aise chalata hai?', 'Does his mother know he drives like this?']] },
   haggle: {
     both: [
       ['Do sau? Itne mein toh dulha mil jaata hai.', 'Two hundred? I could get a groom for that.'],
@@ -356,14 +371,16 @@ export const aunty = {
     both: [
       ['Wah beta! Meri bhanji se milega?', 'Well done, son! Want to meet my niece?'],
       ['Achaar bhi khush, main bhi khush.', 'The pickle is happy, and so am I.'],
+      ['Itna seedha ladka! Biodata bhej dena.', 'Such a nice straight boy! Send me your CV.'],
     ],
-    full: [['Saale, itna achha chalata hai? Shaadi kar le!', 'You sod, you drive this well? Get married!']],
-    shareef: [['Itna seedha ladka! Biodata bhej dena.', 'Such a nice straight boy! Send me your CV.']],
+    full: [['Itna achha chalata hai, saale? Shaadi kar le!', 'You drive this well, you sod? Get married!']],
+    shareef: [['Itna achha chalata hai? Shaadi kar le!', 'You drive this well? Then get married!']],
   },
   arriveBad: {
     both: [
       ['Zinda hoon. Isme tera koi haath nahi.', "I'm alive. No thanks to you."],
       ['Paise? Pehle teri mummy se baat hogi.', "Money? First I'm talking to your mother."],
+      ['Mohalle mein sabko tera naam bataungi.', "I'll tell the whole neighbourhood your name."],
     ],
     full: [['Kiraya? Ghanta! Achaar ke paise de!', 'Fare, my arse! Pay for my pickle!']],
     shareef: [['Kiraya? Pehle achaar ke paise de!', 'The fare? First pay for my pickle!']],
