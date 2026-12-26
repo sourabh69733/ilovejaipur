@@ -45,9 +45,11 @@ export function paintGround(ground, route, colours, make = () => document.create
   const fill = (list, colour) => {
     if (!list?.length) return;
     g.fillStyle = colour;
-    g.beginPath();
-    for (let k = 0; k < list.length; k += 6) { g.moveTo(list[k + 1], -list[k]); g.lineTo(list[k + 3], -list[k + 2]); g.lineTo(list[k + 5], -list[k + 4]); g.closePath(); }
-    g.fill();
+    for (let from = 0; from < list.length; from += 240) { // 40 triangles at a time: all in one go take fifty times as long, one by one they leave hairlines
+      g.beginPath();
+      for (let k = from; k < Math.min(list.length, from + 240); k += 6) { g.moveTo(list[k + 1], -list[k]); g.lineTo(list[k + 3], -list[k + 2]); g.lineTo(list[k + 5], -list[k + 4]); g.closePath(); }
+      g.fill();
+    }
   };
   if (ground?.roads.length) {
     fill(ground.far, colours.far); fill(ground.roofs, colours.roofs); fill(ground.paved, colours.paved); fill(ground.roads, colours.roads);
