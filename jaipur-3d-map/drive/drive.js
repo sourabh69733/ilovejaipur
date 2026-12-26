@@ -73,10 +73,10 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
   let sway;
   const SEAT = -0.62, DOOR = 1.15; // metres behind the middle, and to the kerb side
   function begin() {
-    ride = createRide({ route, rnd: Math.random, many, crash, calm: still });
+    ride = createRide({ route, rnd: Math.random, many, crash, calm: still, aboard: crash && manual });
     wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0];
     sway = createSway({ still });
-    fare = FARES[turnOf++ % FARES.length]; company.begin(fare.who); best = null; fastFor = 0; lastFast = -99; company.said.length = 0; wish = crash ? createWish(fare.who) : null; meter.hidden = true; rests = false;
+    fare = FARES[turnOf++ % FARES.length]; company.begin(fare.who); best = null; fastFor = 0; lastFast = -99; company.said.length = 0; pending = null; spoke = {}; opening = clock + 4.5; note.hidden = false; wish = crash ? createWish(fare.who) : null; meter.hidden = true; rests = false;
     stage = ''; told = new Set(); lines = []; words.hidden = true; eye.first = true; helped = 0;
     crowd.remove('fare');
     const [a] = route.sides(ride.stops.pickup), [u, v, h] = route.at(ride.stops.pickup, a - 1.75), [x, z] = street.world(u, v);
@@ -85,7 +85,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
     person.own = true;
     box.replaceChildren(goal, hoot, pop, leaveButton, loud, choice, where, meter, note, words, how, brake, gas, horn);
     explain(); showSound(); showNote();
-    announce(`You are driving. ${manual ? 'Manual.' : 'Automatic.'} ${how.textContent} Somebody waits for you a little ahead.`);
+    announce(`You are driving. ${manual ? 'Manual.' : 'Automatic.'} ${how.textContent} ${ride.stage === 'ride' ? `${fare.name} sits in the back and wants to go to Hawa Mahal.` : 'Somebody waits for you a little ahead.'}`);
     brake.focus({ preventScroll: true });
   }
   // Which buttons there are, and what the line at the bottom says
@@ -106,13 +106,17 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
   /* ---------- what happened (manual, with crashes) ---------- */
   let hold = 0, popped = 0, lastSaid = [-9, 0], scraped = 0; // hold: for how long everything stands still, at the moment of a hit. lastSaid: when, and how much it mattered
   let best = null, fastFor = 0, lastFast = -99, rests = false; // best: the line of the ride for the card at the end
-  const MATTERS = { 'convoy-gap': 9, won: 6, lost: 6, crash: 4, wish: 4, start: 4, broke: 3, bump: 2 }, ALWAYS = new Set(['convoy-gap', 'won', 'lost', 'wish', 'start']); // always: whatever else is being said
+  let pending = null, spoke = {}, opening = 0; // pending: about the street, and somebody is still speaking: in a moment. spoke: when a small thing last had a line. opening: until when only the note about the jokes is there
+  const MATTERS = { 'convoy-gap': 9, won: 6, lost: 6, crash: 4, wish: 4, start: 4, broke: 3, bump: 1.5 }, ALWAYS = new Set(['convoy-gap', 'won', 'lost', 'wish', 'start']); // always: whatever else is being said
+  const STREET = /^(cow|baraat|convoy|pothole|scooter|erickshaw|monkey|ambulance)/, SELDOM = { bump: 14, near: 9, speeding: 20, still: 8 }; // what happens on the street comes before crashes and bumps. seldom: seconds until such a thing has a line again
   // The one place for everything that happens. Whoever wants to speak does, unless somebody just did
   function react(moment, facts = {}) {
-    const matters = MATTERS[moment] ?? 1, busy = lines.length > 0 || !words.hidden;
-    const quiet = !!facts.quiet || (!ALWAYS.has(moment) && (ride.stage !== 'ride' || (busy ? matters <= lastSaid[1] : false) || clock - lastSaid[0] < (matters > lastSaid[1] ? 0.8 : 4)));
-    const all = company.react(moment, { ...facts, victim: facts.victim?.key ?? facts.victim, quiet });
+    const street = STREET.test(moment), matters = MATTERS[moment] ?? (street ? (moment.includes('-') ? 4.5 : 5) : 1), busy = lines.length > 0 || !words.hidden;
+    const quiet = !!facts.quiet || (!ALWAYS.has(moment) && (ride.stage === 'done' || clock < opening || clock - (spoke[moment] ?? -99) < (SELDOM[moment] ?? 0) || (busy ? matters <= lastSaid[1] : false) || clock - lastSaid[0] < (matters > lastSaid[1] ? 0.8 : street ? 2 : 4)));
+    if (quiet && street && !facts.quiet) { if (!pending || matters >= pending.matters) pending = { moment, matters, until: clock + 5 }; return; } // counted when it is said
+    const all = company.react(moment, { ...facts, victim: facts.victim?.key ?? facts.victim, quiet, alone: ride.stage === 'pickup' });
     if (!all.length) return;
+    spoke[moment] = clock;
     lastSaid = [clock, matters]; lines = all;
     if (matters > 1 && !/start|wish|convoy/.test(moment) && matters >= (best?.matters ?? 0)) best = { ...all[0], matters };
     next();
@@ -147,6 +151,8 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
   // What people say about the street, and about how fast you go
   function around(dt, now) {
     for (const { moment } of company.said.splice(0)) react(moment);
+    if (pending && clock > pending.until) pending = null; else if (pending && words.hidden && clock - lastSaid[0] > 2) { const { moment } = pending; pending = null; react(moment); }
+    if (!note.hidden && ride.stage !== 'pickup' && clock > opening) { note.hidden = true; if (!told.has('start')) { told.add('start'); react('start'); } }
     const { me } = ride;
     fastFor = me.speed > 11 && ride.stage === 'ride' ? fastFor + dt : 0;
     if (fastFor > 2.5 && clock - lastFast > 25) { lastFast = clock; react('speeding'); }
@@ -160,7 +166,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
     if (wish && ride.stage === 'ride') { wish.step(ride.time, ride.rest); for (const mood of wish.news.splice(0)) { if (mood === 'won') { ride.score.points += TIP; show(`${wish.title}! +₹${TIP}`); company.hear('tip'); } if (manual) react(mood, {}); } }
     meter.hidden = !on;
     if (!on) return;
-    if (ride.time > 3.2 && !told.has('wish')) { told.add('wish'); react('wish'); }
+    if (clock > opening + 4 && ride.time > 3.2 && words.hidden && !told.has('wish')) { told.add('wish'); react('wish'); }
     const fresh = ride.time < 4.5, text = fresh ? wish.goal : `${wish.label}: ${wish.text}`;
     if (wanted.textContent !== text) wanted.textContent = text;
     meter.classList.toggle('new', fresh);
@@ -208,13 +214,14 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
   function finish() {
     const s = Math.round(ride.time), text = s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} s`, how = wish && manual ? wish.end() : null, title = make('h2', { textContent: how ? wish.title : 'You are at Hawa Mahal', tabIndex: -1 });
     const button = (textContent, onclick, className = '') => make('button', { type: 'button', textContent, onclick, className });
+    const again = () => { const b = button('', () => { company.clean = !company.clean; b.textContent = company.clean ? 'Allow gaali' : 'Shareef mode'; }); b.textContent = company.clean ? 'Allow gaali' : 'Shareef mode'; return b; };
     let_go();
     for (const mood of wish?.news.splice(0) ?? []) { if (mood === 'won') ride.score.points += TIP; if (manual) company.react(mood, { quiet: true }); }
     const end = company.react(ride.score.crashes ? 'arriveBad' : 'arriveGood', { fare: METER + ride.score.points }).at(-1) ?? { text: fare.end, name: fare.name }, [sign] = company.react('headline');
     const quote = (l) => make('p', { className: 'quote' }, make('b', { textContent: `${l.name}: ` }), make('span', { textContent: l.text, lang: l.meaning ? 'hi-Latn' : 'en' }), ...(l.meaning ? [make('i', { textContent: l.meaning })] : []));
     company.over(); company.hear(wish?.state === 'won' ? 'tip' : 'coins'); company.voice(end); lines = []; words.hidden = true;
     box.replaceChildren(make('section', { className: 'drivecard' }, title, ...(sign ? [make('p', { className: 'sign' }, make('span', { textContent: sign.text, lang: 'hi-Latn' }), make('i', { textContent: sign.meaning }))] : []), ...(best && best.text !== end.text ? [quote(best)] : []), quote(end), make('p', { textContent: `${how ? `The wish: ${wish.goal}. ` : ''}The ride took ${text}.` }), ...tally(),
-      make('p', { className: 'row' }, button('Again', begin, 'main'), button('Postcard', () => onCard()), button('Leave', leave))));
+      make('p', { className: 'row' }, button('Again', begin, 'main'), button('Postcard', () => onCard()), button('Leave', leave), ...(crash ? [again()] : []))));
     title.focus({ preventScroll: true });
   }
 
@@ -228,7 +235,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
   loud.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="waves" d="M15.500 9a4.300 4.300 0 0 1 0 6M18.300 6.300a8 8 0 0 1 0 11.400"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg><span></span>';
   const showSound = () => { loud.setAttribute('aria-pressed', String(company.loud)); loud.setAttribute('aria-label', 'Sound'); loud.lastChild.textContent = company.loud ? 'Sound on' : 'Sound off'; };
   const kind = make('b'), other = make('button', { type: 'button', onclick: () => { company.clean = !company.clean; showNote(); } }), note = make('p', { className: 'note' }, kind, other);
-  const showNote = () => { note.hidden = !crash; kind.textContent = company.clean ? 'Shareef: clean jokes' : '18+: gaali and adult jokes'; other.textContent = company.clean ? 'Allow gaali' : 'Shareef mode'; };
+  const showNote = () => { note.hidden ||= !crash; kind.textContent = company.clean ? 'Shareef: clean jokes' : '18+: gaali and adult jokes'; other.textContent = company.clean ? 'Allow gaali' : 'Shareef mode'; };
   function hooting(on) { if (on === !!horn.classList.contains('on')) return; horn.classList.toggle('on', on); if (on) { stir(); ride.hoot(); } company.horn(on); }
   for (const e of [goal, hoot, pop, where]) e.setAttribute('aria-hidden', 'true');
   const at = new Vector3(), pinned = (e, u, v, y) => {
@@ -429,8 +436,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
       // What is said and shown
       if (ride.stage !== stage) {
         stage = ride.stage;
-        note.hidden ||= stage !== 'pickup';
-        if (stage === 'board') { if (crash) react('start'); else tell(fare.start); }
+        if (stage === 'board') { note.hidden = true; told.add('start'); if (crash) react('start'); else tell(fare.start); }
         if (stage === 'ride' && wish && manual) announce(`${fare.name} wants: ${wish.goal}.`);
         if (stage === 'done') finish();
       }
@@ -443,7 +449,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
       if (popped > 0 && (popped -= dt) <= 0) pop.hidden = true;
       if (hooter && (hooter.left -= dt) > 0) pinned(hoot, hooter.from.u, hooter.from.v, 2.1); else { hooter = null; hoot.hidden = true; }
       if (stage === 'pickup' || stage === 'ride') {
-        const stop = stage === 'pickup' ? ride.stops.pickup : ride.stops.drop, [a] = route.sides(stop), [u, v, h] = route.at(stop, a - 1.2), text = ride.late ? 'Stop!' : `${Math.max(0, Math.round(ride.rest / 5) * 5)} m`;
+        const stop = stage === 'pickup' ? ride.stops.pickup : ride.stops.drop, [a] = route.sides(stop), [u, v, h] = route.at(stop, a - 1.2), text = ride.late || (crash && manual && me.inBay) ? 'Stop!' : `${Math.max(0, Math.round(ride.rest / 5) * 5)} m`;
         bay.visible = manual && !ride.late && Math.abs(ride.rest) < 120;
         if (ride.late && !told.has(stage)) { told.add(stage); if (stage === 'pickup') { note.hidden = true; lines = [{ ...MISSED, who: fare.who, name: fare.name }]; next(); } announce(`You are past it. Stop anywhere.${stage === 'pickup' ? ` The passenger runs after you: ${MISSED.meaning}` : ''}`); }
         if (bay.visible) {
@@ -452,8 +458,8 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
           bay.material.uniforms.tone.value.set(me.inBay ? '#5BD08A' : '#F2B92B');
         }
         if (far.textContent !== text) far.textContent = text;
-        const name = ride.late ? 'Anywhere is fine' : stage === 'pickup' ? 'Pick up' : 'Hawa Mahal'; if (to.textContent !== name) to.textContent = name;
-        goal.textContent = !manual || Math.abs(ride.rest) > 30 ? to.textContent : me.inBay ? 'Stand still here' : 'Stop in the box';
+        const name = ride.late || (crash && manual && me.inBay) ? 'Anywhere is fine' : stage === 'pickup' ? 'Pick up' : 'Hawa Mahal'; if (to.textContent !== name) to.textContent = name;
+        goal.textContent = !manual || Math.abs(ride.rest) > 30 ? to.textContent : me.inBay ? 'Stop, anywhere here' : 'Hawa Mahal';
         if (ride.rest < 90 && !ride.late) pinned(goal, u, v, 2.35); else goal.hidden = true;
       } else { goal.hidden = true; bay.visible = false; }
       where.hidden = stage !== 'pickup' && stage !== 'ride';
