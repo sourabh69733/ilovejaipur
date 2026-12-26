@@ -141,7 +141,7 @@ function waterMaterial(sky) {
 export function createWorld({ scene, shared, sky, phone = false }) {
   const hole = { value: [1e9, 1e9, 1e9, 1e9] }, dry = groundMaterial(shared, hole), finer = groundMaterial(shared, null), wet = waterMaterial(sky);
   let coarse = null, fine = null, fineMesh = null, coarseMesh = null;
-  const waters = [], memory = { bytes: 0 };
+  const waters = [], memory = { bytes: 0 }; let shown = true;
   const lake = (l) => {
     const [x0, y0, x1, y1] = l.box, g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(new Float32Array([x0, l.level, -y0, x1, l.level, -y0, x1, l.level, -y1, x0, l.level, -y1]), 3));
@@ -189,6 +189,7 @@ export function createWorld({ scene, shared, sky, phone = false }) {
     lakeAt(x, z) { return waters.find((m) => { const [x0, y0, x1, y1] = m.userData.box; return x > x0 && x < x1 && -z > y0 && -z < y1; })?.userData.level ?? null; },
     tick(now, day) { wet.uniforms.uTime.value = now / 1000; wet.uniforms.uDay.value = day; },
     get triangles() { return (coarseMesh?.userData.triangles ?? 0) + (fineMesh?.userData.triangles ?? 0) + waters.length * 2; },
-    show(on) { for (const m of [coarseMesh, fineMesh, ...waters]) if (m) m.visible = on; },
+    show(on) { shown = on; for (const m of [coarseMesh, fineMesh, ...waters]) if (m) m.visible = on; },
+    haze(x, z, far) { for (const m of waters) { const [x0, y0, x1, y1] = m.userData.box; m.visible = shown && Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, y0 + z, -z - y1)) < far * 1.6; } }, // a lake that is all haze is not drawn
   };
 }
