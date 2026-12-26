@@ -106,21 +106,29 @@ const PAGES = {
   },
 };
 async function load(b, BASE, w, h, more) { await b.size(w, h, w < 1000); await b.go(`${BASE}footpath/?bare&plain&seed=5${more}`); await b.until('window.test', 'the test page', 60); }
-// Past every kind, looked at eight times a second: what footpath/ draws at most, and what it adds when the events draw its people
+// Past every kind, looked at eight times a second: what footpath/ draws at most, and what it adds when the events draw its people.
+// With events: every kind with every pair of events that can meet, each time with other people. Then again the heaviest ones, SEEDS times each
+const SEEDS = 12, FIRST = +(process.env.SEED ?? Math.floor(Math.random() * 1e6)); // other people each time. SEED=... repeats a run
 async function counts(b, { check, BASE }, w, h, more) {
   await load(b, BASE, w, h, more);
-  const r = await b.run(`const most = { things: 0, triangles: 0, calls: 0, own: 0, goods: 0, at: '', busiest: '' }, seen = {}, f = test.footpath, e = test.events, kinds = [...Object.keys(f.sums.STALLS), 'scooters'], WHERE = { cow: 200, baraat: 200, pothole: 200, convoy: 225, scooter: 190, erickshaw: 200, monkey: 210 }, also = e ? e.kinds.filter((k) => WHERE[k]) : [];
-    for (let k = 0; k < kinds.length * (e ? 2 : 1); k++) { test.begin(kinds[k % kinds.length]); test.stop(); let n = 0;
-      if (e) { e.rest(); const p = test.route.find(test.auto.me.u, test.auto.me.v); Object.assign(test.auto.me, { s: p.s, d: p.d }); for (const one of [also[k % also.length], also[(k + 1) % also.length]]) e.start(one, test.auto.me); }
+  const r = await b.run(`const most = { things: 0, triangles: 0, calls: 0, own: 0, goods: 0, bare: 0, at: '', busiest: '', gone: Infinity, goneAt: '', runs: 0 }, seen = {}, f = test.footpath, e = test.events, kinds = [...Object.keys(f.sums.STALLS), 'scooters'], WHERE = { cow: 200, baraat: 200, pothole: 200, convoy: 225, scooter: 190, erickshaw: 200, monkey: 210 }, also = e ? e.kinds.filter((k) => WHERE[k]) : [];
+    test.stop();
+    const run = (kind, seed, events) => { test.reseed(seed); test.begin(kind); test.stop(); let n = 0, top = 0; most.runs++;
+      if (e) { e.rest(); const p = test.route.find(test.auto.me.u, test.auto.me.v); Object.assign(test.auto.me, { s: p.s, d: p.d }); for (const one of events) e.start(one, test.auto.me); }
       while (n < 150) { test.step(1 / 30); if (n++ % 4) continue;
         const all = { ...test.draw(1 / 30) }, own = f.triangles, on = [f.group.visible, e?.group.visible]; f.group.visible = false; const gone = { ...test.draw(0) }; if (e) e.group.visible = false; const bare = { ...test.draw(0) }; f.group.visible = on[0]; if (e) e.group.visible = on[1];
-        const calls = all.calls - bare.calls, triangles = all.triangles - bare.triangles, now = kinds[k % kinds.length] + (e ? '+' + e.active.map((a) => a.kind).join('+') : '');
-        seen[kinds[k % kinds.length]] = Math.max(seen[kinds[k % kinds.length]] ?? 0, own); if (triangles > most.triangles) { most.triangles = triangles; most.at = now; } if (calls > most.calls) { most.calls = calls; most.busiest = now; } most.own = Math.max(most.own, all.calls - gone.calls); most.goods = Math.max(most.goods, own); if (e) most.things = Math.max(most.things, e.group.children.reduce((sum, m) => sum + (m.isMesh && m.visible ? m.count * m.geometry.index.count / 3 : 0), 0)); } }
+        const calls = all.calls - bare.calls, triangles = all.triangles - bare.triangles, now = kind + (e ? '+' + e.active.map((a) => a.kind).join('+') : '') + ', seed ' + seed;
+        top = Math.max(top, triangles); seen[kind] = Math.max(seen[kind] ?? 0, own); if (triangles > most.triangles) { most.triangles = triangles; most.at = now; } if (calls > most.calls) { most.calls = calls; most.busiest = now; } most.own = Math.max(most.own, all.calls - gone.calls); most.goods = Math.max(most.goods, own);
+        if (e) { const things = own + e.group.children.reduce((sum, m) => sum + (m.isMesh && m.visible ? m.count * m.geometry.index.count / 3 : 0), 0); most.things = Math.max(most.things, things); if (e.missing !== null && e.missing < most.gone) { most.gone = e.missing; most.goneAt = now; } } }
+      return top; };
+    if (!e) for (const [k, kind] of kinds.entries()) run(kind, 100 + k, []);
+    else { const list = []; let seed = ${FIRST}; for (const kind of kinds) also.forEach((one, k) => { for (const two of also.slice(k + 1)) { const events = [one, two]; seed++; list.push([run(kind, seed, events), kind, events]); } });
+      for (const [, kind, events] of list.sort((x, y) => y[0] - x[0]).slice(0, 15)) for (let k = 0; k < ${SEEDS}; k++) run(kind, seed++, events); }
     return { most, seen, kinds }`);
   if (w < 1000) { check(r.most.triangles <= 25000, `${r.most.triangles} triangles on a phone (${r.most.at})`); check(r.most.calls <= 10, `${r.most.calls} draw calls on a phone (${r.most.busiest})`); }
   check(r.kinds.every((k) => k === 'scooters' || r.seen[k]), `not seen: ${r.kinds.filter((k) => !r.seen[k])}`);
-  if (/events/.test(more)) { check(r.most.own <= 1, `${r.most.own} draw calls more for the stalls`); check(r.most.goods + r.most.things <= 24300, `the worst of both would be ${r.most.goods + r.most.things} triangles, and nobody in them`); } // people are only drawn as far as there is room (events/draw.js)
-  return `${`${w}x${h}`.padEnd(10)}${/events/.test(more) ? 'with events: ' : ''}at most ${r.most.triangles} triangles (${r.most.at}), of them stalls ${r.most.goods}, ${r.most.calls} draw calls (${r.most.busiest})${r.most.things ? `. The worst of both at once, without people: ${r.most.goods + r.most.things}` : ''}`;
+  if (/events/.test(more)) { check(r.most.own <= 1, `${r.most.own} draw calls more for the stalls`); check(r.most.gone === null || r.most.gone >= 25, `somebody ${r.most.gone?.toFixed(0)} m off is not drawn, for want of triangles (${r.most.goneAt})`); } // events/draw.js leaves out the farthest when there is no room
+  return `${`${w}x${h}`.padEnd(10)}${/events/.test(more) ? 'with events: ' : ''}at most ${r.most.triangles} triangles (${r.most.at}), of them stalls ${r.most.goods}, ${r.most.calls} draw calls (${r.most.busiest})${r.most.things ? `. ${r.most.runs} runs from SEED=${FIRST}. Without the people at most ${r.most.things}. ${r.most.gone === null || r.most.gone === Infinity ? 'Nobody left out' : `The nearest one left out: ${r.most.gone.toFixed(0)} m off (${r.most.goneAt})`}` : ''}`;
 }
 
 if (part === 'page') {

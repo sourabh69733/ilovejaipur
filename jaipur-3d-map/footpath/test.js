@@ -81,4 +81,4 @@ addEventListener('resize', size);
 await footpath.ready; if (events) await events.ready;
 size(); begin(asks.get('kind') ?? 'chai');
 // For the check: stop the clock, go on by hand, and count
-window.test = { footpath, events, auto, ground, route, renderer, scene, camera, begin, step, stop() { running = false; }, go() { running = true; wake(); }, drive(o) { if ('wheel' in o) wheel = o.wheel; if ('gas' in o) gas = o.gas; if ('brake' in o) brake = o.brake; }, draw(dt = 0.016) { look(dt); renderer.render(scene, camera); return renderer.info.render; } };
+window.test = { footpath, events, auto, ground, route, renderer, scene, camera, begin, step, reseed(to) { seed = to; }, stop() { running = false; }, go() { running = true; wake(); }, drive(o) { if ('wheel' in o) wheel = o.wheel; if ('gas' in o) gas = o.gas; if ('brake' in o) brake = o.brake; }, draw(dt = 0.016) { look(dt); renderer.render(scene, camera); return renderer.info.render; } };
