@@ -60,7 +60,7 @@ async function rides(name, many) {
       for (let d = a; d <= b && !open; d += 0.1) open = spans.every(([c, wide]) => Math.abs(c - d) >= wide);
       blocked = open ? 0 : blocked + dt; out.blocked = Math.max(out.blocked, blocked);
       if (blocked > 8.3) wrong('the road is blocked for more than 8 s', seed, at());
-      stood = me.speed < 0.3 && !ride.waits ? stood + dt : 0; out.stood = Math.max(out.stood, stood);
+      stood = Math.abs(me.speed) < 0.3 && !ride.waits ? stood + dt : 0; out.stood = Math.max(out.stood, stood);
       if (stood > 10) wrong('you stand for 10 s', seed, at());
       const stale = sums.active.find((e) => route.ahead(me.s, e.s) < -32 && !e.cars); if (stale) wrong(`${stale.kind} stays behind`, seed, at());
       if (sums.active.length > 3) wrong('too much at once', seed, at());
