@@ -1,117 +1,120 @@
-// What you say yourself, at the wheel. How a line is written: passengers.js. You are the hero, and nothing is ever your fault.
+// What you say yourself, at the wheel. How a line is written: passengers.js.
+//
+// You are the best driver in Jaipur, and you say so calmly: eleven years, and not one accident that was your fault. The auto is
+// called Pinky, she is a colleague, she has feelings, and the bank still owns most of her. You do not make excuses. You explain.
 export const driver = {
   start: {
     both: [
       ['Meter kharab hai, dil saaf hai.', 'The meter is broken, but my heart is pure.'],
       ['Teen pahiye, do brake, ek umeed.', 'Three wheels, two brakes, one hope.'],
+      ['Yeh Pinky hai. Thodi sharmili hai.', "This is Pinky. She's a little shy."],
       ['Paidal se tez, ambulance se sasta.', 'Faster than walking, cheaper than an ambulance.'],
-      ['Seat belt? Yeh danda pakad lo.', 'Seat belt? Hold on to this rod.'],
       ['Padharo sa! Auto thaaro, kharcho thaaro.', 'Welcome! The auto is yours. So is the bill.'],
     ],
     full: [
       ['Kas ke pakdo. Pehli baar sabko lagta hai.', 'Hold tight. It hurts everybody the first time.'],
-      ['Short route ya chutiya route?', "The short way, or the fucking idiot's way?"],
-      ['Baitho. Aaj bhenchod traffic ki khair nahi.', "Get in. The fucking traffic won't survive today."],
+      ['Traffic izzat karta hai meri. Dekh, bhenchod.', 'The traffic respects me. Fucking watch.'],
     ],
-    shareef: [
-      ['Short route ya tourist route?', 'The short way, or the tourist way?'],
-      ['Baitho. Aaj traffic ki khair nahi.', "Get in. The traffic won't survive today."],
-    ],
+    shareef: [['Traffic meri izzat karta hai. Dekhna.', 'The traffic respects me. You will see.']],
   },
   nearMiss: {
     both: [
       ['Ek inch bacha tha. Bahut hota hai.', 'We had an inch to spare. An inch is plenty.'],
-      ['Nikal gaye na? Phir kya dikkat hai?', "We fit, didn't we? So what's the problem?"],
-      ['Side mirror sirf sajaavat hai.', 'The mirrors are only decoration.'],
-      ['Isko talent kehte hain.', 'This is what they call talent.'],
+      ['Maine usko dekha. Maaf kar diya.', 'I saw him. I have forgiven him.'],
+      ['Mirror nahi dekhta. Dhyaan bhatakta hai.', "I don't look in the mirror. It distracts me."],
+      ['Pinky patli hai. Isliye li thi.', "Pinky is slim. That's why I bought her."],
     ],
     full: [
       ['Phati? Meri bhi. Kisi ko batana mat.', 'Shat yourself? Me too. Tell nobody.'],
-      ['Nikal gaya, bhenchod! Dekha?', 'Squeezed through, fuck yeah! See that?'],
-      ['Hat lavde, hero aa raha hai!', 'Move, dickhead, the hero is coming!'],
+      ['Usne chutiya bola. Naam se jaanta hai mujhe.', 'He called me a fucker. So he knows me.'],
+      ['Hat, lavde! Professional aa raha hai!', 'Move, dickhead! A professional is coming!'],
     ],
     shareef: [
       ['Darr gaye? Main bhi. Kisi ko batana mat.', 'Scared? Me too. Tell nobody.'],
-      ['Hato bhai, hero aa raha hai!', 'Move, brother, the hero is coming!'],
+      ['Usne mukka dikhaya. Fan hoga.', 'He shook his fist at me. Must be a fan.'],
     ],
   },
   bump: {
     both: [
+      ['Uski galti thi. Woh wahan tha.', 'It was his fault. He was there.'],
       ['Dent? Putty bhar denge.', "A dent? We'll fill it with putty."],
       ['Yeh dent pehle se tha. Likh lo.', 'That dent was already there. Write it down.'],
-      ['Awaaz zyada hai, nuksaan kam.', 'More noise than damage.'],
+      ['Pinky ne hello bola.', 'Pinky said hello.'],
     ],
     full: [
       ['Thoka nahi, lavde, bas chhua hai!', "I didn't bang it, dickhead, I only touched it!"],
-      ['Bhenchod, kal hi paint karwaya tha!', 'Fuck! I had it painted yesterday!'],
+      ['Bhenchod, kal hi paint karwaya tha!', 'Fuck! I had her painted yesterday!'],
     ],
     shareef: [
-      ['Thoka nahi, bas hello bola.', "I didn't hit it, I just said hello."],
-      ['Arey! Kal hi paint karwaya tha!', 'Oh no! I had it painted yesterday!'],
+      ['Isko takkar nahi, mulaqaat kehte hain.', "That's not called a collision. It's a meeting."],
+      ['Arey! Kal hi paint karwaya tha!', 'Oh no! I had her painted yesterday!'],
     ],
   },
   crash: {
     both: [
-      ['Auto theek hai. Bas shape nayi hai.', 'The auto is fine. It just has a new shape.'],
+      ['Pinky theek hai. Bas shape nayi hai.', 'Pinky is fine. She just has a new shape.'],
       ['Sab theek? Nahi? Chalo, chalte hain.', 'Everyone all right? No? Right, off we go.'],
-      ['Iski toh kisht bhi baaki hai!', "I'm still paying this thing off!"],
-      ['Yeh toh design mein tha.', 'That was part of the design.'],
+      ['Yeh map mein nahi tha.', "That wasn't on the map."],
+      ['Iski toh kisht bhi baaki hai.', "I'm still paying her off."],
     ],
     full: [
       ['Kis chutiye ne road yahan rakhi?', 'Which fucker put a road here?'],
-      ['Bhenchod, brake dabaya, horn baj gaya!', 'Fuck! I hit the brake and the horn answered!'],
-      ['Maa chud gayi bumper ki!', 'The bumper is well and truly fucked!'],
+      ['Bhenchod, brake dabayi, horn baj gaya!', 'Fuck! I hit the brake and the horn answered!'],
+      ['Pinky, bhenchod, maine baayein bola tha!', "Pinky, for fuck's sake, I said left!"],
     ],
     shareef: [
       ['Yahan road kisne rakhi?', 'Who put a road here?'],
-      ['Brake dabaya tha! Horn baj gaya!', 'I hit the brake! The horn answered!'],
+      ['Pinky, maine baayein bola tha.', 'Pinky, I said left.'],
     ],
   },
   fruit: {
     both: [
       ['Ab juice ka thela laga lo.', 'Sell juice instead, from now on.'],
-      ['Taaza hai! Seedha road se!', 'Fresh! Straight from the road!'],
       ['Kela road pe kar kya raha tha?', 'What was the banana doing in the road?'],
+      ['Pinky ko aam pasand hain.', 'Pinky likes mangoes.'],
     ],
-    full: [['Kele ne khud gaand marwayi hai!', 'That banana was fucking asking for it!']],
-    shareef: [['Thela tha ya fruit ka [speed breaker]?', 'Was that a cart, or a speed bump made of fruit?']],
+    full: [['Thela hila tha, bhenchod! Kasam se!', 'The cart moved, fuck! I swear it moved!']],
+    shareef: [
+      ['Thela hila tha. Main gawaah hoon.', 'The cart moved. I am a witness.'],
+      ['Yeh thela tha? Main [speed breaker] samjha.', 'That was a cart? I took it for a speed bump.'],
+    ],
   },
   wrongSide: {
     both: [
+      ['Main sahi hoon. Sadak ulti bani hai.', "I'm right. They built the road backwards."],
       ['Wrong side nahi, alternate side.', 'Not the wrong side. The alternate side.'],
       ['Aaj sab galat side aa rahe hain.', 'Everybody is on the wrong side today.'],
-      ['Shortcut hai. Police ko mat batana.', "It's a shortcut. Don't tell the police."],
     ],
     full: [
-      ['Hato bhosdiwalon, emergency hai!', "Move, motherfuckers, it's an emergency!"],
-      ['Rule gaya gaand marane, jaldi hai!', "Fuck the rules, we're late!"],
+      ['Hato, bhosdiwalon! Kaam pe ja raha hoon!', "Move, motherfuckers! I'm at work here!"],
+      ['Rule banane wala auto nahi chalata, bhenchod.', "Whoever made the rules doesn't drive a fucking auto."],
     ],
     shareef: [
-      ['Rule baad mein, kiraya pehle.', 'The fare first, the rules later.'],
-      ['Hato hato, emergency hai! Chai ki!', "Move, move, it's an emergency! I need tea!"],
+      ['Rule banane wala auto nahi chalata.', "Whoever made the rules doesn't drive an auto."],
+      ['Hato hato! Kaam pe ja raha hoon!', "Move, move! I'm at work here!"],
     ],
   },
   still: {
     both: [
+      ['Ruka nahi hoon. Dheere chal raha hoon.', "I haven't stopped. I'm driving slowly."],
       ['Engine soch raha hai.', 'The engine is thinking.'],
-      ['Auto thak gaya. Main bhi.', 'The auto is tired. So am I.'],
-      ['Ruka nahi hoon, bas dheere hoon.', "I haven't stopped. I'm just very slow."],
+      ['Pinky ka mood nahi hai.', "Pinky isn't in the mood."],
     ],
     full: [
       ['Khada ho gaya! Auto! Auto ki baat hai!', "It's gone stiff! The auto! I mean the auto!"],
-      ['Chal na bhenchod, sabke saamne mat ruk!', "Go, you bastard, don't die in front of people!"],
+      ['Pinky, bhenchod, sabke saamne mat kar!', "Pinky, for fuck's sake, not in front of people!"],
     ],
-    shareef: [['Chal na yaar, sabke saamne mat ruk!', "Go, my friend, don't die in front of people!"]],
+    shareef: [['Pinky, sabke saamne mat kar!', 'Pinky, not in front of people!']],
   },
   speeding: {
     both: [
-      ['AC on hai! Natural wala!', 'The AC is on! The natural kind!'],
+      ['AC on hai. Natural wala.', 'The AC is on. The natural kind.'],
       ['Speedometer band hai. Kaisi speed?', "The speedometer's dead. So what speeding?"],
-      ['Mudguard gir gaya? Halka ho gaye!', 'The mudguard fell off? Good, we are lighter!'],
+      ['Mudguard gir gaya. Halke ho gaye.', 'The mudguard fell off. We are lighter now.'],
     ],
     full: [
-      ['Hato bhosdiwalon! Brake nahi lag rahi!', 'Out of the way, fuckers! No brakes!'],
-      ['Aaj gaand phaad ke chalega!', 'Today we ride like fucking hell!'],
+      ['Brake nahi lag rahi, bhenchod! Hato!', 'The brakes are gone, fuck! Out of the way!'],
+      ['Aaj Pinky gaand phaad ke chalegi!', 'Today Pinky is going to fucking fly!'],
     ],
     shareef: [['Hato hato! Brake chhutti pe hai!', 'Move, move! The brakes are on holiday!']],
   },
@@ -121,12 +124,12 @@ export const driver = {
       ['Gaay se panga, challan se mehnga.', 'Crossing a cow costs more than any fine.'],
     ],
     full: [['Gaay ko gaali nahi. Baaki sab chutiye.', 'Never swear at a cow. The rest are all fuckers.']],
-    shareef: [['Gaay ko horn nahi. Baaki sabko haan.', 'No horn for the cow. Everybody else, yes.']],
+    shareef: [['Inse main behas nahi karta.', "I don't argue with her."]],
   },
   baraat: {
     both: [
       ['Dulhe ko dekho. Aakhri baar hans raha hai.', "Look at the groom. That's his last smile."],
-      ['Shagun do, side lo!', 'Give a wedding gift, get a lane!'],
+      ['Shagun do, side lo.', 'Give a wedding gift, get a lane.'],
     ],
     full: [['Iski raat ko bajegi, hamari abhi!', "He gets banged tonight. We're screwed right now!"]],
     shareef: [['Band inka, baja hamara!', 'They hired the band. We got played.']],
@@ -141,20 +144,37 @@ export const driver = {
   },
   pothole: {
     both: [
+      ['Isme mera ek pahiya hai. Pichhle saal ka.', "One of my wheels is down there. From last year."],
       ['Swimming pool hai. Extra lagega.', "That's the swimming pool. It costs extra."],
       ['Is gaddhe ka apna pin code hai.', 'That pothole has its own postcode.'],
-      ['Purana dost hai. Roz milte hain.', 'An old friend. We meet every day.'],
     ],
     full: [['Bhenchod, gaddha road se bada hai!', 'Fuck, the hole is bigger than the road!']],
     shareef: [['Gaddha nahi, neeche wala flyover hai.', "Not a pothole. It's a flyover going down."]],
   },
   erickshaw: {
     both: [
-      ['Charger doon kya? Phone wala hai.', "Want my charger? It's for a phone."],
-      ['Bhai, indicator shauk ke liye hai kya?', 'Is that indicator just a hobby, brother?'],
+      ['Charger doon? Phone wala hai.', "Want my charger? It's for a phone."],
+      ['Log isko bhi gaadi bolte hain.', 'And people call that a vehicle.'],
     ],
-    full: [['Abe lavde, toaster pe ghoom raha hai?', 'Are you driving a toaster, dickhead?']],
+    full: [['Toaster pe ghoom raha hai kya, lavde?', 'Are you driving a toaster, dickhead?']],
     shareef: [['Bhaiya, toaster road pe mat chalao!', "Don't drive a toaster on the road, brother!"]],
+  },
+  monkey: {
+    both: [
+      ['Yeh roz aata hai. Pass bana hua hai.', 'He comes every day. He has a travel pass.'],
+      ['Isko kuch mat bolo. Union mein hai.', "Don't say anything to him. He's in the union."],
+      ['Pinky ko gudgudi hoti hai. Utar ja.', 'That tickles Pinky. Get down.'],
+    ],
+    full: [['Utar, haraami! Chhat kiraye pe nahi hai!', 'Get off, you bastard! The roof is not for rent!']],
+    shareef: [['Utar jao, bhai. Chhat kiraye pe nahi hai.', 'Get off, brother. The roof is not for rent.']],
+  },
+  scooter: {
+    both: [
+      ['Amateur hai. Ulta chalna bhi kala hai.', 'An amateur. Driving the wrong way is an art.'],
+      ['Main karun toh style. Yeh toh galat hai.', "When I do it, it's style. This is just wrong."],
+    ],
+    full: [['Side mein chal, chutiye! Ulta main chalta hoon!', "Keep left, fucker! Wrong side is MY job!"]],
+    shareef: [['Side mein chalo! Ulta main chalta hoon!', 'Keep left! The wrong side is MY job!']],
   },
   haggle: {
     both: [
@@ -171,22 +191,22 @@ export const driver = {
   quit: {
     both: [
       ['Kiraya? Arey, kiraya toh do!', 'The fare? Hey, what about the fare!'],
-      ['Arey! Chappal toh le jao!', 'Hey! You forgot your sandal!'],
-      ['Jao paidal! Main road pe hi milunga!', "Walk, then! I'll see you on the road!"],
+      ['Chappal reh gayi. Pinky rakh legi.', 'You left your sandal. Pinky will look after it.'],
+      ['Jao paidal. Main road pe hi milunga.', "Walk, then. I'll see you on the road."],
     ],
     full: [['Bhaad mein jao! Kiraya deke jao!', 'Go to hell! But pay me first!']],
     shareef: [['Jao jao! Bas rating mat dena!', "Go, go! Just don't rate me!"]],
   },
   arriveGood: {
     both: [
-      ['Pahunch gaye! Main bhi hairaan hoon.', "We made it! I'm as surprised as you are."],
+      ['Pahunch gaye. Main bhi hairaan hoon.', "We made it. I'm as surprised as you are."],
       ['Do sau. Stunt ke paise nahi liye.', "Two hundred. I didn't charge for the stunts."],
       ['Khulla nahi hai. Kabhi nahi tha.', "I don't have change. I never had change."],
       ['Ghano chokho! Lao do sau.', 'Splendid! Two hundred, please.'],
     ],
     full: [
       ['Dekha? Ek bhi chutiya nahi mara.', 'See? Not one fucker died.'],
-      ['Paisa vasool, gaand salamat!', 'Worth every rupee, and your arse survived!'],
+      ['Itna seedha chalaya, bhenchod, neend aa gayi.', 'I drove so straight I nearly fucking fell asleep.'],
     ],
     shareef: [['Dekha? Sab zinda hain. Pachaas extra.', "See? Everyone's alive. That's fifty extra."]],
   },
@@ -198,7 +218,7 @@ export const driver = {
     ],
     full: [
       ['Zinda ho na, bhenchod? Toh paise do.', "You're alive, aren't you? Then fucking pay."],
-      ['Sirf auto ki chudi hai. Tum theek ho.', "Only the auto got fucked. You're fine."],
+      ['Chudi Pinky hai. Tum kyun ro rahe ho?', "Pinky's the one who got fucked. Why are you crying?"],
     ],
     shareef: [['Zinda ho na? Toh paise do.', "You're alive, aren't you? Then pay."]],
   },
