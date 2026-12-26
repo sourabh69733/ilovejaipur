@@ -1,11 +1,11 @@
 // Draws the fight: the two of you, the crowd, the chappal. The shapes of people and their walking are the map's own (people/).
 // Places in the street's own frame, as events/ and stretch.lend() have it: x = v, z = -u.
-import { Group, DataTexture, Color } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
+import { Group, InstancedMesh, BufferGeometry, BufferAttribute, DataTexture, Color, Matrix4 } from '../vendor/three-0.187.0.c1c8ac9e.min.js';
 import { createFolk } from '../people/draw.js';
 import { Person, dressed, bits, SKINS } from '../people/person.js';
-import { KINDS } from '../people/body.js';
+import { closeBody, middleBody, lightBody, LONG } from './people.js';
 import { createThings } from './things.js';
-import { SLAP, FLY } from './scene.js';
+import { SLAP, FLY } from './bout.js';
 
 const wear = (more) => ({ kind: 'shirt', extras: [], top: '#D3D7DB', low: '#363A42', skin: SKINS[1], hair: '#1A1411', shoe: '#2C231D', accent: '#E0A92E', sleeves: false, tall: 1, broad: 1, ...more });
 const YOU = wear({ top: '#3F6E9C', low: '#4A4F58', skin: SKINS[2], broad: 1.04 });
@@ -20,12 +20,26 @@ export const THEM = {
 const SOLE = { car: '#1D1D1F', scooter: '#2D5FA8', aunty: '#C2185B', auto: '#2F8F5B', erickshaw: '#2D5FA8', rickshaw: '#8A4B22' };
 const UNCLE = wear({ kind: 'kurta', top: '#F0EADC', low: '#EDE6D6', hair: '#8E8983', extras: ['moustache', 'turban'], sleeves: true, broad: 1.14 });
 const HUES = ['#C22C44', '#E08A2B', '#1F8574', '#96307A', '#DB6396', '#E6B733', '#3564AB', '#6E9B3C'];
+const CHEEK = -1.0, SWING = 0.3; // how far the two turn to the camera when it lands
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, wave = Math.sin, up = (t) => Math.abs(Math.sin(t));
 
 export function createDrawing({ shared: given, phone = false, calm = false }) {
   const grey = new DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1); grey.needsUpdate = true;
-  const shared = { uNight: { value: 0 }, uNoise: { value: grey }, ...given }, group = new Group(), most = 30, folk = createFolk({ shared, phone, most }), things = createThings({ shared });
-  const lists = Object.fromEntries(KINDS.map((k) => [k, [[], [], []]])), dark = Object.fromEntries(KINDS.map((k) => [k, []])), linear = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
+  const shared = { uNight: { value: 0 }, uNoise: { value: grey }, ...given }, group = new Group(), most = 30, folk = createFolk({ shared, phone: true, most }), things = createThings({ shared });
+  // The map's own table of people and its material, but shapes of our own (people.js): one draw call each
+  const none = new Proxy({}, { get: () => [[], [], []] }), still = new Matrix4(), bodies = {};
+  const geometry = (b) => { const g = new BufferGeometry(); for (const [name, size] of [['position', 3], ['normal', 4], ['part', 4]]) g.setAttribute(name, new BufferAttribute(b[name], size, name === 'normal')); g.setIndex(new BufferAttribute(b.index, 1)); return g; };
+  function body(name, make, room) {
+    const mesh = new InstancedMesh(new BufferGeometry(), folk.materials[0], room), Row = mesh.instanceMatrix.constructor, row = new Row(new Float32Array(room), 1), shapes = new Map();
+    for (let k = 0; k < room; k++) mesh.setMatrixAt(k, still);
+    Object.assign(mesh, { frustumCulled: false, count: 0, visible: false, receiveShadow: true }); group.add(mesh);
+    const wear = (key = '', ...how) => { if (!shapes.has(key)) { const g = geometry(make(...how)); g.setAttribute('row', row); shapes.set(key, g); } mesh.geometry = shapes.get(key); };
+    bodies[name] = { rows: [], wear, show() { const n = Math.min(this.rows.length, room); for (let k = 0; k < n; k++) row.array[k] = this.rows[k]; row.needsUpdate = n > 0; mesh.count = n; mesh.visible = n > 0; return n && n * mesh.geometry.index.count / 3; }, dispose() { for (const g of shapes.values()) g.dispose(); mesh.dispose(); } };
+  }
+  body('them', closeBody, 1); body('men', () => middleBody(false), most);
+  if (phone) { body('lightMen', () => lightBody(false), most); body('lightWomen', () => lightBody(true), most); } else { body('you', closeBody, 1); body('women', () => middleBody(true), most); }
+  for (const [name, b] of Object.entries(bodies)) if (name === 'you') b.wear('', YOU); else if (name !== 'them') b.wear();
+  const linear = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
   group.add(folk.group, ...things.meshes); group.visible = false;
   let known = new Map(), triangles = 0;
 
@@ -41,17 +55,17 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
   }
 
   // Arms: left shoulder and elbow, right shoulder and elbow. 0 hangs down, 1.6 straight ahead, 3 straight up
-  function pose(p, a, bout, clock) {
-    const { state, time: t, answered, closing } = bout, k = calm ? 0.2 : 1, set = (...v) => v.forEach((x, i) => { p.arms[i] = x; }), s = clock * 9 + a.seed * 30, walks = a.pace > 0.5;
+  function pose(p, a, bout, clock, t) {
+    const { state, answered, closing, cheer, since } = bout, k = calm ? 0.2 : 1, set = (...v) => v.forEach((x, i) => { p.arms[i] = x; }), s = clock * 9 + a.seed * 30, walks = a.pace > 0.5;
     p.up = 0; p.lookTo = 0;
     if (a.dives > 0) { set(2.6, 0.4, 2.6, 0.4); p.up = up(clock * 12) * 0.12; return; }
     if (a.role === 'you') {
       if (walks) return;
-      if (state === 'ask') { set(0.25, 1.2, 0.3 + wave(clock * 2) * 0.05, 1.25); p.nod = 0; } // ready to talk
-      else if (state === 'react' && answered.good) { const f = smooth(t / 0.16); set(mix(0.3, 0.75, f), 1.0, mix(0.3, 1.75, f) + wave(t * 16) * 0.1 * k, 0.25); p.nod = -0.18; p.lean = -0.05; } else if (state === 'react') { // the chappal comes at your head
-        const hit = calm ? 0 : smooth((t - FLY.from - FLY.for) / 0.05) * Math.exp(-Math.max(0, t - FLY.from - FLY.for) * 6); set(1.6, 2.1, 1.6, 2.1); p.nod = -0.75 * hit + 0.12; p.lean = -0.3 * hit;
+      if (state === 'ask' && !cheer) { set(0.25, 1.2, 0.3 + wave(clock * 2) * 0.05, 1.25); p.nod = 0; } // ready to talk
+      else if (cheer?.good) { const f = smooth(since / 0.16); set(mix(0.3, 0.75, f), 1.0, mix(0.3, 1.75, f) + wave(since * 16) * 0.1 * k, 0.25); p.nod = -0.18; p.lean = -0.05; } else if (cheer) { // the chappal comes at your head
+        const hit = calm ? 0 : smooth((since - FLY.from - FLY.for) / 0.05) * Math.exp(-Math.max(0, since - FLY.from - FLY.for) * 6); set(1.6, 2.1, 1.6, 2.1); p.nod = -0.75 * hit + 0.12; p.lean = -0.3 * hit;
       } else if (state === 'end' && closing.how === 'slap') {
-        const on = t - SLAP; if (on < 0) { set(1.3, 2.0, 1.3, 2.0); p.lean = -0.12 * smooth(t / 0.5); } else { set(0.3, 0.3, 0.9, 2.45); p.nod = 0.35; if (!calm) { p.turn += (1 - (1 - clamp(on / 0.75, 0, 1)) ** 2) * Math.PI * 4; p.up = up(on * 4.2) * 0.22 * clamp(1 - on / 0.75, 0, 1); p.lean = wave(on * 9) * 0.22 * Math.exp(-on * 2); if (on < 0.6) set(0.7, 0.3, 0.7, 0.3); } } // twice round on the spot, then a hand on the cheek
+        const on = t - SLAP; if (on < 0) { set(1.3, 2.0, 1.3, 2.0); p.lean = -0.12 * smooth(t / 0.5); } else if (!on) { p.turn += CHEEK; set(0.55, 0.35, 0.8, 0.2); p.lean = -0.2; p.look = 0.35; p.swing = 0; p.nod = -0.1; } else { set(0.3, 0.3, 0.9, 2.45); p.nod = 0.35; if (!calm) { p.turn += (1 - (1 - clamp(on / 0.55, 0, 1)) ** 2) * Math.PI * 4; p.up = up(on * 5.7) * 0.22 * clamp(1 - on / 0.55, 0, 1); p.lean = wave(on * 9) * 0.22 * Math.exp(-on * 2); if (on < 0.4) set(0.7, 0.3, 0.7, 0.3); } } // it lands, twice round on the spot, then a hand on the cheek
       } else if (state === 'end') { set(2.75 + wave(s) * 0.15 * k, 0.3, 2.75 - wave(s) * 0.15 * k, 0.3); p.up = up(clock * 7) * 0.09 * k; p.nod = -0.15; }
       return;
     }
@@ -65,12 +79,12 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
         set(0.75 + wave(clock * 7) * 0.45 * talks * k, 0.75 + wave(clock * 9) * 0.4 * talks * k, mix(1.05, 2.95, f) + shakes, mix(0.9, 0.35, f)); p.nod = wave(clock * 8) * 0.12 * talks * k; p.lean = 0.1 + f * 0.05;
       } else if (state === 'react' && answered.good) { const f = smooth(t / 0.3); set(mix(0.4, 0.05, f), 0.2, mix(1.6, 0.05, f), 0.2); p.nod = 0.5 * f; p.lean = mix(0.1, -0.06, f); } // lost for words
       else if (state === 'react') { const f = smooth((t - 0.02) / 0.13); set(0.3, 0.6, mix(2.95, 0.7, f), 0.2); p.lean = mix(-0.1, 0.3, f) * Math.exp(-Math.max(0, t - 0.35) * 4); } else if (state === 'end' && closing.how === 'slap') {
-        const f = smooth((t - SLAP + 0.13) / 0.15); set(0.5, 0.7, mix(2.6, 1.72, f), 0.25); if (!walks) { p.turn += mix(-0.75, 0.85, f) * (t > SLAP + 0.08 ? Math.exp(-(t - SLAP - 0.08) * 9) : 1); p.lean = 0.1; } if (t > SLAP + 0.08) { const b = smooth((t - SLAP - 0.08) / 0.2); set(mix(0.5, 0.1, b), mix(0.7, 1.5, b), mix(1.72, 1.0, b) + wave(clock * 8) * 0.12 * k * b, mix(0.25, 1.9, b)); } // and shakes it at you once more
+        const f = smooth((t - SLAP + 0.13) / 0.13); if (t === SLAP) { p.turn += SWING; set(-0.35, 0.5, Math.acos(clamp((1.385 * p.scale - 1.4) / (0.62 * p.scale), -1, 1)) - 0.08, 0.16); p.lean = 0.12; p.nod = 0.05; p.swing = 0; return; } set(0.5, 0.7, mix(2.6, 1.72, f), 0.25); if (!walks) { p.turn += mix(-0.75, 0.85, f) * (t > SLAP + 0.08 ? Math.exp(-(t - SLAP - 0.08) * 9) : 1); p.lean = 0.1; } if (t > SLAP + 0.08) { const b = smooth((t - SLAP - 0.08) / 0.2); set(mix(0.5, 0.1, b), mix(0.7, 1.5, b), mix(1.72, 1.0, b) + wave(clock * 8) * 0.12 * k * b, mix(0.25, 1.9, b)); } // and shakes it at you once more
       } else if (state === 'end' && closing.how === 'pays') { set(0.1, 0.3, 1.25, 0.35); p.nod = 0.42; p.lean = 0.1; } else if (state === 'end' && closing.how === 'laughs') { set(0.35, 1.3, 0.35, 1.3); p.lean = -0.16; p.nod = -0.25; p.up = up(clock * 12) * 0.03 * k; } else if (state === 'end') { set(0.02, 0.1, 0.02, 0.1); p.nod = 0.55; p.lean = 0.16; }
       return;
     }
     // The crowd
-    const roars = (state === 'react' && answered.good) || (state === 'end' && closing.how !== 'slap'), shocked = state === 'react' && !answered.good, slapped = state === 'end' && closing.how === 'slap' && t > SLAP;
+    const roars = cheer?.good || (state === 'end' && closing.how !== 'slap'), shocked = (cheer && !cheer.good) || (state === 'end' && closing.how === 'slap' && t <= SLAP), slapped = state === 'end' && closing.how === 'slap' && t > SLAP;
     if (a.role === 'film') { set(1.42, 0.62, 1.42, 0.62); p.nod = -0.04; if (walks) set(0.9, 1.2, 1.3, 0.7); if (roars) p.up = up(s) * 0.05 * k; p.holds = bits('phone'); return; }
     if (walks) return;
     if (a.role === 'uncle') { set(0.1, 0.5, slapped || shocked ? 0.5 : 0.62 + Math.max(0, wave(clock * 0.9 + a.seed * 6)) ** 6 * 0.35, slapped || shocked ? 1.2 : 1.35 + Math.max(0, wave(clock * 0.9 + a.seed * 6)) ** 6 * 0.95); if (roars) { p.arms[0] = 2.6 + wave(s) * 0.2 * k; p.arms[1] = 0.3; } p.nod = shocked ? wave(t * 14) * 0.02 : 0; p.lookTo = shocked ? wave(t * 13) * 0.45 * k : 0; return; } // shakes his head over you
@@ -98,26 +112,35 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
     return M;
   }
 
+  // The sole flat on your cheek, the heel in their hand
+  function onCheek(p, palm) {
+    const s = Math.sin(p.turn + p.look), c = Math.cos(p.turn + p.look), size = p.scale, side = 0.1, lean = 0.62 * Math.sin(p.lean), cheek = [p.x + c * side + s * (0.03 + lean), p.y + 1.6 * size, p.z - s * side + c * (0.03 + lean)], way = cheek.map((v, k) => v - palm[k]), far = Math.hypot(...way) || 1;
+    return towards(palm.map((v, k) => v + way[k] / far * 0.2), way, [-way[0], 0, -way[2]], 1.1);
+  }
+
   return {
     group, ready: folk.ready, get triangles() { return triangles; },
     show(scene, bout, dt) {
       group.visible = scene.actors.length + scene.flies.length > 0;
       if (!group.visible) { triangles = 0; known.clear(); return; }
       things.begin();
-      for (const k of KINDS) for (const l of lists[k]) l.length = 0;
-      const rows = [], tint = linear(SOLE[bout.who] ?? '#2D5FA8');
+      if (scene.frozen(bout)) dt *= 0.03;
+      for (const b of Object.values(bodies)) b.rows.length = 0;
+      const now = scene.time(bout), hits = scene.frozen(bout), rows = [], tint = linear(SOLE[bout.who] ?? '#2D5FA8');
       for (const a of scene.actors.slice(0, most)) {
         let p = known.get(a);
-        if (!p) { p = new Person(outfit(a), a.seed); known.set(a, p); }
+        if (!p) { p = new Person(outfit(a), a.seed); if (p.kind === 'kurta') p.extras += LONG; known.set(a, p); if (a.role === 'them') bodies.them.wear(a.who, p.outfit); }
         Object.assign(p, { x: a.v, y: a.y, z: -a.u, turn: Math.atan2(Math.sin(a.h), -Math.cos(a.h)) });
         p.holds = 0; p.nod = 0;
         p.animate(dt, a.dives > 0 ? 3 : a.pace);
-        pose(p, a, bout, scene.clock);
+        pose(p, a, bout, scene.clock, now);
         const row = rows.length; rows.push(row);
         p.write(folk.table, row, 0, 0);
-        lists[p.kind][a.role === 'them' || (!phone && a.role === 'you') ? 2 : 1].push(row);
+        const woman = p.kind === 'sari';
+        (bodies[a.role] ?? (phone && !a.near && a.role !== 'you' ? (woman ? bodies.lightWomen : bodies.lightMen) : woman ? bodies.women : bodies.men)).rows.push(row);
         things.under(a.v, 0, -a.u, 0.44);
-        if (a.chappal) { const q = hand(p, 0.76), tip = hand(p, 0.5); things.add('chappal', towards([q[0] + (tip[0] - q[0]) * 0.55, q[1] + (tip[1] - q[1]) * 0.55, q[2] + (tip[2] - q[2]) * 0.55], [tip[0] - q[0], tip[1] - q[1], tip[2] - q[2]], [Math.sin(p.turn), 0.2, Math.cos(p.turn)], 1.15), tint); }
+        if (a.chappal && hits) things.add('chappal', onCheek(known.get(scene.you), hand(p, 0.77)), tint);
+        else if (a.chappal) { const q = hand(p, 0.76), tip = hand(p, 0.5); things.add('chappal', towards([q[0] + (tip[0] - q[0]) * 0.55, q[1] + (tip[1] - q[1]) * 0.55, q[2] + (tip[2] - q[2]) * 0.55], [tip[0] - q[0], tip[1] - q[1], tip[2] - q[2]], [Math.sin(p.turn), 0.2, Math.cos(p.turn)], 1.15), tint); }
         if (a.role === 'uncle') { const q = hand(p, 0.77); things.add('glass', towards([q[0], q[1] - 0.03, q[2]], [0, 0, 1], [0, 1, 0], 1.25)); }
       }
       for (const f of scene.flies) {
@@ -125,11 +148,11 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
         const spin = f.lies || calm ? f.spin : f.spin + f.age * (f.what === 'note' ? 5 : 17), flat = f.lies ? 0 : 1;
         things.add(f.what, towards([f.v, f.y, -f.u], f.what === 'note' ? [Math.cos(f.spin), wave(spin) * 0.6 * flat, Math.sin(f.spin)] : [Math.cos(f.spin), 0, Math.sin(f.spin)].map((v, k) => (flat ? [Math.cos(spin) * v, Math.sin(spin), Math.cos(spin) * v][k] : v)), flat ? [0.3, 1, 0.2] : [0, 1, 0], f.what === 'chappal' ? 1.15 : 1.3), tint);
       }
-      folk.show(lists, dark, rows, null);
-      triangles = folk.triangles + things.end();
+      folk.show(none, none, rows, null);
+      triangles = things.end(); for (const b of Object.values(bodies)) triangles += b.show();
       for (const a of known.keys()) if (!scene.actors.includes(a)) known.delete(a);
     },
     rest() { group.visible = false; known.clear(); triangles = 0; },
-    dispose() { group.removeFromParent(); for (const m of folk.group.children) { m.geometry.dispose(); m.dispose(); } for (const m of folk.materials) m.dispose(); things.dispose(); grey.dispose(); },
+    dispose() { group.removeFromParent(); for (const m of folk.group.children) { m.geometry.dispose(); m.dispose(); } for (const b of Object.values(bodies)) b.dispose(); for (const m of folk.materials) m.dispose(); things.dispose(); grey.dispose(); },
   };
 }

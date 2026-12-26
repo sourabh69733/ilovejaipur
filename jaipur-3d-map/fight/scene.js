@@ -1,10 +1,12 @@
 // Who stands where in the fight, and how they move. Only sums: how it looks is in draw.js. Places are u and v as on the road,
 // h is where somebody looks, y how high something is. What happens comes from bout.js.
 import { HALF, shortest } from '../drive/route.js';
+import { FLY, SLAP, FREEZE } from './bout.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, hypot = Math.hypot;
 const APART = 0.95, ROWS = [2.75, 3.5, 4.25, 5, 5.75]; // metres from the middle: the two of you, and the rows of the crowd. The last three only where there is no room in the others
-export const FLY = { from: 0.12, for: 0.3 }, SLAP = 0.72; // seconds after a weak answer the chappal is in the air, and after the start of the end that it lands on you
+const slapped = (bout) => bout.state === 'end' && bout.closing.how === 'slap', frozen = (bout) => slapped(bout) && bout.time >= SLAP && bout.time < SLAP + FREEZE; // the chappal on your cheek, and nobody moves
+export const FRONT = 3; // so many of the crowd are drawn in full on a phone too
 
 const reach = (b, x, y) => b.long * Math.abs(Math.cos(b.h) * x + Math.sin(b.h) * y) + b.wide * Math.abs(Math.cos(b.h) * y - Math.sin(b.h) * x); // of a box, along a direction
 const inside = (b, u, v, more) => { const x = u - b.u, y = v - b.v, c = Math.cos(b.h), s = Math.sin(b.h); return Math.abs(x * c + y * s) < b.long + more && Math.abs(y * c - x * s) < b.wide + more; };
@@ -49,7 +51,7 @@ export function createScene({ rnd = Math.random, calm = false, people = 14, free
     places().sort((p, q) => p.rank - q.rank).slice(0, people).forEach(({ p, t, row }, k) => {
       const role = { 1: 'film', 2: 'uncle', 4: 'uncle', 7: 'aunt' }[k] ?? (k > 9 && k % 5 === 0 ? 'film' : k % 4 === 3 ? 'aunt' : 'other'), out = 3.4 + rnd() * 2.4, to = [Math.cos(t), Math.sin(t)], from = point(to[0] * (ROWS[row] + out), to[1] * (ROWS[row] + out) + (rnd() - 0.5)), wide = [(rnd() - 0.5) * 0.16, (rnd() - 0.5) * 0.16];
       const goal = [p[0] + wide[0], p[1] + wide[1]], begin = calm ? goal : from;
-      actor(role, ...begin, 0, { goal, row, t, fast: 3.1 + rnd() * 1.1, wait: 0.05 + rnd() * 0.5, face: Math.atan2(stage.v - p[1], stage.u - p[0]) });
+      actor(role, ...begin, 0, { goal, row, t, near: k < FRONT, fast: 3.1 + rnd() * 1.1, wait: 0.05 + rnd() * 0.5, face: Math.atan2(stage.v - p[1], stage.u - p[0]) });
     });
   }
 
@@ -62,12 +64,12 @@ export function createScene({ rnd = Math.random, calm = false, people = 14, free
   // Once, when something new begins
   function enter(bout) {
     const { state, answered, closing } = bout;
-    if (state === 'ask') { them.chappal = true; them.goal = point(APART, 0); them.back = you.back = false; }
+    if (state === 'ask') { them.goal = point(APART, 0); them.back = you.back = false; }
     if (state === 'react') {
       if (answered.good) { them.back = true; them.fast = 1.5; them.goal = point(APART + 0.3 * bout.won, 0); you.goal = point(-APART + 0.12 * bout.won, 0); } else { them.throws = true; you.back = true; you.goal = point(-APART - 0.1 * bout.lost, 0); }
     }
     if (state === 'end') {
-      if (closing.how === 'slap') { them.chappal = true; them.back = false; them.fast = 4.2; them.goal = beside(0.95); you.face = Math.atan2(stage.r[1], stage.r[0]); them.face = you.face + Math.PI; } else {
+      if (closing.how === 'slap') { them.chappal = true; them.back = false; them.fast = 4.2; them.goal = beside(0.84); you.goal = [you.u, you.v]; you.face = Math.atan2(stage.r[1], stage.r[0]); them.face = you.face + Math.PI; } else {
         them.chappal = false;
         if (closing.how === 'pays') { them.fast = 2; them.back = false; them.goal = beside(0.85); you.face = Math.atan2(stage.r[1], stage.r[0]); them.face = you.face + Math.PI; notes([...point(0.1, 0), 1.2], point(-0.5, 0.1), calm ? 3 : 7); }
         if (closing.how === 'leaves') { them.wait = 0.7; them.fast = 1.7; them.back = false; them.goal = point(APART + 0.7, -1.6); notes([...point(2.4, 0.4), 1.8], point(-0.3, 0.2), calm ? 3 : 8); }
@@ -86,7 +88,9 @@ export function createScene({ rnd = Math.random, calm = false, people = 14, free
 
   function step(dt, bout, me) {
     if (bout.state === 'idle') { actors = []; flies = []; last = ''; return; }
+    if (frozen(bout)) dt *= 0.03;
     clock += dt;
+    if (bout.state === 'ask' && bout.since > 0.7) them.chappal = true; // the other one, if the first has been thrown
     const key = `${bout.state}${bout.round}`;
     if (key !== last) { last = key; enter(bout); }
     const moves = Math.abs(me.speed ?? 0) > 0.2, box = { u: me.u, v: me.v, h: me.h, long: HALF.long, wide: HALF.wide };
@@ -122,13 +126,19 @@ export function createScene({ rnd = Math.random, calm = false, people = 14, free
 
   return {
     start, step, get actors() { return actors; }, get flies() { return flies; }, get stage() { return stage; }, get clock() { return clock; }, get them() { return them; }, get you() { return you; },
+    // The time as you see it: it stands still when the chappal lands
+    time: (bout) => (slapped(bout) ? Math.min(bout.time, SLAP) + Math.max(0, bout.time - SLAP - FREEZE) : bout.time), frozen,
     // Where to look from: over your shoulder, a little nearer with each round. tall: a phone held upright. [u, v, height] each
     view(aspect, bout) {
       if (!stage) return null;
-      const tall = aspect < 0.8, near = calm ? 0 : smooth((bout.round - 1 + smooth(bout.time)) / 3) * 0.35, slap = bout.state === 'end' && !calm && bout.closing.how === 'slap' && bout.time > SLAP ? Math.exp(-(bout.time - SLAP) * 7) * Math.sin(bout.time * 60) * 0.05 : 0;
+      const tall = aspect < 0.8, near = calm ? 0 : smooth((bout.round - 1 + smooth(bout.time)) / 3) * 0.35, slap = slapped(bout) && !calm && bout.time > SLAP ? Math.exp(-(bout.time - SLAP) * 7) * Math.sin(bout.time * 60) * 0.05 : 0;
       const aside = bout.state === 'end' && !calm && /slap|pays/.test(bout.closing.how) ? smooth(bout.time / 0.4) * (bout.closing.how === 'slap' ? -0.58 : -0.1) : 0; // the two side by side in the middle
       const eye = tall ? [-3.9 + near, 1.2, 2.1] : [-3.5 + near, 1.25, 1.8], at = tall ? [1.2, aside, 0.85 + slap] : [1.1, 0.1 + aside, 1.2 + slap];
-      return { eye: [...point(eye[0], eye[1]), eye[2]], at: [...point(at[0], at[1]), at[2]], fov: tall ? 56 : 40 };
+      const wide = { eye: [...point(eye[0], eye[1]), eye[2]], at: [...point(at[0], at[1]), at[2]], fov: tall ? 56 : 40 }, close = slapped(bout) && !calm ? smooth((bout.time - SLAP + 0.24) / 0.2) * (1 - smooth((bout.time - SLAP - FREEZE) / 0.25)) : 0;
+      if (!close) return wide;
+      // Up to the two of them for the moment it lands
+      const far = tall ? 2.75 : 2.05, mid = [you.u + stage.r[0] * 0.38, you.v + stage.r[1] * 0.38], by = { eye: [mid[0] - stage.a[0] * far - stage.r[0] * 0.25, mid[1] - stage.a[1] * far - stage.r[1] * 0.25, 1.5], at: [...mid, (tall ? 1.38 : 1.44) + slap] }, mix = (p, q) => p.map((v, k) => v + (q[k] - v) * close);
+      return { eye: mix(wide.eye, by.eye), at: mix(wide.at, by.at), fov: wide.fov };
     },
   };
 }
