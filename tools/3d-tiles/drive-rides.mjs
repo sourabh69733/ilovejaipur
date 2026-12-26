@@ -21,6 +21,7 @@ export const DRIVERS = { // what each does with the controls. t: seconds, r: ran
   'hard left, fast': () => ({ steer: -1, fast: true }),
   'hard right, fast': () => ({ steer: 1, fast: true }),
   zigzag: (t) => ({ steer: Math.sin(t * 2.2) > 0 ? 1 : -1, fast: true }),
+  'left, then right': (t) => ({ steer: t % 16 < 8 ? -1 : 1 }),
   'always braking': (t) => ({ steer: 0, brake: t % 3 < 1.5 }),
   'keeps stopping': (t) => ({ steer: Math.sin(t), brake: t % 9 > 6.5 }),
   jittery: (t, r) => ({ steer: r() * 2 - 1, brake: r() < 0.1, fast: r() < 0.5 }),
@@ -116,7 +117,7 @@ if (CRASHES && (!only || only.includes('in the way'))) {
 if (CRASHES && (!only || only.includes('events'))) {
   const { createSums } = await import('../../jaipur-3d-map/events/sums.js'), { outside } = await import('../../jaipur-3d-map/drive/outside.js');
   console.log(`\n${'street events'.padEnd(18)}seconds  longest stop  close passes  seconds of a ride in which traffic is in one of them`);
-  for (const [name, f] of Object.entries({ ...DRIVERS, ...MANUAL }).filter(([n]) => ['hands off', 'sensible', 'gas, no steering', 'gas, zigzag', 'gives it back', 'reverses a lot'].includes(n))) {
+  for (const [name, f] of Object.entries({ ...DRIVERS, ...MANUAL }).filter(([n]) => ['hands off', 'left, then right', 'jittery', 'zigzag', 'sensible', 'gas, no steering', 'gas, zigzag', 'gives it back', 'reverses a lot'].includes(n))) {
     const problems = new Map(), times = []; let most = 0, near = 0, mixed = 0;
     for (let seed = 1; seed <= many; seed++) {
       let k = seed * 7919, t = 0; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }, wrong = (what) => { if (!problems.has(what)) problems.set(what, `${what} (seed ${seed}, at ${ride.me.s.toFixed(0)} m)`); };
@@ -126,7 +127,7 @@ if (CRASHES && (!only || only.includes('events'))) {
         sums.step(dt, me, cars); const { boxes, more } = outside(route, me, sums);
         ride.step(dt, manual ? { manual: true, ...f(t, rnd, ride, mind) } : f(t, rnd, ride), [], boxes, more); t += dt;
         for (const e of ride.events.splice(0)) if (e.what === 'near' && e.o.key) near++;
-        if (Math.abs(route.ahead(mark[0], me.s)) > 2) mark = [me.s, t]; most = Math.max(most, t - mark[1]);
+        if (Math.abs(route.ahead(mark[0], me.s)) > 2) mark = [me.s, t]; most = Math.max(most, t - mark[1]); if (t - mark[1] > 35) wrong('gets no further');
         for (const b of boxes) {
           if (b.wait) continue;
           const is = [b.u, b.v, b.h, b.long, b.wide], on = route.ahead(me.s, b.s);

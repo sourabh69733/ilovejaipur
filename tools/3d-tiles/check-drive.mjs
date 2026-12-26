@@ -90,15 +90,15 @@ const LINES = `
   let down = [], owed = 0; const keys = (now) => { for (const k of down) if (!now.includes(k)) send('keyup', k); for (const k of now) if (!down.includes(k)) send('keydown', k); down = now; };
   const go = (h) => { owed = Math.max(-1.5, Math.min(1.5, owed + h.steer)); const way = Math.abs(owed) > 0.5 ? Math.sign(owed) : 0; owed -= way; keys([...(way ? [way < 0 ? 'a' : 'd'] : []), ...(h.gas ? ['w'] : []), ...(h.brake ? ['s'] : []), ...(h.halt ? [' '] : [])]); D.frame(dt); crowd.move(dt, { camera: cam, y: 0, sun: null }); };
   for (let n = 0; n < 6; n++) {
-    const alone = n > 2, mind = {}, near = {}, said = {}; let t = 0, first = 0, bumps = 0;
-    C.react = (m, f) => { const l = was(m, f); if (l.length && !f?.quiet) { first ||= t; if (m === 'bump') bumps++; const kind = m.split('-')[0]; said[kind] = (said[kind] ?? 0) + 1; } return l; };
+    const alone = n > 2, mind = {}, near = {}, said = {}; let t = 0, first = 0, bumps = 0; const order = [];
+    C.react = (m, f) => { const l = was(m, f); if (l.length && !f?.quiet) { first ||= t; order.push(m); if (m === 'bump') bumps++; const kind = m.split('-')[0]; said[kind] = (said[kind] ?? 0) + 1; } return l; };
     D.choose(!alone); D.begin(); D.choose(true); const start = D.ride.stage;
     while (D.ride.stage === start && t < (alone ? 60 : 200) && !(start === 'ride' && D.ride.rest < 18)) {
       go(M[alone ? 'gas, no steering' : 'sensible'](t, Math.random, D.ride, mind)); t += dt;
       for (const e of D.company.events?.active ?? []) if (Math.abs(D.route.ahead(D.ride.me.s, e.s)) < 20) near[e.kind] = (near[e.kind] ?? 0) + dt;
     }
     let stop = 0; if (!alone) while (D.ride.stage === 'ride' && stop < 10) { go({ steer: 0, halt: true }); stop += dt; }
-    keys([]); out.push({ start, end: D.ride.stage, t, first, stop, near: Object.keys(near).filter((k) => near[k] > 6), said, bumps, hit: D.ride.score.bumps });
+    keys([]); out.push({ start, end: D.ride.stage, t, first, stop, order, near: Object.keys(near).filter((k) => near[k] > 6), said, bumps, hit: D.ride.score.bumps });
   }
   C.react = was; D.choose(true); D.begin(); return out;`;
 
@@ -158,6 +158,7 @@ await main(async (b) => {
       check(o.first > 0 && o.first < 12, `${what}: the first line comes after ${o.first.toFixed(0)} s`);
       for (const k of o.near) check(o.said[k], `${what}: nobody says anything about the ${k}. ${all}`);
       check(o.bumps <= 1 + o.t / 14, `${what}: ${o.bumps} lines about bumps`);
+      if (o.start === 'ride') { const wish = o.order.indexOf('wish'), settled = o.order.findIndex((m) => /^(good|bad|won|lost)$/.test(m)); check(wish >= 0 && wish < 2 && (settled < 0 || wish < settled), `aboard: the wish is not said first: ${o.order.slice(0, 5).join(', ')}`); }
       if (o.start === 'ride') check(o.end !== 'ride', `stopped 18 m before Hawa Mahal: ${o.stop.toFixed(0)} s and the ride does not end`);
     }
   }
