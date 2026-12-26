@@ -154,7 +154,7 @@ const FIGHT = `
   let more = 0; while (more < 20 && D.ride.stage !== 'done') { go(ram()); more += dt; if (F.holds || F.due) wrong('a second fight in one ride'); } // once a ride
   let rest = 0; while (D.ride.stage !== 'done' && rest < 300) { go(D.ride.late ? { steer: 0, halt: true } : M.sensible(rest, Math.random, D.ride, mind)); rest += dt; }
   keys([]); console.error = error;
-  if (D.ride.stage !== 'done') wrong('the ride does not get to its end after the fight');
+  if (D.ride.stage !== 'done') { const { me } = D.ride, near = crowd.within(...jaipur.nav.street.world(me.u, me.v), 4).length; wrong('the ride does not get to its end after the fight: ' + [D.ride.stage, D.ride.late ? 'late' : '', D.ride.rest.toFixed(1) + ' m to go', 's ' + me.s.toFixed(1), 'd ' + me.d.toFixed(1), 'turned ' + me.off.toFixed(2), me.speed.toFixed(1) + ' m/s', near + ' people near', ...(C.events?.boxes ?? []).filter((o) => Math.hypot(o.u - me.u, o.v - me.v) < 9).map((o) => o.kind)].join(', ')); }
   out.card = document.querySelector('.drivecard')?.innerText ?? ''; out.rank = shown('.drivecard .rank .reach'); out.up = shown('.drivecard .rank.up'); out.again = shown('.drivecard .main'); out.to = L.level; out.rupees = L.rupees;
   D.begin(); out.next = asked; if (begin) C.events.begin = begin;
   C.loud = false; out.muted = !!C.voice({ who: 'driver', text: 'Chalo.' })?.on; C.loud = true; out.says = !!C.voice({ who: 'driver', text: 'Chalo.' })?.on;
