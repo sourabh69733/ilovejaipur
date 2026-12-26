@@ -12,7 +12,7 @@
 import { HALF, CLEAR, KERB, shortest } from './route.js';
 import { weight, settle } from './sway.js';
 import { createCrash } from './crash.js';
-import { createThings } from './things.js';
+import { createThings, CARRIES } from './things.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
 export const CRUISE = 8, FAST = 10; // metres a second: 29 and 36 km/h
@@ -142,9 +142,11 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     if (what === 'near') score.near++; else if (what === 'crash') score.crashes++; else if (what === 'bump') score.bumps++;
     if (more.o && /crash|bump/.test(what)) score.row = score.times = goes = 0; // you hit a vehicle: it starts again
     if (events.length < 40) events.push({ what, ...more });
+    if (what === 'crash' && more.o?.pace && !more.o.empty && CARRIES.includes(more.o.kind)) { more.o.empty = true; const fell = things.spill(more.o); if (fell) knocked(fell); }
   }
   const crash = crashes ? createCrash({ route, me, cars, box, calm, emit }) : null;
   const things = crashes ? createThings({ route, clear: [START, PICKUP, DROP % L] }) : null;
+  const knocked = (o) => { score.broken[o.name] = (score.broken[o.name] ?? 0) + 1; if (o.kind !== 'fruit' && o.kind !== 'brick') emit(o.kind === 'basket' ? 'fruit' : 'knock', { thing: o, at: [o.u, o.v] }); };
   const say = (o, text) => { if (quiet > 0) return; quiet = 3.2; said.push({ from: o, text }); };
 
   /* ---------- you ---------- */
@@ -200,7 +202,12 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     held_up = asks && hypot(me.u - u0, me.v - w0) < 0.6 * dt ? held_up + dt : Math.max(0, held_up - dt * 3);
     crash.passing((o) => route.driven(me.s, o.s, me.d));
     const movers = [[box(me), Math.cos(me.h) * me.speed + me.ku, Math.sin(me.h) * me.speed + me.kv, true], ...cars.filter((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 45).map((o) => [box(o), o.loose ? o.ku : Math.cos(o.h) * o.speed, o.loose ? o.kv : Math.sin(o.h) * o.speed, false, o.loose])];
-    me.speed *= things.step(dt, me, movers, (o) => { score.broken[o.name] = (score.broken[o.name] ?? 0) + 1; things.shake(o); if (o.kind !== 'fruit') emit(o.kind === 'basket' ? 'fruit' : 'knock', { thing: o, at: [o.u, o.v] }); });
+    me.speed *= things.step(dt, me, movers, (o) => { things.shake(o); knocked(o); });
+    for (const o of things.holes) { // one wheel in the hole
+      const x = me.u - o.u, y = me.v - o.v, c = Math.cos(o.h), e = Math.sin(o.h), over = Math.abs(x * c + y * e) < o.long + 0.6 && Math.abs(y * c - x * e) < o.wide + 0.5;
+      if (over && !o.over && Math.abs(me.speed) > 2) { emit('hole', { fast: Math.abs(me.speed), at: [o.u, o.v] }); me.speed *= 0.75; }
+      o.over = over;
+    }
     idle = Math.abs(me.speed) < 0.3 && stage === 'ride' && left() > 6 ? idle + dt : 0;
     if (idle > 6) { idle = -8; emit('still'); }
     against = Math.cos(shortest(me.h - route.at(me.s)[2])) < -0.2 && me.speed > 2 || against < 0 ? against + dt : 0;

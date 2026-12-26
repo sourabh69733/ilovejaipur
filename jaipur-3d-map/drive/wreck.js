@@ -88,6 +88,7 @@ export function createWreck({ phone, still, group, mine, geometry }) {
       if (things) for (const o of things.list) {
         const x = o.v - gx, z = -o.u - gz, on = x * dx + z * dz;
         if (Math.abs(x) + Math.abs(z) > SEEN || on < -1 || Math.abs(x * dz - z * dx) > on * 1.6 + 3 || (o.kind === 'fruit' && on > SEEN * 0.6)) continue;
+        if (o.gone) continue;
         const look = LOOKS[o.kind], tall = o.kind === 'chair' || o.kind === 'barricade' || look.round;
         base.makeRotationY(Math.atan2(Math.cos(o.h), Math.sin(o.h)));
         if (o.roll) base.multiply(tall ? turn.makeRotationZ(o.roll) : turn.makeRotationX(o.roll));

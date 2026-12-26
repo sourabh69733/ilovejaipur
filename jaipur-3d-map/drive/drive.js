@@ -122,6 +122,7 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
       if (e.what === 'bump') { wreck.puff(e.at, 7, false, 2.5); wreck.jolt(e.fast, way, e.fast > 2.5 ? 0.3 : 0); if (!still && e.fast > 2.5) hold = 0.05; react('bump', facts); }
       if (e.what === 'crash') { wreck.puff(e.at, 26, false, 5); wreck.puff(e.at, 12, true, 3); wreck.jolt(e.fast, way, 0.8); wreck.dent(from, [-way[0], -way[1]], e.fast); if (!still) hold = 0.09; show('Crash!', true); react('crash', facts); }
       if (e.thing) { const heavy = e.thing.kind === 'barricade'; wreck.puff(e.at, 5, true, 2.5); wreck.jolt(heavy ? 4 : 1.2, [1, 0], heavy ? 0.2 : 0); if (heavy) wreck.puff(e.at, 8, false, 3); if (popped < 0.5) show(`+₹${e.points}`); react('broke', { ...facts, what: e.thing.name }); }
+      if (e.what === 'hole') { wreck.puff(e.at, 8, true, 2); wreck.jolt(e.fast * 0.6, [1, 0.4], 0.4); react('bump', { ...facts, victim: null }); }
       if (e.what === 'stopped') heard('stopped', { ...facts, what: e.box.kind });
       if (e.what === 'wrong') react('wrongSide', facts);
       if (e.what === 'still') react('still', { ...facts, seconds: 6 });

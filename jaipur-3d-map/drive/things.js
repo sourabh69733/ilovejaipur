@@ -1,17 +1,20 @@
-// What stands by the road to be knocked over in manual: crates, baskets of fruit, plastic chairs, barricades. Where it stands and
-// how it flies, bounces and rolls. Only sums; wreck.js draws it. u, v as on the road, y up, all to the middle of the thing.
+// What can be knocked over in manual. Nothing stands in the lane without a reason: barricades and bricks where the road is dug up, and
+// crates and fruit that fall off a vehicle when you hit it. Where it is and how it flies, bounces and rolls. Only sums; wreck.js draws it. u, v as on the road, y up, all to the middle of the thing.
 import { HALF } from './route.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
-const WOOD = ['#A9773F', '#8E6232', '#BC8A4E'], FRUIT = [['#E8821E', 'orange'], ['#C8372D', 'tomato'], ['#E9B429', 'mango'], ['#5E8F3A', 'guava']], CHAIR = ['#C23B3B', '#2C6FA8', '#E9E4D8', '#3C8A5A'];
+const WOOD = ['#A9773F', '#8E6232', '#BC8A4E'], FRUIT = [['#E8821E', 'orange'], ['#C8372D', 'tomato'], ['#E9B429', 'mango'], ['#5E8F3A', 'guava']], BRICK = ['#A5482F', '#B55A3A', '#94402B'];
+const DUG = [113, 150, 604, 642], LOADS = 8; // metres along the route, all round Badi Chaupar
+export const CARRIES = ['rickshaw', 'auto', 'scooter2'];
 // Half sizes [along, up, across], and its boxes: [x, y, z, half sizes, colour]. Without boxes it is one box, or a ball if round
 export const LOOKS = {
   slat: { half: [0.24, 0.05, 0.016] }, floor: { half: [0.24, 0.016, 0.2] },
   basket: { half: [0.27, 0.13, 0.27], round: true }, fruit: { half: [0.062, 0.062, 0.062], round: true },
+  brick: { half: [0.11, 0.035, 0.055] }, hole: { half: [1.15, 0.008, 0.62] }, earth: { half: [0.42, 0.3, 0.42], round: true },
   chair: { half: [0.22, 0.42, 0.22], boxes: [[0, 0, 0, 0.22, 0.025, 0.22], [-0.2, 0.22, 0, 0.022, 0.2, 0.21], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => [x * 0.18, -0.22, z * 0.18, 0.022, 0.2, 0.022]), [0, 0.17, 0.21, 0.18, 0.018, 0.02], [0, 0.17, -0.21, 0.18, 0.018, 0.02]] },
   barricade: { half: [0.2, 0.55, 0.75], boxes: [[0, 0.38, 0, 0.03, 0.15, 0.75, '#E3B22A'], [0, -0.02, 0, 0.03, 0.12, 0.75, '#B7322B'], ...[1, -1].flatMap((z) => [[0, 0, z * 0.62, 0.03, 0.55, 0.03, '#5B5B5B'], [0, -0.52, z * 0.62, 0.2, 0.03, 0.03, '#5B5B5B']])] },
 };
-const HEAVY = { barricade: 0.82, chair: 0.95, basket: 0.96, slat: 0.985 }; // how much of your speed is left
+const HEAVY = { barricade: 0.82, chair: 0.95, basket: 0.96, slat: 0.985, brick: 0.985 }; // how much of your speed is left
 
 // clear: places on the route to keep free, as somebody gets in or out there
 export function createThings({ route, clear, seed = 20260 }) {
@@ -28,17 +31,19 @@ export function createThings({ route, clear, seed = 20260 }) {
     add('basket', s, d, 0.13, { color: pick(WOOD), name: 'basket' });
     for (let k = 0; k < 9; k++) { const a = k * 2.4, r = k ? 0.05 + 0.045 * Math.sqrt(k) : 0; add('fruit', s + Math.cos(a) * r, d + Math.sin(a) * r, 0.27 + (k < 3 ? 0.07 : 0), { color, name }); }
   };
-  const free = (s) => clear.every((c) => Math.abs(route.ahead(c, s)) > 11);
-  let kind = 0;
-  for (let s = 6; s < route.length; s += 11 + rnd() * 7) {
-    const [a, b] = route.sides(s);
-    if (!free(s) || Math.abs(route.bend(s)) > 0.12) continue;
-    if (Math.min(-a, b) > 3) { add('barricade', s, rnd() < 0.5 ? a - 0.1 : b + 0.1, 0.55, { turn: (rnd() - 0.5) * 0.3 }); continue; }
-    if (a > -1.9) continue; // the traffic needs all of it
-    const d = (more = 0) => a - 0.3 - more - rnd() * 0.12;
-    if (kind % 3 === 0) { basket(s, d()); basket(s + 0.75, d(0.1)); if (rnd() < 0.6) basket(s + 1.5, d()); } else if (kind % 3 === 1) { crate(s, d(), 0, rnd() * 0.3); crate(s + 0.7, d(0.1), 0, rnd() * 0.4); crate(s + 0.3, d(0.1), 0.29, rnd() * 0.5); } else for (let k = 0; k < 3; k++) add('chair', s + k * 0.85, d(0.05), 0.42, { color: pick(CHAIR), turn: rnd() * 6.3 });
-    kind++;
+  // Where the road is dug up, at the edge of the square and out of the traffic's way: a hole, the earth and the bricks from it, a barricade before and behind
+  const holes = [];
+  for (const s of DUG) {
+    const at = route.wrap(s), d = route.sides(at)[0] - 0.35;
+    if (clear.some((c) => Math.abs(route.ahead(c, at)) < 14)) continue;
+    const [u, v, h] = route.at(at, d); holes.push({ s: at, d, u, v, h, long: 1.15, wide: 0.62, over: false });
+    add('hole', at, d, 0.008, { fixed: true, color: '#4A3626' });
+    for (const [along, aside, size] of [[1.75, -0.3, 1], [1.95, 0.25, 0.7]]) add('earth', at + along, d + aside, 0.05, { fixed: true, color: '#7A5A3C', half: [0.42 * size, 0.3 * size, 0.42 * size] });
+    for (let k = 0; k < 14; k++) add('brick', at - 1.75 + (k % 3) * 0.24 - 0.24, d - 0.3 + (Math.floor(k / 3) % 2) * 0.13, 0.035 + Math.floor(k / 6) * 0.07, { color: BRICK[k % 3], turn: (rnd() - 0.5) * 0.2 });
+    add('barricade', at - 2.5, d, 0.55, { turn: (rnd() - 0.5) * 0.25 }); add('barricade', at + 2.9, d, 0.55, { turn: (rnd() - 0.5) * 0.25 });
   }
+  // What the vehicles carry: it is nowhere until you hit one hard, then it falls off
+  const loads = Array.from({ length: LOADS }, (_, k) => { const from = list.length; if (k % 2) crate(0, 0, 0, 0); else basket(0, 0); const load = list.slice(from); for (const o of load) Object.assign(o, { gone: true, at: [o.u - load[0].u, o.y, o.v - load[0].v] }); return load; });
   const low = (o) => { const [x, y, z] = o.half; return LOOKS[o.kind].round ? y : Math.abs(Math.cos(o.roll)) * y + Math.abs(Math.sin(o.roll)) * (o.kind === 'chair' || o.kind === 'barricade' ? x : z); };
 
   function step(o, dt) {
@@ -57,13 +62,20 @@ export function createThings({ route, clear, seed = 20260 }) {
     if (down && v < 0.06 && Math.abs(o.vy) < 0.3 && Math.abs(o.tumble) < 0.2) { o.up = false; o.vu = o.vv = o.vy = o.spin = o.tumble = 0; }
   }
   const things = {
-    list,
+    list, holes,
+    // A load falls off a vehicle that was hit: thrown on with what it was going. What fell, or nothing if there is none left
+    spill({ u, v, h, ku, kv }) {
+      const load = loads.shift(); if (!load) return null;
+      for (const o of load) { const [x, y, z] = o.at, c = Math.cos(h), e = Math.sin(h); Object.assign(o, { gone: false, up: true, moved: true, hit: true, s: route.find(u, v).s, u: u + c * x - e * z, v: v + e * x + c * z, y: 1.1 + y, h: h + rnd(), vu: ku * (0.7 + rnd() * 0.5) + (rnd() - 0.5) * 2, vv: kv * (0.7 + rnd() * 0.5) + (rnd() - 0.5) * 2, vy: 1.5 + rnd() * 2.5, spin: (rnd() - 0.5) * 8, tumble: (rnd() - 0.5) * 10 }); }
+      return load[0];
+    },
     reset() { for (const o of list) { [o.u, o.v, o.y, o.h] = o.home; Object.assign(o, { roll: 0, vu: 0, vv: 0, vy: 0, spin: 0, tumble: 0, up: false, hit: false, moved: false }); if (o.part) o.part.hit = false; } },
     // movers: [box, speed u, speed v, whether it is you, whether it was hit and slides]. hit(o): you knocked it over, once for each. How much of your speed is left
     step(dt, me, movers, hit) {
       let left = 1;
       const rough = movers.filter((m) => m[3] || m[4]); // you, and what slides. The rest of the traffic only meets what already lies about
       for (const o of list) {
+        if (o.gone || o.fixed) continue;
         if (Math.abs(o.u - me.u) + Math.abs(o.v - me.v) > 70) { if (o.up) step(o, dt); continue; }
         for (const [b, vu, vv, mine] of o.hit || o.up || o.moved ? movers : rough) {
           const x = o.u - b[0], y = o.v - b[1];
@@ -81,6 +93,6 @@ export function createThings({ route, clear, seed = 20260 }) {
     },
   };
   // What lies on or leans against something that was hit falls too
-  things.shake = (o) => { for (const q of list) if (!q.up && q !== o && Math.abs(q.u - o.u) + Math.abs(q.v - o.v) < 0.55 && q.y > 0.15) Object.assign(q, { up: true, moved: true, vu: o.vu * (0.3 + rnd() * 0.5), vv: o.vv * (0.3 + rnd() * 0.5), vy: 0.6 + rnd() * 2, spin: (rnd() - 0.5) * 7, tumble: (rnd() - 0.5) * 8 }); };
+  things.shake = (o) => { for (const q of list) if (!q.up && !q.gone && !q.fixed && q !== o && Math.abs(q.u - o.u) + Math.abs(q.v - o.v) < 0.55 && q.y > 0.15) Object.assign(q, { up: true, moved: true, vu: o.vu * (0.3 + rnd() * 0.5), vv: o.vv * (0.3 + rnd() * 0.5), vy: 0.6 + rnd() * 2, spin: (rnd() - 0.5) * 7, tumble: (rnd() - 0.5) * 8 }); };
   return things;
 }
