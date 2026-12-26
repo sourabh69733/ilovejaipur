@@ -11,21 +11,24 @@ import * as painted from '../../jaipur-3d-map/lines/painted.js';
 import unsure from '../../jaipur-3d-map/lines/unsure.js';
 import { memory, ending } from '../../jaipur-3d-map/lines/memory.js';
 import { wishes } from '../../jaipur-3d-map/lines/wishes.js';
+import { footpath } from '../../jaipur-3d-map/lines/footpath.js';
 import { exchanges } from '../../jaipur-3d-map/lines/exchanges.js';
-import { createLines, linesFor, filled, waysOf, swearsIn, COMMON, RARE, CONVOY, WISHES, MOMENTS, PASSENGERS, WHO } from '../../jaipur-3d-map/lines/lines.js';
+import { createLines, linesFor, filled, waysOf, swearsIn, COMMON, RARE, CONVOY, WISHES, FOOTPATH, ASIDE, STALLS, OWNERS, MOMENTS, PASSENGERS, WHO } from '../../jaipur-3d-map/lines/lines.js';
 
 const LONGEST = 45, LONGEST_MEANING = 55, MODES = ['full', 'shareef'];
-const MOST = 991; // lines in all. A new one has to be better than an old one, which then goes
-const EACH = { common: 5, rare: 3, convoy: 1, wish: 2 }, TOURIST = { common: 3, rare: 2, convoy: 2, wish: 2 }; // how many each passenger has for a moment. The tourist has only their own
+const MOST = 1200; // lines in all. A new one has to be better than an old one, which then goes
+const EACH = { common: 5, rare: 3, convoy: 1, footpath: 1, wish: 2 }, TOURIST = { common: 3, rare: 2, convoy: 2, footpath: 1, wish: 2 }; // how many each passenger has for a moment. The tourist has only their own
 // Swearing in both languages, for the clean lines. An insult counts, a mild 'uff' does not
 const SWEARING = /ch[uo]d|chut(?!t|ney)|gaand|gand\b|bhosd|bhench|madarch|behen ke|\bla[uv]d|\blod[eua]\b|jhaa?n?t(?!k)|\btatt[eo]n?\b|\bhara+m|\bsaal[ae]\b|kamin[ea]|\bkutt[aei]\b|\bghanta\b|\bpel\b|\bphat[ia]?\b|bhaad mein|suhaagraat|fuck|shit|\barse|\bass\b|dick|cunt|bastard|\bsod\b|\bballs\b|\bhell\b|damn|screw|bitch|virgin|\bpubes?\b/i;
 // What events/ says, all of it: see events.said. One of these that is not known stops the ride, so a new one goes in here as well
 const EVENTS = 'cow cow-wait cow-horn cow-leaves baraat baraat-wait baraat-beat baraat-off baraat-open baraat-groom baraat-bolts convoy convoy-cars convoy-empty convoy-over convoy-gap convoy-cut ambulance ambulance-through ambulance-held pothole pothole-salute pothole-moon scooter scooter-past erickshaw erickshaw-stop erickshaw-go monkey monkey-on monkey-fare monkey-snack'.split(' ');
+// And what footpath/ says, all of it: the moments in its stalls.js, sums.js, people.js and bikes.js. No line for the uncle who floats, on purpose
+const STREETSIDE = 'chai fruit cloth sari crates hen pots last-pot sabzi panipuri mojris chappal quilts scooter dominoes pigeons cart cards balloons dive hang fist uncle'.split(' ').map((m) => `footpath-${m}`);
 const PROTECTED = /bhidu|jhakaa?s/i; // catchphrases a court has protected
 
 const problems = [], wrong = (text) => problems.push(text);
 const headline = (voice) => ({ headline: voice });
-const VOICES = { ...passengers, ...cab, ...street, slogans: painted.slogans, ...Object.fromEntries(Object.entries(wishes).map(([who, w]) => [`${who} wishes`, w])), clean: headline(painted.headlines.clean), wreck: headline(painted.headlines.wreck) };
+const VOICES = { ...passengers, ...cab, ...street, ...Object.fromEntries(Object.entries(footpath).map(([who, voice]) => [Object.hasOwn(OWNERS, who) ? who : `${who} on the footpath`, Object.fromEntries(Object.entries(voice).map(([m, g]) => [`footpath-${m}`, g]))])), slogans: painted.slogans, ...Object.fromEntries(Object.entries(wishes).map(([who, w]) => [`${who} wishes`, w])), clean: headline(painted.headlines.clean), wreck: headline(painted.headlines.wreck) };
 const plain = (marked) => marked.replace(/[[\]]/g, '');
 // What people say to each other, as [where, kind, the way of saying it]
 const KINDS = ['both', ...MODES];
@@ -51,7 +54,7 @@ if (what === 'unsure') {
 /* ---------- every line ---------- */
 const seen = new Map();
 let count = 0, horns = 0, talk = 0;
-const alive = new Set(); // what nobody says any more when they have lost
+const alive = new Set(), tothem = new Set(); // what nobody says any more when they have lost, and what is said to a passenger
 const borrowed = new Set([...Object.values(passengers.rider).flatMap((g) => g.full ?? []), ...spoken.flatMap(([, , way]) => way).filter(([who, t]) => who === 'passenger' && swearsIn(t)).map(([, t]) => [t])].map(([t]) => plain(t))); // the swearing of the others, which is not for the aunty
 function look(at, kind, marked, meaning) { // what holds for every line, whoever says it
   const text = plain(marked);
@@ -74,15 +77,16 @@ for (const [who, voice] of Object.entries(VOICES)) for (const [moment, group] of
     for (const line of list) {
       const [marked, meaning, not] = line, text = plain(marked), key = keyOf(marked);
       look(at, kind, marked, meaning);
-      if (line.length > 3 || not !== undefined && not !== 'not lost' && !(who === 'rider' && /^not( (aunty|office|student|groom))+$/.test(not))) wrong(`${at}: "${text}" has a third part that is not 'not somebody' or 'not lost'`);
+      if (line.length > 3 || not !== undefined && not !== 'not lost' && not !== 'not empty' && !(who === 'rider' && /^not( (aunty|office|student|groom))+$/.test(not))) wrong(`${at}: "${text}" has a third part that is not 'not somebody', 'not lost' or 'not empty'`);
       if (not === 'not lost') alive.add(text);
+      if (not === 'not empty') tothem.add(text);
       if (seen.has(key)) wrong(`${at}: "${text}" is also said by ${seen.get(key)}`);
       seen.set(key, at);
       if (who.startsWith('tourist') && kind !== 'both') wrong(`${at}: the tourist does not swear`);
     }
   }
 }
-const LONG = { hits: 14, cows: 14, swears: 14, swore: 14, near: 14, fare: 1200 }; // chaudah is the longest number
+const LONG = { hits: 14, cows: 14, swears: 14, swore: 14, near: 14, fare: 1200, bill: 2920 }; // chaudah is the longest number
 for (const [at, kind, way, only] of spoken) {
   if (way.length > 2) wrong(`${at}: ${way.length} lines, and nobody waits for a third`);
   for (const [who, marked, meaning] of way) {
@@ -96,6 +100,8 @@ for (const [at, kind, way, only] of spoken) {
   seen.set(key, at);
 }
 for (const m of memory) for (const on of [m.on].flat()) if (!MOMENTS.includes(on) && !/^(chair|barricade|(cow|baraat|convoy|pothole|scooter|erickshaw|monkey)-[a-z]+)$/.test(on)) wrong(`memory.js: no such moment as ${on}`);
+for (const who of Object.keys(footpath)) for (const m of Object.keys(footpath[who])) if (!STREETSIDE.includes(`footpath-${m}`)) wrong(`footpath.js, ${who}: footpath/ never says ${m}`);
+for (const m of STREETSIDE) if (m !== 'footpath-fruit' && m !== 'footpath-uncle' && !MOMENTS.includes(m)) wrong(`${m} is not a moment`);
 
 /* ---------- no joke too often ---------- */
 const OFTEN = { // a shape, and how many lines may have it
@@ -111,14 +117,14 @@ for (const [two, n] of openings) if (n > ({ 'main gaali': 8, 'gyaarah saal': 6 }
 const table = {};
 for (const moment of MOMENTS) {
   if (moment.startsWith('arrive')) continue; // the ends are in memory.js
-  const least = COMMON.includes(moment) ? 8 : CONVOY.includes(moment) ? 6 : 4;
+  const least = COMMON.includes(moment) ? 8 : CONVOY.includes(moment) || FOOTPATH.includes(moment) || moment === 'pickup' ? 6 : 4;
   table[moment] = {};
   for (const mode of MODES) {
     const all = new Set(Object.keys(WHO).filter((who) => who !== 'slogans').flatMap((who) => linesFor(moment, who, mode).flat()));
     table[moment][mode] = all.size;
     if (all.size < least) wrong(`${moment}, ${mode}: ${all.size} lines, not ${least}`);
-    if (moment !== 'headline') for (const who of PASSENGERS) {
-      const n = linesFor(moment, who, mode).flat().length, enough = (who === 'tourist' ? TOURIST : EACH)[WISHES.includes(moment) ? 'wish' : RARE.includes(moment) ? 'rare' : CONVOY.includes(moment) ? 'convoy' : 'common'];
+    if (moment !== 'headline' && moment !== 'pickup' && !ASIDE.includes(moment)) for (const who of PASSENGERS) {
+      const n = linesFor(moment, who, mode).flat().length, enough = (who === 'tourist' ? TOURIST : EACH)[WISHES.includes(moment) ? 'wish' : RARE.includes(moment) ? 'rare' : CONVOY.includes(moment) ? 'convoy' : FOOTPATH.includes(moment) ? 'footpath' : 'common'];
       if (n < enough) wrong(`${moment}, ${mode}: ${who} has ${n} lines, not ${enough}`);
     }
   }
@@ -216,6 +222,51 @@ for (const mode of MODES) for (const passenger of [null, ...PASSENGERS]) for (le
     if (m === 'convoy-cut' && l.length && !linesFor('dare', l[0].who, mode).flat().some((x) => x.text === l[0].text)) wrong(`${at}: "${l[0].text}" is not for a gap that you took`);
   }
 }
+for (const mode of MODES) for (const passenger of [null, ...PASSENGERS]) for (let seed = 1; seed <= 20; seed++) { // whatever footpath/ says
+  const lines = createLines({ mode, rnd: seeded(seed) }), at = `${passenger}, ${mode}`;
+  lines.begin(passenger);
+  for (const m of STREETSIDE) {
+    let l = [];
+    try { l = lines.react(m, { bill: 500 }); } catch (e) { wrong(`${at}: ${m} from footpath/: ${e.message}`); continue; }
+    if (!l.length !== (m === 'footpath-uncle')) wrong(`${at}: ${l.length} lines at ${m}`);
+  }
+  if (lines.ride.stalls !== STALLS.length || lines.ride.fruit !== 1 || lines.ride.hits !== STALLS.length + 1) wrong(`${at}: the stalls are counted wrongly: ${JSON.stringify(lines.ride)}`);
+}
+const NEEDS = /^(headline|arrive.*|wish|good|bad|won|lost|quit|haggle)$/; // what only comes with somebody in the back
+for (const mode of MODES) { // on the way to the first passenger
+  const at = `nobody in the back, ${mode}`, different = {};
+  for (let ride = 0; ride < 200; ride++) {
+    const lines = createLines({ mode, rnd: seeded(ride) });
+    lines.begin();
+    for (const m of [...MOMENTS.filter((x) => !NEEDS.test(x)), ...EVENTS, 'footpath-fruit']) {
+      const l = lines.react(m);
+      if (!l.length) wrong(`${at}: silence at ${m}`);
+      for (const x of l) { (different[m] ??= new Set()).add(x.text); if (PASSENGERS.includes(x.who)) wrong(`${at}: ${x.who} speaks at ${m}`); if (tothem.has(x.text)) wrong(`${at}: "${x.text}", and to whom?`); }
+    }
+  }
+  for (const m of ['pickup', 'nearMiss', 'bump', 'crash', 'fruit', 'wrongSide', 'still', 'speeding']) if (different[m].size < 6) wrong(`${at}: only ${different[m].size} different lines at ${m}`);
+}
+for (const mode of MODES) for (const m of MOMENTS) for (const l of linesFor(m, 'driver', mode, { passenger: null }).flat()) if (tothem.has(l.text)) wrong(`nobody in the back, ${mode}, ${m}: "${l.text}", and to whom?`);
+for (let seed = 1; seed <= 20; seed++) { // and then they get in
+  const lines = createLines({ rnd: seeded(seed) });
+  lines.begin();
+  expect('start with nobody there is not said by the driver, alone', ((first) => linesFor('pickup', 'driver').flat().some((l) => l.text === first))(lines.react('start')[0].text));
+  lines.react('footpath-chai', { bill: 400 });
+  expect('no tea, and the uncles give marks', lines.react('crash')[0].text === 'Chai nahi, toh number bhi nahi.');
+  lines.board('student');
+  expect('what happened on the way to them is forgotten', lines.ride.hits === 2 && lines.ride.passenger === 'student');
+  expect('they get in without a word about it', /^(Practice|Fitness)\.$/.test(lines.react('start')[1]?.text));
+  expect('nobody asks about the bill', until(lines, 'footpath-pots', { bill: 1450 }, /1450/, 2));
+  const end = lines.react('arriveBad', { fare: 200, bill: 2350 });
+  expect('the bill is not in the end', end.length === 3 && /2350/.test(end[1].text) && end[2].who === 'student');
+  lines.begin(); lines.board('student');
+  expect('the bill and the stalls go on into the next ride', lines.ride.stalls === 0 && !/2350/.test(lines.react('arriveGood', { fare: 200 })[1].text));
+  const again = []; for (let k = 0; k < 5; k++) { lines.begin(); again.push(...lines.react('near'), ...lines.react('footpath-pots'), ...lines.react('footpath-cloth'), ...lines.react('footpath-sabzi')); }
+  for (const find of [/^Khaali jaa/, /^Teen dukaan/]) expect(`${find} in every ride`, again.filter((l) => find.test(l.text)).length <= 1);
+  lines.begin();
+  expect('the chaiwala forgets his kettle', /NAYA/.test(lines.react('footpath-chai')[0].text));
+}
+if (!throws(() => createLines().board('anty'))) wrong('a wrong name gets in');
 { const lines = createLines({ rnd: seeded(1) }); lines.begin(); expect('nobody in the back, and they want something', WISHES.every((m) => !lines.react(m).length)); }
 for (const mode of MODES) for (const passenger of PASSENGERS) { // many rides, whatever happens
   const at = `${passenger}, ${mode}`, lines = createLines({ mode, rnd: seeded(passenger.length * 7 + mode.length) }), dice = seeded(99), cars = [{}, {}, {}, {}];
@@ -223,10 +274,10 @@ for (const mode of MODES) for (const passenger of PASSENGERS) { // many rides, w
   let sayings = 0, catches = 0, sworn = 0;
   for (let ride = 0; ride < 60; ride++) {
     lines.begin(passenger);
-    const all = [lines.react('start'), lines.react('wish')], shuffled = [...things, 'good', 'bad', 'good', 'bad'].sort(() => dice() - 0.5).slice(0, 16), over = dice() < 0.5 ? 'won' : 'lost';
+    const all = [lines.react('start'), lines.react('wish')], shuffled = [...[...things, 'good', 'bad', 'good', 'bad'].sort(() => dice() - 0.5).slice(0, 14), ...[...STREETSIDE].sort(() => dice() - 0.5).slice(0, 5)].sort(() => dice() - 0.5), over = dice() < 0.5 ? 'won' : 'lost';
     shuffled.splice(Math.floor(dice() * 17), 0, over);
     let lostAt = Infinity;
-    for (const m of shuffled) { if (m === 'lost') lostAt = all.length; const near = dice() < 0.5, l = lines.react(m, { victim: dice() < 0.2 ? null : cars[Math.floor(dice() * 4)], seconds: 5, around: near ? undefined : [] }); all.push(l); if (l.length > 2) wrong(`${at}: ${l.length} lines at ${m}`); if (!near && l.some((x) => x.who === 'uncles' || x.who === 'constable')) wrong(`${at}: somebody speaks who is not there, at ${m}`); }
+    for (const m of shuffled) { if (m === 'lost') lostAt = all.length; const near = dice() < 0.5, l = lines.react(m, { victim: dice() < 0.2 ? null : cars[Math.floor(dice() * 4)], seconds: 5, around: near ? undefined : [] }); all.push(l); if (l.length > 2) wrong(`${at}: ${l.length} lines at ${m}`); if (!near && l.some((x) => x.who === 'constable' || x.who === 'uncles' && !/chai|cards/.test(m))) wrong(`${at}: somebody speaks who is not there, at ${m}`); }
     all.push(lines.react(dice() < 0.5 ? 'arriveGood' : 'arriveBad', { fare: 150 }));
     for (const l of all.slice(lostAt).flat()) if (alive.has(l.text)) wrong(`${at}: "${l.text}" after it was lost`);
     const flat = all.flat(), texts = flat.map((l) => l.text);
