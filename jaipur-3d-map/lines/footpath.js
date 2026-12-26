@@ -29,7 +29,7 @@ export const footpath = {
   porter: {
     crates: {
       both: [
-        ['Likha tha: sambhaal ke. Padhna nahi aata?', "It said: handle with care. Can't you read?"],
+        ['Sambhaal ke likha tha! Padha nahi?', "It said: handle with care! Didn't you read it?"],
       ],
       full: [['Unloading main karta hoon, chutiye!', 'Unloading is MY job, fucker!']],
       shareef: [['Unloading mera kaam hai!', 'Unloading is MY job!']],
@@ -40,7 +40,7 @@ export const footpath = {
     pots: {
       both: [
         ['Chaalis saal ke matke the! CHAALIS!', 'That was forty years of pots! FORTY!'],
-        ['Ungli se baja ke dekhte hain! Auto se nahi!', 'You test a pot with your finger! Not with an auto!'],
+        ['Ungli se bajate hain! Auto se nahi!', 'You tap a pot with your finger! Not with an auto!'],
       ],
       full: [['Haath se banaye the, madarchod! Haath se!', 'I made them by hand, motherfucker! By HAND!']],
       shareef: [['Ek ek haath se banaya tha! Haath se!', 'I made every one by hand! By HAND!']],
@@ -55,7 +55,7 @@ export const footpath = {
       both: [
         ['Dhaniya free deti hoon. Baaki ke paise de!', 'The coriander is free. Now pay for the rest!'],
       ],
-      full: [['Lauki se maarungi, kamine! Sabse lambi se!', "I'll hit you with a gourd, you sod! The longest one!"]],
+      full: [['Lauki se maarungi, kamine! Lambi se!', "I'll hit you with a gourd, you sod! A long one!"]],
       shareef: [['Lauki se maarungi! Sabse lambi wali se!', "I'll hit you with a gourd! The longest one!"]],
     },
   },
@@ -65,7 +65,7 @@ export const footpath = {
         ['Ek plate mein chhe aati hain! Chhe!', 'A plate is six! SIX!'],
         ['Teekha ya meetha? Pehle bolna tha!', 'Spicy or sweet? You should have said!'],
       ],
-      full: [['Line mein lag, bhosdike! Sab lagte hain!', 'Join the queue, motherfucker! Everybody does!']],
+      full: [['Line mein lag, bhosdike! LINE MEIN!', 'Join the queue, motherfucker! The QUEUE!']],
       shareef: [['Line mein lago! Sab lagte hain!', 'Join the queue! Everybody does!']],
     },
   },
@@ -75,7 +75,7 @@ export const footpath = {
         ['Number toh bata! Saat ya aath?', 'At least tell me your size! Seven or eight?'],
         ['Baarah jodi thi. Ab sab single hain.', 'They were twelve pairs. Now they are all single.'],
       ],
-      full: [['Joota chahiye tha? Le, bhosdike! LE!', 'You wanted a shoe? HERE, motherfucker! HERE!']],
+      full: [['Joota chahiye? Le, bhosdike!', 'You want a shoe? HERE, motherfucker!']],
       shareef: [['Joota chahiye tha? Le! Sab le!', 'You wanted a shoe? HERE! Have them all!']],
     },
     chappal: {
@@ -96,7 +96,7 @@ export const footpath = {
   feeder: { // she feeds the pigeons
     pigeons: {
       both: [['Ek ek ko naam se bulaya tha maine!', 'I had called every one of them by name!']],
-      full: [['Kabootar uda diye, kamine! Ab daana tu kha!', 'You scared them off, you sod! Now YOU eat the grain!']],
+      full: [['Uda diye, kamine! Ab daana tu kha!', 'You scared them off, you sod! Now YOU eat the grain!']],
       shareef: [['Kabootar uda diye! Ab daana tu kha!', 'You scared them off! Now YOU eat the grain!']],
     },
   },
@@ -106,7 +106,7 @@ export const footpath = {
         ['Ruk! Tu nahi, thela! RUK!', 'Stop! Not you, the cart! STOP!'],
         ['Har maal pachaas! Udta hua bhi!', 'Everything fifty rupees! The flying ones too!'],
       ],
-      full: [['Thela tujhse achha chal raha hai, chutiye!', 'My cart drives better than you, fucker!']],
+      full: [['Thela tujhse achha chalta hai, chutiye!', 'My cart drives better than you, fucker!']],
       shareef: [['Thela tujhse achha chal raha hai!', 'My cart drives better than you!']],
     },
   },
@@ -115,7 +115,7 @@ export const footpath = {
       both: [
         ['Gubbare le lo! ...Upar aake le lo!', 'Balloons! ...Come up here and get them!'],
       ],
-      full: [['Dekh, bhosdike! Main ud raha hoon! UD!', 'Look, motherfucker! I am flying! FLYING!']],
+      full: [['Bhosdike! Main ud raha hoon!', "Motherfucker! I'm flying!"]],
       shareef: [['Arey dekho! Main ud raha hoon! UD!', 'Hey, look! I am flying! FLYING!']],
     },
   },
@@ -159,7 +159,7 @@ export const footpath = {
         ['Ab number nahi. Ab chappal milegi.', 'No marks this time. This time you get my sandal.'],
         ['Meri chai bach gayi. Dukaan nahi.', 'My tea is safe. The stall is not.'],
       ],
-      full: [['Koi aur dukaan thokta, chutiye! Yeh nahi!', 'Any other stall, fucker! Not THIS one!']],
+      full: [['Chai ki dukaan, chutiye? CHAI KI?', 'The tea stall, fucker? The TEA stall?']],
       shareef: [['Koi aur dukaan thokta! Yeh nahi!', 'Any other stall! Not THIS one!']],
     },
     cloth: { both: [['Meri biwi se jaldi pasand kar li.', 'He chose faster than my wife does.']] },
@@ -251,10 +251,10 @@ export const footpath = {
     sabzi: { both: [['Ruk! Bhaav toh poochne de!', 'Stop! Let me ask the price first!']] },
   },
   office: {
-    quilts: { both: [['Sir, awaaz dabi hui hai? Razai hai, sir.', "I sound muffled, sir? It's a quilt, sir."]] },
+    quilts: { both: [['Awaaz dabi hui hai? Razai hai, sir.', "I sound muffled, sir? It's a quilt, sir."]] },
   },
   student: {
-    hen: { both: [['Pakad le, bhai! Hostel mein dinner ho gaya!', "Catch her, bro! That's dinner at the hostel!"]] },
+    hen: { both: [['Pakad, bhai! Hostel ka dinner hai!', "Catch her, bro! That's dinner at the hostel!"]] },
   },
   groom: {
     mojris: { both: [['Joote mil gaye! Saaliyon se pehle!', "I've got shoes! Before the bride's sisters did!"]] },
