@@ -1,30 +1,30 @@
 // What each passenger wants from the ride, and whether you manage it. Only sums, so that Node can test it
-// (tools/3d-tiles/check-wishes.mjs). Tried with scripted drivers: a careful one takes 81 s and hits nothing hard, a quick one 63 s.
+// (tools/3d-tiles/check-wishes.mjs). Tried with scripted drivers: a careful one takes 58 s and hits nothing hard, a quick one 44 s.
 const JAR = { crash: 40, bump: 8, hole: 10 }, EXCUSE = { crash: 10, bump: 2, hole: 2 }; // what is left of a jar of 100, and seconds an excuse is worth
-const HARD = 30, INTIME = 68, LATE = 100, CLOSE = 5; // km/h into something, seconds, seconds, close passes
+const HARD = 27, INTIME = 50, LATE = 75, CLOSE = 3; // km/h into something, seconds, seconds, close passes
 export const TIP = 100; // rupees more if you manage it
 
 const KINDS = {
   // The biggest crash, for a clip
   student: { goal: `Crash at ${HARD} km/h, for the clip`, label: 'Crash', won: 'The clip goes viral', lost: 'Too gentle: no clip',
     hit(w, what, fast) { if (what !== 'crash') return; const v = Math.round(fast * 3.6); if (v > w.count) w.count = v; if (w.count >= HARD) w.settle('won'); else w.news.push('bad'); },
-    on(w, time, rest) { if (rest < 230 && !w.count) w.once('bad'); }, value: (w) => w.count / HARD, text: (w) => `${w.count}/${HARD} km/h`, end: () => 'lost' },
+    on(w, time, rest) { if (rest < 150 && !w.count) w.once('bad'); }, value: (w) => w.count / HARD, text: (w) => `${w.count}/${HARD} km/h`, end: () => 'lost' },
   // A jar of pickle, thirty years old
   aunty: { goal: 'Do not break the pickle jar', label: 'Pickle jar', won: 'The pickle lives', lost: 'The pickle is gone',
     hit(w, what, fast) { if (what === 'bump' && fast < 2.5) return; w.count += JAR[what] ?? 0; if (w.count >= 100) w.settle('lost'); else if (w.count > 60) w.once('bad', 2); else if (w.count > 25) w.once('bad'); },
-    on(w, time, rest) { if (rest < 230 && w.count <= 25) w.once('good'); }, value: (w) => 1 - w.count / 100, text: (w) => `${Math.max(0, 100 - w.count)}%`, end: () => 'won' },
+    on(w, time, rest) { if (rest < 150 && w.count <= 25) w.once('good'); }, value: (w) => 1 - w.count / 100, text: (w) => `${Math.max(0, 100 - w.count)}%`, end: () => 'won' },
   // His wedding starts without him
   groom: { goal: `Be there in ${INTIME} seconds, or the wedding is off`, label: 'Wedding', won: 'He made it to his wedding', lost: 'His cousin got married instead',
-    on(w, time, rest) { w.count = time; const left = INTIME - time; if (left <= 0) w.settle('lost'); else if (left < 25 && rest > left * 9) w.once('bad'); else if (rest < 90 && left > 10) w.once('good'); },
+    on(w, time, rest) { w.count = time; const left = INTIME - time; if (left <= 0) w.settle('lost'); else if (left < 18 && rest > left * 9) w.once('bad'); else if (rest < 90 && left > 10) w.once('good'); },
     value: (w) => 1 - w.count / INTIME, text: (w) => `${Math.max(0, Math.ceil(INTIME - w.count))} s`, end: () => 'won' },
   // Close to everything
   tourist: { goal: `Pass ${CLOSE} times very close`, label: 'Close passes', won: 'Five stars from the tourist', lost: 'Not close enough: one star',
-    hit(w, what) { if (what !== 'near') return; w.count++; if (w.count >= CLOSE) w.settle('won'); else if (w.count === 3) w.once('good'); },
-    on(w, time, rest) { if (rest < 230 && w.count < 2) w.once('bad'); }, value: (w) => w.count / CLOSE, text: (w) => `${w.count} of ${CLOSE}`, end: () => 'lost' },
+    hit(w, what) { if (what !== 'near') return; w.count++; if (w.count >= CLOSE) w.settle('won'); else if (w.count === 2) w.once('good'); },
+    on(w, time, rest) { if (rest < 150 && w.count < 1) w.once('bad'); }, value: (w) => w.count / CLOSE, text: (w) => `${w.count} of ${CLOSE}`, end: () => 'lost' },
   // Late, and with an excuse. Every crash is a good one
   office: { goal: `Get him there ${LATE} seconds late. Crashes are excuses`, label: 'Late enough', won: 'Meeting cancelled', lost: 'He was on time, sadly',
     hit(w, what, fast) { if (what === 'bump' && fast < 2.5) return; w.extra += EXCUSE[what] ?? 0; },
-    on(w, time, rest) { w.count = time + w.extra; if (w.count >= LATE) w.once('good'); else if (rest < 150 && w.count < LATE * 0.7) w.once('bad'); }, value: (w) => w.count / LATE, text: (w) => `${Math.floor(w.count)} of ${LATE} s`, end: (w) => (w.count >= LATE ? 'won' : 'lost') },
+    on(w, time, rest) { w.count = time + w.extra; if (w.count >= LATE) w.once('good'); else if (rest < 100 && w.count < LATE * 0.7) w.once('bad'); }, value: (w) => w.count / LATE, text: (w) => `${Math.floor(w.count)} of ${LATE} s`, end: (w) => (w.count >= LATE ? 'won' : 'lost') },
 };
 export const WHO = Object.keys(KINDS); // in the order they come
 

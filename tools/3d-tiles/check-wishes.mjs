@@ -20,7 +20,7 @@ const quick = (pace) => (t, r, ride) => { // full gas, to the side with more roo
 const PEOPLE = { careful: M.sensible, quick: quick(12), wild: (t, r, ride) => (ride.stage === 'ride' && ride.rest > 40 ? { steer: Math.sin(t * 2.2) > 0 ? 1 : -1, gas: true } : M.sensible(t, r, ride)) };
 const times = Object.fromEntries(Object.keys(PEOPLE).map((n) => [n, []])), won = Object.fromEntries(WHO.map((who) => [who, {}]));
 for (const [name, f] of Object.entries(PEOPLE)) for (let seed = 1; seed <= many; seed++) {
-  let k = seed * 7919, t = 0; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }, ride = createRide({ route, rnd, many: [35, 50, 74][seed % 3], crash: true }), wishes = WHO.map(createWish), street = createSums({ route, rnd, keep: ride.keep });
+  let k = seed * 7919, t = 0; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }, ride = createRide({ route, rnd, many: [35, 50, 74][seed % 3], crash: true, aboard: true }), wishes = WHO.map(createWish), street = createSums({ route, rnd, keep: ride.keep });
   street.begin({ ride: 1 + seed % 6, seconds: 62 });
   while (ride.stage !== 'done' && t < 300) {
     street.step(1 / 60, ride.me, ride.cars); const { boxes, more } = outside(route, ride.me, street);
