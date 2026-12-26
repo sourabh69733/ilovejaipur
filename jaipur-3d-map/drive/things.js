@@ -4,13 +4,14 @@ import { HALF } from './route.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
 const WOOD = ['#A9773F', '#8E6232', '#BC8A4E'], FRUIT = [['#E8821E', 'orange'], ['#C8372D', 'tomato'], ['#E9B429', 'mango'], ['#5E8F3A', 'guava']], BRICK = ['#A5482F', '#B55A3A', '#94402B'];
-const DUG = [113, 150, 604, 642], LOADS = 8; // metres along the route, all round Badi Chaupar
+const DUG = [113, 150, 604, 642], LOADS = 8, SHED = { wheel: 4, panel: 8, bumper: 5, mirror: 4, glass: 18 }; // metres along the route, all round Badi Chaupar
 export const CARRIES = ['rickshaw', 'auto', 'scooter2'];
 // Half sizes [along, up, across], and its boxes: [x, y, z, half sizes, colour]. Without boxes it is one box, or a ball if round
 export const LOOKS = {
   slat: { half: [0.24, 0.05, 0.016] }, floor: { half: [0.24, 0.016, 0.2] },
   basket: { half: [0.27, 0.13, 0.27], round: true }, fruit: { half: [0.062, 0.062, 0.062], round: true },
   brick: { half: [0.11, 0.035, 0.055] }, hole: { half: [1.15, 0.008, 0.62] }, earth: { half: [0.42, 0.3, 0.42], round: true },
+  wheel: { half: [0.19, 0.19, 0.06], round: true }, panel: { half: [0.3, 0.012, 0.2] }, bumper: { half: [0.04, 0.05, 0.55] }, mirror: { half: [0.05, 0.08, 0.1] }, glass: { half: [0.05, 0.008, 0.035] }, // what comes off a vehicle
   chair: { half: [0.22, 0.42, 0.22], boxes: [[0, 0, 0, 0.22, 0.025, 0.22], [-0.2, 0.22, 0, 0.022, 0.2, 0.21], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => [x * 0.18, -0.22, z * 0.18, 0.022, 0.2, 0.022]), [0, 0.17, 0.21, 0.18, 0.018, 0.02], [0, 0.17, -0.21, 0.18, 0.018, 0.02]] },
   barricade: { half: [0.2, 0.55, 0.75], boxes: [[0, 0.38, 0, 0.03, 0.15, 0.75, '#E3B22A'], [0, -0.02, 0, 0.03, 0.12, 0.75, '#B7322B'], ...[1, -1].flatMap((z) => [[0, 0, z * 0.62, 0.03, 0.55, 0.03, '#5B5B5B'], [0, -0.52, z * 0.62, 0.2, 0.03, 0.03, '#5B5B5B']])] },
 };
@@ -44,6 +45,8 @@ export function createThings({ route, clear, seed = 20260 }) {
   }
   // What the vehicles carry: it is nowhere until you hit one hard, then it falls off
   const loads = Array.from({ length: LOADS }, (_, k) => { const from = list.length; if (k % 2) crate(0, 0, 0, 0); else basket(0, 0); const load = list.slice(from); for (const o of load) Object.assign(o, { gone: true, at: [o.u - load[0].u, o.y, o.v - load[0].v] }); return load; });
+  // What comes off you and off them in a hard crash. It stays on the road for the ride. If all of a kind lie about, the oldest is taken
+  const shed = Object.fromEntries(Object.entries(SHED).map(([kind, n]) => [kind, Array.from({ length: n }, () => Object.assign(add(kind, 0, 0, 0, { color: '#333', part: { hit: true } }), { gone: true }))]));
   const low = (o) => { const [x, y, z] = o.half; return LOOKS[o.kind].round ? y : Math.abs(Math.cos(o.roll)) * y + Math.abs(Math.sin(o.roll)) * (o.kind === 'chair' || o.kind === 'barricade' ? x : z); };
 
   let pull = 9.8;
@@ -69,6 +72,13 @@ export function createThings({ route, clear, seed = 20260 }) {
       const load = loads.shift(); if (!load) return null;
       for (const o of load) { const [x, y, z] = o.at, c = Math.cos(h), e = Math.sin(h); Object.assign(o, { gone: false, up: true, moved: true, hit: true, s: route.find(u, v).s, u: u + c * x - e * z, v: v + e * x + c * z, y: 1.1 + y, h: h + rnd(), vu: ku * (0.7 + rnd() * 0.5) + (rnd() - 0.5) * 2, vv: kv * (0.7 + rnd() * 0.5) + (rnd() - 0.5) * 2, vy: 1.5 + rnd() * 2.5, spin: (rnd() - 0.5) * 8, tumble: (rnd() - 0.5) * 10 }); }
       return load[0];
+    },
+    // kinds: what comes off, [kind, colour] each. go: [u, v] how fast what it comes off goes
+    shed({ u, v }, kinds, go) {
+      for (const [kind, color] of kinds) {
+        const o = shed[kind].shift(); shed[kind].push(o); const a = rnd() * 6.28, out = 1 + rnd() * 3.5;
+        Object.assign(o, { gone: false, up: true, moved: true, hit: true, color, s: route.find(u, v).s, u: u + Math.cos(a) * 0.6, v: v + Math.sin(a) * 0.6, y: 0.5 + rnd() * 0.7, h: rnd() * 6.28, roll: 0, vu: go[0] * (0.4 + rnd() * 0.8) + Math.cos(a) * out, vv: go[1] * (0.4 + rnd() * 0.8) + Math.sin(a) * out, vy: 2 + rnd() * 3.5, spin: (rnd() - 0.5) * 12, tumble: (rnd() - 0.5) * 16 });
+      }
     },
     reset() { for (const o of list) { [o.u, o.v, o.y, o.h] = o.home; Object.assign(o, { roll: 0, vu: 0, vv: 0, vy: 0, spin: 0, tumble: 0, up: false, hit: false, moved: false }); if (o.part) o.part.hit = false; } },
     // movers: [box, speed u, speed v, whether it is you, whether it was hit and slides]. hit(o): you knocked it over, once for each. gravity: 1, or less on the moon. How much of your speed is left
