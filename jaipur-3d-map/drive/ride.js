@@ -53,6 +53,9 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
   const L = route.length, box = (o, grow = 0) => [o.u, o.v, o.h, (o.long ?? HALF.long) + grow, (o.wide ?? HALF.wide) + grow];
   const place = (o) => { const [u, v, h] = route.at(o.s, o.d); o.u = u; o.v = v; o.h = h + (o.drift ?? 0); };
 
+  let others = []; // what else is on the road just now, from outside: a cow, a procession. Everybody waits for it
+  let bulk = []; // the same, as much of the road as each takes: long and wide along and across it
+
   /* ---------- traffic ---------- */
   const cars = [], bag = Object.entries(KINDS).flatMap(([kind, k]) => Array(k.share).fill(kind));
   for (let k = 0; k < many; k++) {
@@ -78,6 +81,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     return Math.max(right, left) < -0.25 ? null : me.d + (right > left ? wide : -wide) - lane(o);
   }
   function moveCars(dt) {
+    const all = bulk.length ? [...cars, ...bulk] : cars;
     const mine = box(me), wideOf = (q) => (q.shaken ? q.long * Math.abs(Math.sin(q.drift)) + q.wide * Math.abs(Math.cos(q.drift)) : q.wide), longOf = (q) => (q.shaken ? q.long * Math.abs(Math.cos(q.drift)) + q.wide * Math.abs(Math.sin(q.drift)) : q.long), mySpeed = wild ? me.speed * Math.cos(me.off ?? 0) : me.speed;
     stood = Math.abs(me.speed) < 0.4 && /pickup|ride/.test(stage) ? stood + dt : 0;
     for (const o of cars) {
@@ -87,7 +91,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
       const bend = Math.abs(route.bend(o.s + 3)), before = [o.s, o.d, o.u, o.v, o.h, o.drift], was = far(me, o) ? 9 : gapOf(mine, box(o));
       let to = Math.min(o.pace * (o.flee ? 1.4 : o.give ? 0.6 : 1), Math.sqrt(2.6 / Math.max(bend, 0.01)));
       const follow = (gap, speed, room) => { to = Math.min(to, gap < room ? speed * Math.max(0, gap / room) : Math.sqrt(speed * speed + 6 * (gap - room))); };
-      for (const q of cars) {
+      for (const q of all) {
         if (q === o || Math.abs(q.d - o.d) > wideOf(q) + wideOf(o) + 0.15) continue;
         const ahead = route.driven(o.s, q.s, o.d);
         if (ahead > 0 && ahead < 30) follow(ahead - longOf(q) - longOf(o), Math.max(0, q.speed), 1.3);
@@ -108,7 +112,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
       const beside = Math.abs(ahead) < o.long + HALF.long + 1 && Math.abs(me.d - o.d) - o.wide - HALF.wide < 0.4, away = o.d < me.d ? -1 : 1;
       o.out += clamp((over !== null && (!beside || (lane(o) + over - o.d) * away > 0) ? over : beside ? away * (wild ? 0.4 : 1.2) : o.give ? (o.row > 0 ? 0.9 : -0.9) : 0) - o.out, -1.2 * dt, 1.2 * dt);
       let side = clamp(keep(o) - o.d, -0.9 * dt, 0.9 * dt) * Math.max(stood > 2 && (over !== null || (keep(o) - o.d) * (o.d - me.d) > 0) ? 0.45 : 0, Math.min(1, Math.abs(o.speed) / 1.5));
-      if (side && cars.some((q) => q !== o && (q.d - o.d) * side > 0 && Math.abs(q.d - o.d) < q.wide + o.wide + 0.2 && Math.abs(route.driven(o.s, q.s, o.d)) < q.long + o.long + 0.12)) side = 0; // somebody is there
+      if (side && all.some((q) => q !== o && (q.d - o.d) * side > 0 && Math.abs(q.d - o.d) < q.wide + o.wide + 0.2 && Math.abs(route.driven(o.s, q.s, o.d)) < q.long + o.long + 0.12)) side = 0; // somebody is there
       if (beside && side * away < 0) side = 0; // never towards you, even if the road gets narrower
       o.s = route.wrap(o.s + o.speed * dt / Math.max(0.4, 1 - route.bend(o.s) * o.d));
       o.d += side;
@@ -124,7 +128,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
       }
     }
     if (wild) rough = true; else if (rough && crash.quiet) rough = false; // in automatic the traffic is left alone, once it has sorted itself out
-    if (rough) crash.tumble(dt, !wild || !/pickup|ride/.test(stage));
+    if (rough) crash.tumble(dt, !wild || !/pickup|ride/.test(stage), others);
   }
   const events = [], score = { near: 0, row: 0, best: 0, times: 0, points: 0, crashes: 0, bumps: 0, broken: {} }; // points: rupees. row: how many in a row, best: the longest
   let settling = false, rough = false, idle = 0, against = 0, held_up = 0, shove = 0, slip = 0, from = [0, 0, 0], goes = 0; // goes: until when the row can go on
@@ -190,7 +194,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     if (hypot(me.u - from[0], me.v - from[1]) > 0.5 || !asks) from = [me.u, me.v, 0]; else if ((from[2] += dt) > 2) { slip = 0.7; from[2] = 0; }
     slip = Math.max(0, slip - dt);
     if (shove && asks && Math.abs(me.speed) < 1.8) me.speed = backing ? -1.8 : 1.8;
-    crash.mine(dt, shove > 0, backing, slip > 0);
+    crash.mine(dt, shove > 0, backing, slip > 0, others);
     crash.spare(people);
     wedged = 0;
     held_up = asks && hypot(me.u - u0, me.v - w0) < 0.6 * dt ? held_up + dt : Math.max(0, held_up - dt * 3);
@@ -202,14 +206,17 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     against = Math.cos(shortest(me.h - route.at(me.s)[2])) < -0.2 && me.speed > 2 || against < 0 ? against + dt : 0;
     if (against > 1.2) { against = -9; emit('wrong'); }
   }
-  function step(dt, hand, people = []) {
-    if (hand.manual && crash && dt > 0.03) { step(dt / 2, hand, people); const before = said; step(dt / 2, hand, people); said = [...before, ...said]; return; }
+  // boxes: whatever else is on the road, { u, v, h, long, wide, kind, soft, speed }. soft: alive, so you only stop at it
+  function step(dt, hand, people = [], boxes = []) {
+    if (hand.manual && crash && dt > 0.03) { step(dt / 2, hand, people, boxes); const before = said; step(dt / 2, hand, people, boxes); said = [...before, ...said]; return; }
     sums++;
     said = [];
     manual = !!hand.manual; backing &&= manual;
     if (wild && !(manual && crash)) { crash.still(); settling = true; }
     wild = manual && !!crash;
     quiet = Math.max(0, quiet - dt);
+    others = boxes.map((o) => ({ ...o, ...(o.s === undefined && route.find(o.u, o.v)), speed: o.speed ?? 0 }));
+    bulk = others.map((o) => { const h = o.h - route.at(o.s)[2], c = Math.abs(Math.cos(h)), e = Math.abs(Math.sin(h)); return { ...o, long: o.long * c + o.wide * e, wide: o.long * e + o.wide * c, speed: o.speed * Math.cos(h) }; });
     moveCars(dt);
     if (stage === 'ride') time += dt;
     if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = wheel.at = wheel.go = pedal.at = pedal.go = me.slowing = me.turning = me.force = 0; if (waited > 2.4) { stage = stage === 'board' ? 'ride' : 'done'; waited = 0; } return; }
@@ -225,7 +232,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     const [a0, b0] = route.sides(me.s), [a1, b1] = route.sides(me.s + 2 + v0 * 0.5), extra = Math.abs(bend) * 0.9;
     let lo = Math.max(a0, a1), hi = Math.min(b0, b1) - KERB, may = hand.fast || manual ? FAST : CRUISE, first = null, free = may, behind = -BACKWARDS;
     const across = manual ? HALF.long * Math.abs(Math.sin(off)) + HALF.wide * Math.cos(off) : HALF.wide, near = manual ? 0.6 : 1.1, firm = manual ? 5.5 : 4.2; // in manual it brakes for you later, and it may stand across the road
-    for (const o of cars) {
+    for (const o of bulk.length ? [...cars, ...bulk] : cars) {
       const ahead = route.driven(me.s, o.s, me.d);
       if (Math.abs(ahead) > 32) continue;
       const long = o.long + HALF.long, wide = o.wide + across + 0.22 + extra, apart = Math.abs(o.d - me.d);
@@ -245,7 +252,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     // Hoot when you come up fast, and wave you on when you have followed for a while
     if (first && free < v0 - 1.2 && v0 > 4) say(first, 'Beep beep!');
     held = first && free < CRUISE - 1 && !stops && (!manual || hand.gas) ? held + dt : Math.max(0, held - dt * 2);
-    if (held > 1.8) { held = 0; first.give = 6; quiet = 0; say(first, 'Go ahead'); }
+    if (held > 1.8) { held = 0; if (first.pace) { first.give = 6; quiet = 0; say(first, 'Go ahead'); } }
     // Slow into bends, and to a stop where somebody waits or gets out. In manual only as much as the bend needs, and the stop is up to you
     for (let m = 0; m <= 20; m += 2) { const b = Math.abs(route.bend(me.s + m)); may = Math.min(may, Math.sqrt(4.4 / Math.max(b, 0.005) + 2 * (manual ? 5 : 3) * m)); }
     if (manual && me.pushed) may = Math.min(may, Math.max(4.5, v0 - 3 * dt)); // it scrapes along the kerb
@@ -281,7 +288,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
 
     // Nothing is ever driven into. Turning back out of it is always allowed.
     now = box(me);
-    const was = [u0, w0, h0, HALF.long, HALF.wide], touch = cars.some((o) => { if (far(me, o)) return false; const g = gapOf(now, box(o)); return g < 0.12 && g < gapOf(was, box(o)); })
+    const was = [u0, w0, h0, HALF.long, HALF.wide], touch = [...cars, ...others].some((o) => { if (Math.abs(o.u - me.u) + Math.abs(o.v - me.v) > 9 + o.long) return false; const g = gapOf(now, box(o)); return g < 0.12 && g < gapOf(was, box(o)); })
       , body = !touch && people.find(([pu, pv]) => { const p = [pu, pv, 0, 0.2, 0.2], g = gapOf(now, p); return g < 0.1 && g < gapOf(was, p); });
     if (touch || body) { me.u = u0; me.v = w0; me.h = h0; me.speed = me.turning = 0; }
     if (body) { // somebody stands so close that you cannot get by: over to the other side, a hand's width

@@ -35,7 +35,7 @@ export function contact(a, b) {
 export function createCrash({ route, me, cars, box, calm, emit }) {
   Object.assign(me, { ku: 0, kv: 0, spin: 0, stun: 0, mass: MINE });
   for (const o of cars) Object.assign(o, { mass: MASS[o.kind], loose: false, shaken: false, angry: 0, ku: 0, kv: 0, spin: 0, slid: 0, flee: 0, soft: 0, hitAt: -9 });
-  let clock = 0, looked = 0, until = 0; // until: before that nothing throws you again
+  let clock = 0, looked = 0, until = 0, stopped = -9; // until: before that nothing throws you again
   const near = (a, b) => Math.abs(a.u - b.u) + Math.abs(a.v - b.v) < 9;
   const long = (o) => o.long ?? HALF.long, wide = (o) => o.wide ?? HALF.wide;
   const speedOf = (o) => (o.loose ? [o.ku, o.kv] : [Math.cos(o.h) * (o.came ?? o.speed) + (o.ku ?? 0), Math.sin(o.h) * (o.came ?? o.speed) + (o.kv ?? 0)]);
@@ -81,7 +81,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
     contact, fence,
     get time() { return clock; },
     // The vehicles that were hit: they slide, push others, and stand. safe: you are not driving in manual, so you are not moved
-    tumble(dt, safe) {
+    tumble(dt, safe, others = []) {
       clock += dt;
       if (!safe && (looked += dt) > 0.25) { looked = 0; for (const [i, o] of cars.entries()) for (let j = i + 1; j < cars.length; j++) if (near(o, cars[j]) && !(o.soft && cars[j].soft) && contact(box(o), box(cars[j]))) o.soft = cars[j].soft = 2; }
       for (const o of cars) {
@@ -106,12 +106,14 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
           fence(q); onRoute(q);
         }
         if (safe && near(o, me)) { const c = contact(box(me, 0.02), box(o)); if (c) { moved = true; o.u += c.n[0] * c.deep; o.v += c.n[1] * c.deep; const [u, v] = speedOf(o), on = u * c.n[0] + v * c.n[1]; if (o.loose && on < 0) { o.ku -= c.n[0] * on * 1.2; o.kv -= c.n[1] * on * 1.2; } } }
+        for (const q of others) { const c = Math.abs(o.u - q.u) + Math.abs(o.v - q.v) < 9 + q.long && contact(box(q), box(o)); if (c) { moved = true; o.u += c.n[0] * c.deep; o.v += c.n[1] * c.deep; const on = o.ku * c.n[0] + o.kv * c.n[1]; if (o.loose && on < 0) { o.ku -= c.n[0] * on; o.kv -= c.n[1] * on; } } }
         if (fence(o) || moved) onRoute(o);
       }
     },
     get quiet() { return !cars.some((o) => o.loose || o.shaken || o.soft); }, // everybody drives on as before
     // You have moved. shove: you have been held up for a while, so everything gives way. slip: that did not help either, so for a moment nothing is in your way. Whoever is on foot is in ride.js
-    mine(dt, shove, backing, slip) {
+    // others: what is on the road from outside and gives way to nobody
+    mine(dt, shove, backing, slip, others = []) {
       if (shove) { const off = shortest(me.h - route.at(me.s)[2]), left = shortest((Math.abs(off) > Math.PI / 2 ? Math.PI : 0) - off); if (Math.abs(left) > 0.3) me.h += Math.sign(left) * 1.8 * dt; } // and it turns to where there is room
       for (let n = 0; n < 4; n++) {
         let calmNow = true;
@@ -134,6 +136,19 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
             if (fast > HARD) until = clock + me.stun + AGAIN;
             emit(fast > HARD ? 'crash' : 'bump', { o, fast, at: c.at, n: c.n });
           } else if (!n) emit('scrape', { o, at: c.at, n: c.n });
+        }
+        for (const o of others) {
+          if (Math.abs(me.u - o.u) + Math.abs(me.v - o.v) > 9 + o.long) continue;
+          const c = contact(box(me), box(o));
+          if (!c) continue;
+          calmNow = false;
+          const [nx, ny] = c.n, [u, v] = speedOf(me), fast = (u - Math.cos(o.h) * o.speed) * nx + (v - Math.sin(o.h) * o.speed) * ny;
+          me.u -= nx * c.deep; me.v -= ny * c.deep;
+          if (n || fast <= 0) continue;
+          const back = (o.soft ? 1 : 1.3) * fast;
+          give(u - nx * back, v - ny * back, 0);
+          if (o.soft) { if (clock - stopped > 2) emit('stopped', { box: o, fast, at: c.at, n: c.n }); stopped = clock; } // you stand in front of it, no more
+          else if (fast > LIGHT && clock > until && clock - stopped > 0.7) { stopped = clock; if (fast > HARD) { me.stun = 0.6; until = clock + me.stun + AGAIN; } emit(fast > HARD ? 'crash' : 'bump', { o, fast, at: c.at, n: c.n }); }
         }
         const f = fence(me);
         if (f) {
