@@ -8,12 +8,13 @@ import * as passengers from '../../jaipur-3d-map/lines/passengers.js';
 import * as cab from '../../jaipur-3d-map/lines/driver.js';
 import * as street from '../../jaipur-3d-map/lines/street.js';
 import * as painted from '../../jaipur-3d-map/lines/painted.js';
+import { devanagari } from '../../jaipur-3d-map/lines/devanagari.js';
 import unsure from '../../jaipur-3d-map/lines/unsure.js';
 import { memory, ending } from '../../jaipur-3d-map/lines/memory.js';
 import { wishes } from '../../jaipur-3d-map/lines/wishes.js';
 import { footpath } from '../../jaipur-3d-map/lines/footpath.js';
 import { exchanges } from '../../jaipur-3d-map/lines/exchanges.js';
-import { createLines, linesFor, filled, waysOf, swearsIn, COMMON, RARE, CONVOY, WISHES, FOOTPATH, ASIDE, STALLS, OWNERS, MOMENTS, PASSENGERS, WHO } from '../../jaipur-3d-map/lines/lines.js';
+import { createLines, linesFor, filled, waysOf, swearsIn, COMMON, RARE, CONVOY, WISHES, FOOTPATH, ASIDE, STALLS, OWNERS, WOMEN, MOMENTS, PASSENGERS, WHO } from '../../jaipur-3d-map/lines/lines.js';
 
 const LONGEST = 45, LONGEST_MEANING = 55, MODES = ['full', 'shareef'];
 const MOST = 1200; // lines in all. A new one has to be better than an old one, which then goes
@@ -56,11 +57,15 @@ const seen = new Map();
 let count = 0, horns = 0, talk = 0;
 const alive = new Set(), tothem = new Set(); // what nobody says any more when they have lost, and what is said to a passenger
 const borrowed = new Set([...Object.values(passengers.rider).flatMap((g) => g.full ?? []), ...spoken.flatMap(([, , way]) => way).filter(([who, t]) => who === 'passenger' && swearsIn(t)).map(([, t]) => [t])].map(([t]) => plain(t))); // the swearing of the others, which is not for the aunty
+// Seconds a line takes when it is spoken at the usual speed, as sound/speech.js counts it, held against 1,150 lines spoken by the voice of a Mac: right to 0.2 s.
+// A voice goes 1.3 times as fast at most and is cut after 2.3 s, so 3.2 is about where a line loses its end, and the end is the joke
+const saying = (text) => 0.13 + 0.056 * text.length + 0.29 * (text.match(/[.,!?]+ /g)?.length ?? 0), SPOKEN = 3.2, WORDS = 9;
 function look(at, kind, marked, meaning) { // what holds for every line, whoever says it
   const text = plain(marked);
   count++;
   if (!meaning?.trim()) wrong(`${at}: "${text}" has no meaning`);
   if (text.length > LONGEST) wrong(`${at}: "${text}" is ${text.length} long`);
+  if (!at.startsWith('slogans') && (saying(text) > SPOKEN || text.split(' ').length > WORDS)) wrong(`${at}: "${text}" takes too long to say: ${saying(text).toFixed(1)} s, ${text.split(' ').length} words`);
   if (meaning?.length > LONGEST_MEANING) wrong(`${at}: the meaning of "${text}" is ${meaning.length} long`);
   if (/[^\x20-\x7e]/.test(marked + meaning)) wrong(`${at}: "${text}" has a letter or a dash that is not on a plain keyboard`);
   if (/ -{1,2} /.test(marked + meaning)) wrong(`${at}: "${text}" has a dash`);
@@ -144,6 +149,23 @@ const open = Object.values(unsure).flat();
 for (const t of open) if (!texts.has(t)) wrong(`unsure.js: nobody says "${t}"`);
 if (new Set(open).size < open.length) wrong('unsure.js: a line is in it twice');
 
+/* ---------- the women's lines in Devanagari, for the voice ---------- */
+const hers = new Set(); // every line a woman can say: her own, what anybody says in the back, and what she says to the driver
+for (const mode of MODES) for (const who of WOMEN) for (const moment of [...MOMENTS, 'any']) for (const l of linesFor(moment, who, mode).flat()) hers.add(l.text);
+for (const [, kind, way, only] of spoken) for (const [who, marked] of way) if (WOMEN.includes(who) || who === 'passenger' && (!only || only === 'aunty') && !(kind !== 'shareef' && swearsIn(plain(marked)))) hers.add(plain(marked)); // somebody else's swearing is not for her
+for (const t of hers) {
+  const d = Object.hasOwn(devanagari, t) ? devanagari[t] : null;
+  if (!d) { wrong(`devanagari.js: "${t}" is missing`); continue; }
+  const said = d.replace('{swore}', '3');
+  if (!/^[\u0900-\u097f0-9 .,!?]+$/.test(said) || !/[\u0904-\u0939]/.test(said)) wrong(`devanagari.js: "${d}" has something in it that is not Devanagari`);
+  if (/{swore}/.test(t) !== /{swore}/.test(d)) wrong(`devanagari.js: "${t}" has lost its number`);
+  const words = (x) => x.replace(/[^\u0900-\u097f{}A-Za-z0-9 ]/g, '').trim().split(/ +/).length, marks = (x) => (x.match(/[!?]/g) ?? []).join('');
+  if (words(d) !== words(t.replace('kis se', 'kisse'))) wrong(`devanagari.js: "${t}" has ${words(t)} words, "${d}" has ${words(d)}`);
+  if (marks(d) !== marks(t)) wrong(`devanagari.js: "${d}" does not ask and shout as "${t}" does`);
+}
+for (const t of Object.keys(devanagari)) if (!hers.has(t)) wrong(`devanagari.js: no woman says "${t}"`);
+if (new Set(Object.values(devanagari)).size < Object.keys(devanagari).length) wrong('devanagari.js: two lines are spelled the same');
+
 /* ---------- the picker ---------- */
 const seeded = (n) => () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const throws = (f) => { try { f(); return false; } catch { return true; } };
@@ -194,7 +216,7 @@ for (let seed = 1; seed <= 40; seed++) {
   lines.begin('office');
   expect('a new ride does not begin at nothing', lines.ride.hits === 0 && lines.ride.swears === 0);
   expect('the office man does not know you the second time', until(lines, 'start', {}, /doosra daant/));
-  expect('the fruit seller forgets you between two rides', until(lines, 'fruit', {}, /photo (laga )?hai|photo laga|jagah badli/));
+  expect('the fruit seller forgets you between two rides', until(lines, 'fruit', {}, /photo (laga )?hai|photo laga|jagah bhi badli/));
   expect('a clean ride has a bad headline', (lines.begin('groom'), lines.react('headline')[0].who === 'clean'));
 }
 for (const mode of MODES) for (const passenger of PASSENGERS) { // what they want, and whether they got it
@@ -286,14 +308,15 @@ for (const mode of MODES) for (const passenger of PASSENGERS) { // many rides, w
     if (new Set(texts).size < texts.length) wrong(`${at}: "${texts.find((t, k) => texts.indexOf(t) < k)}" twice in one ride`);
     for (const l of flat) {
       if (!Object.hasOwn(WHO, l.who) || PASSENGERS.includes(l.who) && l.who !== passenger) wrong(`${at}: ${l.who} speaks`);
-      if (/[[\]{}]|undefined|NaN/.test(l.text + l.meaning) || !l.meaning) wrong(`${at}: "${l.text}" is not ready to be shown`);
+      if (/[[\]{}]|undefined|NaN/.test(l.text + l.meaning + (l.devanagari ?? '')) || !l.meaning) wrong(`${at}: "${l.text}" is not ready to be shown`);
+      if (WOMEN.includes(l.who) !== !!l.devanagari) wrong(`${at}: ${l.who} says "${l.text}" ${l.devanagari ? 'with' : 'without'} Devanagari`);
       if (l.horn && !l.text.slice(...l.horn).trim()) wrong(`${at}: the horn in "${l.text}" is at ${l.horn}`);
       if (mode === 'shareef' && SWEARING.test(`${l.text} ${l.meaning}`)) wrong(`${at}: "${l.text}" swears where it is clean`);
       if (passenger === 'aunty' && l.who === 'aunty' && borrowed.has(l.text)) wrong(`${at}: she says "${l.text}", which is not hers`);
     }
     if (mode === 'shareef' && lines.ride.swears) wrong(`${at}: ${lines.ride.swears} swear words were counted`);
     sworn += lines.ride.swears;
-    if (texts.some((t) => /aali nahi deti|aapko nahi bola/.test(t))) catches++;
+    if (texts.some((t) => /aali nahi deti|aapko nahi/.test(t))) catches++;
   }
   if ((passenger === 'aunty' || passenger === 'office') && catches < 54) wrong(`${at}: the catchphrase comes in ${catches} of 60 rides`);
   if (mode === 'full' && sworn / 60 < (passenger === 'tourist' ? 2.5 : 4)) wrong(`${at}: only ${(sworn / 60).toFixed(1)} swear words in a ride`);
