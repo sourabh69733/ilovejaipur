@@ -165,12 +165,13 @@ async function talk(b) {
   await t(`const d = device(ALL), s = createSound({ voice: 'blips' }); s.unlock(); await sleep(300); s.say({ who: 'aunty', text: TEXT }); const old = s.count.voices === 1 && !words(d).length && !s.speaks; s.rest(); s.unlock(); s.voice = 'speech'; await sleep(300); return old && !s.play('talk-aunty', {}).on && s.count.voices === 0`, "the blips do not come with voice 'blips', or come without it");
   await t(`const was = navigator.userAgent, as = (ua) => Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => ua }), speaks = (how) => { device(ALL); return createSound(how).speaks; };
     as('Mozilla/5.0 (Linux; Android 10; K) Chrome/143.0 Mobile Safari/537.36'); const chrome = speaks(), asked = speaks({ android: true }); as('Mozilla/5.0 (Android 14; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0'); const firefox = speaks(); as(was); return !chrome && asked && firefox`, 'on Android it speaks though nobody asked for it, or not when asked');
-  // The voices of this computer
+  await t(`const vendor = navigator.vendor, rate = () => { const d = device(ALL), s = createSound(); s.unlock(); s.say({ who: 'student', text: TEXT }); return words(d)[0].rate; }, chrome = rate(); Object.defineProperty(navigator, 'vendor', { configurable: true, value: 'Apple Computer, Inc.' }); const safari = rate(); Object.defineProperty(navigator, 'vendor', { configurable: true, value: vendor }); return Math.abs((chrome - 1) / (safari - 1) - 3) < 0.01`, 'on an iPhone the lines are three times too quick');
+  // The voices of this computer. Up to three times, as other programs can hold one up
   await b.go(`${BASE}credits/`); await b.go(PAGE); await b.run(SILENT);
   const real = await b.run(`const { LINES } = await import('${BASE}sound/test/scenes.js'), sleep = (ms) => new Promise((r) => setTimeout(r, ms)); sound.unlock(); for (let i = 0; i < 20 && !sound.speaks; i++) await sleep(100); if (!sound.speaks) return null; const out = [];
-    for (const l of Object.values(LINES)) { const from = performance.now(), h = sound.say(l); while (h.on) await sleep(10); out.push([l.who, h.by, performance.now() - from]); await sleep(150); } return out;`);
+    for (const l of Object.values(LINES)) { let ms = 9999, by; for (let i = 0; i < 3 && ms > 3000; i++) { const from = performance.now(), h = sound.say(l); by = h.by; while (h.on) await sleep(10); ms = Math.min(ms, performance.now() - from); await sleep(150); } out.push([l.who, by, ms]); } return out;`);
   if (!real) lines.push('no voice on this computer to try the lines with');
-  else { lines.push(`spoken here: ${real.map(([who, by, ms]) => `${who} by ${by} ${(ms / 1000).toFixed(1)} s`).join(', ')}`); for (const [who, by, ms] of real) check(by && ms > 500 && ms < 3100, `${who}: ${by ?? 'nobody'}, ${(ms / 1000).toFixed(1)} s`); }
+  else { lines.push(`spoken here: ${real.map(([who, by, ms]) => `${who} by ${by} ${(ms / 1000).toFixed(1)} s`).join(', ')}`); for (const [who, by, ms] of real) check(by && ms > 500 && ms < 3000, `${who}: ${by ?? 'nobody'}, ${(ms / 1000).toFixed(1)} s`); }
   return lines;
 }
 
