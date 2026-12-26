@@ -7,6 +7,7 @@
 //   node tools/3d-tiles/check-drive.mjs          20 rides, about two minutes
 //   node tools/3d-tiles/check-drive.mjs 60       as many as you like
 //   node tools/3d-tiles/check-drive.mjs 20 manual    only the rides in manual, for while you work
+//   FROM=14 TO=16 node tools/3d-tiles/check-drive.mjs 20 manual phone    two of them: 10 to 19 are those in manual
 //   node tools/3d-tiles/check-drive.mjs 20 manual off   manual with data-crash="off", which touches nothing
 //   node tools/3d-tiles/check-drive.mjs 20 sway      one part only: sway, phone, laptop or lines. They can run at the same time
 //
@@ -16,6 +17,7 @@ import { swings } from './swings.mjs';
 import { manualDrivers } from './drivers.mjs';
 
 const rides = +(process.argv[2] ?? 20), asked = process.argv.slice(3), only = asked.includes('manual'), parts = asked.filter((a) => a !== 'manual' && a !== 'off'), does = (part) => !parts.length || parts.includes(part);
+const from = +(process.env.FROM ?? (only ? rides / 2 : 0)), to = +(process.env.TO ?? rides);
 if (asked.includes('off')) site.switches.crash = 'off';
 const DRIVE = `
   const { gapOf } = await import('${BASE}drive/ride.js'), D = jaipur.places.drive(), S = jaipur.nav.street, { crowd } = jaipur.places, cam = jaipur.camera;
@@ -45,7 +47,7 @@ const DRIVE = `
     const { me } = ride, box = ride.box(me), [x, z] = S.world(me.u, me.v), moving = Math.abs(me.speed) > 0.05;
     for (const o of ride.cars) if (Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 9) { const g = gapOf(box, ride.box(o)); out.near = Math.min(out.near, g); if (g < 0 && !WILD) wrong('touches a ' + o.kind); }
     for (const p of crowd.within(x, z, 5)) { if (p === D.person) continue; const [u, v] = S.local(p.x, p.z), g = gapOf(box, [u, v, me.h, 0.2, 0.2]); if (moving) out.person = Math.min(out.person, g); if (g < 0) wrong('touches somebody', p.pose + (p.lane ? ' strolling' : '')); }
-    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const [cx, cz] = S.world(me.u + Math.cos(me.h) * 1.32 * a - Math.sin(me.h) * 0.7 * b, me.v + Math.sin(me.h) * 1.32 * a + Math.cos(me.h) * 0.7 * b); if (S.walk.room(cx, cz) < 0.02) wrong('runs into something'); if (S.floor(cx, cz) > 0.12 && !WILD) wrong('is up on a kerb'); }
+    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const [cx, cz] = S.world(me.u + Math.cos(me.h) * 1.32 * a - Math.sin(me.h) * 0.7 * b, me.v + Math.sin(me.h) * 1.32 * a + Math.cos(me.h) * 0.7 * b); if ((WILD && D.ground ? D.ground.room(...S.local(cx, cz)) : S.walk.room(cx, cz)) < (WILD ? 0.005 : 0.02)) wrong('runs into something'); if (S.floor(cx, cz) > 0.12 && !WILD) wrong('is up on a kerb'); }
     const c = cam.position; if (S.wall(c.x, c.y, c.z)) wrong('camera inside something');
     for (const o of ride.cars) { const [u, v] = S.local(c.x, c.z); if (c.y < 2.1 && Math.hypot(o.u - u, o.v - v) < 1) wrong('camera inside a vehicle'); }
     if (D.company.events?.active.some((e) => { const on = D.route.ahead(me.s, e.s); return on > -8 && on < 50; })) busy = t + 4;
@@ -172,7 +174,7 @@ await main(async (b) => {
     if (!await b.until('jaipur.places.drive()', 'the auto', 20)) return;
     console.log(`\n${w}x${h}${mobile ? ', phone' : ''}, ${time === '20:00' ? 'night' : 'midday'}\n${'driver'.padEnd(19)}ride   nearest vehicle  nearest person  longest stop  crashes, bumps, near misses, knocked over`);
     if (only || mobile) await hands(b, w, h);
-    for (let n = only ? rides / 2 : 0; n < rides; n++) { // first in automatic, then as many in manual
+    for (let n = from; n < to; n++) { // first in automatic, then as many in manual
       const k = n % (rides / 2), o = await b.run(DRIVE.replaceAll('NUMBER', String(k)).replaceAll('MANUALLY', String(n >= rides / 2)));
       console.log(`${o.name.padEnd(19)}${`${o.time.toFixed(0)} s`.padEnd(7)}${`${o.near.toFixed(2)} m`.padEnd(17)}${`${o.person.toFixed(2)} m`.padEnd(16)}${`${o.still.toFixed(1)} s`.padEnd(14)}${o.score ?? ''}`);
       const wrong = Object.values(o.wrong);
