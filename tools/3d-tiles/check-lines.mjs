@@ -1,5 +1,5 @@
 // What people say on the ride in the auto (jaipur-3d-map/lines/): enough lines for every moment, clean and not clean, none twice,
-// short enough to read at the wheel, each with its English, and the picker keeps its word.
+// no joke told too often, short enough to read at the wheel, each with its English. And that they remember the ride rightly.
 //
 //   node tools/3d-tiles/check-lines.mjs                 the check
 //   node tools/3d-tiles/check-lines.mjs read aunty      somebody's lines, to read. shareef after it: the clean ones
@@ -9,18 +9,25 @@ import * as cab from '../../jaipur-3d-map/lines/driver.js';
 import * as street from '../../jaipur-3d-map/lines/street.js';
 import * as painted from '../../jaipur-3d-map/lines/painted.js';
 import unsure from '../../jaipur-3d-map/lines/unsure.js';
-import { createLines, linesFor, COMMON, RARE, MOMENTS, PASSENGERS, WHO } from '../../jaipur-3d-map/lines/lines.js';
+import { memory, ending } from '../../jaipur-3d-map/lines/memory.js';
+import { exchanges } from '../../jaipur-3d-map/lines/exchanges.js';
+import { createLines, linesFor, filled, waysOf, swearsIn, COMMON, RARE, MOMENTS, PASSENGERS, WHO } from '../../jaipur-3d-map/lines/lines.js';
 
 const LONGEST = 45, LONGEST_MEANING = 55, MODES = ['full', 'shareef'];
 const TOURIST = { common: 4, rare: 2 }; // the tourist has only their own lines, so fewer
 // Swearing in both languages, for the clean lines. An insult counts, a mild 'uff' does not
-const SWEARING = /ch[uo]d|chut(?!t|ney)|gaand|gand\b|bhosd|bhench|madarch|behen ke|\bla[uv]d|\blod[eua]\b|jhaa?n?t(?!k)|\btatt[eo]n?\b|har+aa?m|\bsaal[ae]\b|kamin[ea]|\bkutt[aei]\b|\bghanta\b|\bpel\b|\bphat[ia]?\b|bhaad mein|suhaagraat|fuck|shit|\barse|\bass\b|dick|cunt|bastard|\bsod\b|\bballs\b|\bhell\b|damn|screw|bitch|virgin|\bpubes?\b/i;
+const SWEARING = /ch[uo]d|chut(?!t|ney)|gaand|gand\b|bhosd|bhench|madarch|behen ke|\bla[uv]d|\blod[eua]\b|jhaa?n?t(?!k)|\btatt[eo]n?\b|hara+m|\bsaal[ae]\b|kamin[ea]|\bkutt[aei]\b|\bghanta\b|\bpel\b|\bphat[ia]?\b|bhaad mein|suhaagraat|fuck|shit|\barse|\bass\b|dick|cunt|bastard|\bsod\b|\bballs\b|\bhell\b|damn|screw|bitch|virgin|\bpubes?\b/i;
 const PROTECTED = /bhidu|jhakaa?s/i; // catchphrases a court has protected
 
 const problems = [], wrong = (text) => problems.push(text);
 const headline = (voice) => ({ headline: voice });
 const VOICES = { ...passengers, ...cab, ...street, slogans: painted.slogans, clean: headline(painted.headlines.clean), wreck: headline(painted.headlines.wreck) };
 const plain = (marked) => marked.replace(/[[\]]/g, '');
+// What people say to each other, as [where, kind, the way of saying it]
+const KINDS = ['both', ...MODES];
+const spoken = [...memory.map((m, k) => [`memory.js, ${k + 1}: ${m.on}`, m]), ...ending.map((e) => [`ending, ${e.part}`, e]), ...Object.entries(exchanges).map(([m, g]) => [`exchanges.js, ${m}`, g])]
+  .flatMap(([at, g]) => KINDS.flatMap((kind) => (g[kind] ?? []).map((way) => [at, kind, Array.isArray(way[0]) ? way : [way], g.with])));
+const written = [...Object.values(VOICES).flatMap((v) => Object.values(v)).flatMap((g) => Object.values(g).flat()), ...spoken.flatMap(([, , way]) => way.map(([, ...line]) => line))]; // every line there is
 
 const [what, name, how] = process.argv.slice(2);
 if (what === 'read') {
@@ -32,36 +39,67 @@ if (what === 'read') {
   process.exit(0);
 }
 if (what === 'unsure') {
-  const all = new Map(Object.values(VOICES).flatMap((v) => Object.values(v)).flatMap((g) => Object.values(g).flat()).map(([t, m]) => [plain(t), m]));
+  const all = new Map(written.map(([t, m]) => [plain(t), m]));
   for (const [why, list] of Object.entries(unsure)) console.log(`\n${why}\n${list.map((t) => `  ${t.padEnd(LONGEST + 2)}${all.get(t)}`).join('\n')}`);
   process.exit(0);
 }
 
 /* ---------- every line ---------- */
 const seen = new Map();
-let count = 0, horns = 0;
+let count = 0, horns = 0, talk = 0;
+const borrowed = new Set([...Object.values(passengers.rider).flatMap((g) => g.full ?? []), ...spoken.flatMap(([, , way]) => way).filter(([who, t]) => who === 'passenger' && swearsIn(t)).map(([, t]) => [t])].map(([t]) => plain(t))); // the swearing of the others, which is not for the aunty
+function look(at, kind, marked, meaning) { // what holds for every line, whoever says it
+  const text = plain(marked);
+  count++;
+  if (!meaning?.trim()) wrong(`${at}: "${text}" has no meaning`);
+  if (text.length > LONGEST) wrong(`${at}: "${text}" is ${text.length} long`);
+  if (meaning?.length > LONGEST_MEANING) wrong(`${at}: the meaning of "${text}" is ${meaning.length} long`);
+  if (/[^\x20-\x7e]/.test(marked + meaning)) wrong(`${at}: "${text}" has a letter or a dash that is not on a plain keyboard`);
+  if (/ -{1,2} /.test(marked + meaning)) wrong(`${at}: "${text}" has a dash`);
+  if (marked !== text) { horns++; if (!/^[^[\]]*\[[^[\]\s][^[\]]*\][^[\]]*$/.test(marked)) wrong(`${at}: the horn in "${marked}" is not one [word]`); }
+  if (kind !== 'full' && SWEARING.test(`${text} ${meaning}`)) wrong(`${at}: "${text}" swears where it is clean`);
+  if (PROTECTED.test(text)) wrong(`${at}: "${text}" has somebody's catchphrase`);
+}
+const keyOf = (text) => plain(text).toLowerCase().replace(/[^a-z0-9{}]+/g, ' ').trim();
 for (const [who, voice] of Object.entries(VOICES)) for (const [moment, group] of Object.entries(voice)) {
   const at = `${who}, ${moment}`;
   if (moment !== 'any' && !MOMENTS.includes(moment)) wrong(`${at}: no such moment`);
   for (const [kind, list] of Object.entries(group)) {
     if (!['both', ...MODES].includes(kind)) wrong(`${at}: no such kind as ${kind}`);
     for (const line of list) {
-      const [marked, meaning] = line, text = plain(marked), key = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-      count++;
-      if (line.length !== 2 || !meaning?.trim()) wrong(`${at}: "${text}" has no meaning`);
-      if (text.length > LONGEST) wrong(`${at}: "${text}" is ${text.length} long`);
-      if (meaning?.length > LONGEST_MEANING) wrong(`${at}: the meaning of "${text}" is ${meaning.length} long`);
-      if (/[^\x20-\x7e]/.test(marked + meaning)) wrong(`${at}: "${text}" has a letter or a dash that is not on a plain keyboard`);
-      if (/ -{1,2} /.test(marked + meaning)) wrong(`${at}: "${text}" has a dash`);
+      const [marked, meaning, not] = line, text = plain(marked), key = keyOf(marked);
+      look(at, kind, marked, meaning);
+      if (line.length > 3 || not !== undefined && !(who === 'rider' && /^not( (aunty|office|student|groom))+$/.test(not))) wrong(`${at}: "${text}" has a third part that is not 'not somebody'`);
       if (seen.has(key)) wrong(`${at}: "${text}" is also said by ${seen.get(key)}`);
       seen.set(key, at);
-      if (marked !== text) { horns++; if (!/^[^[\]]*\[[^[\]\s][^[\]]*\][^[\]]*$/.test(marked)) wrong(`${at}: the horn in "${marked}" is not one [word]`); }
-      if (kind !== 'full' && SWEARING.test(`${text} ${meaning}`)) wrong(`${at}: "${text}" swears where it is clean`);
       if (who === 'tourist' && kind !== 'both') wrong(`${at}: the tourist does not swear`);
-      if (PROTECTED.test(text)) wrong(`${at}: "${text}" has somebody's catchphrase`);
     }
   }
 }
+const LONG = { hits: 14, cows: 14, swears: 14, swore: 14, near: 14, fare: 1200 }; // chaudah is the longest number
+for (const [at, kind, way, only] of spoken) {
+  if (way.length > 2) wrong(`${at}: ${way.length} lines, and nobody waits for a third`);
+  for (const [who, marked, meaning] of way) {
+    if (!Object.hasOwn(WHO, who) && who !== 'passenger') wrong(`${at}: nobody is called ${who}`);
+    if (only && PASSENGERS.includes(who) && who !== only) wrong(`${at}: ${who} speaks on the ride of ${only}`);
+    look(at, kind, filled(marked, LONG, true), filled(meaning ?? '?', LONG, false));
+    if (/undefined/.test(filled(marked + meaning, LONG, true))) wrong(`${at}: "${marked}" has a number nobody counts`);
+  }
+  const key = keyOf(way[0][1]) + (way.length > 1 ? ` / ${keyOf(way[1][1])}` : '');
+  if (seen.has(key)) wrong(`${at}: "${plain(way[0][1])}" is also said by ${seen.get(key)}`);
+  seen.set(key, at);
+}
+for (const m of memory) for (const on of [m.on].flat()) if (!MOMENTS.includes(on) && !/^(chair|barricade|(cow|baraat|convoy|pothole|scooter|erickshaw|monkey)-[a-z]+)$/.test(on)) wrong(`memory.js: no such moment as ${on}`);
+
+/* ---------- no joke too often ---------- */
+const OFTEN = { // a shape, and how many lines may have it
+  '"X hai ya Y?"': [/\b(hai|hoon|ho|tha|the),? (\w+, )?ya\b.*\?/i, 9], gaand: [/gaand/i, 20], 'standing up, that pun': [/\bkhada\b/i, 3], licence: [/license/i, 3], '"maa chud gayi"': [/\bmaa\b.*\bch[uo]d/i, 7],
+  putty: [/putty/i, 2], '"samjha hai"': [/samjha hai/i, 2], '"X nahi, Y hai"': [/^\w+ (\w+ )?nahi, .*hai/i, 6], pickle: [/achaar/i, 24], 'eleven years': [/gyaarah saal/i, 6],
+};
+for (const [shape, [find, most]] of Object.entries(OFTEN)) { const n = written.filter(([t]) => find.test(plain(t))).length; if (n > most) wrong(`${shape}: in ${n} lines, not more than ${most}`); }
+const openings = new Map();
+for (const t of new Set(written.map(([t]) => keyOf(t)))) { const two = t.split(' ').slice(0, 2).join(' '); openings.set(two, (openings.get(two) ?? 0) + 1); }
+for (const [two, n] of openings) if (n > ({ 'main gaali': 8, 'gyaarah saal': 6 }[two] ?? 4)) wrong(`${n} lines begin with "${two}"`); // two that are meant to come back
 
 /* ---------- enough of them ---------- */
 const table = {};
@@ -84,7 +122,7 @@ for (const mode of MODES) {
 }
 
 /* ---------- the list for a native speaker ---------- */
-const texts = new Set([...Object.values(VOICES)].flatMap((v) => Object.values(v)).flatMap((g) => Object.values(g).flat()).map(([t]) => plain(t)));
+const texts = new Set(written.map(([t]) => plain(t)));
 const open = Object.values(unsure).flat();
 for (const t of open) if (!texts.has(t)) wrong(`unsure.js: nobody says "${t}"`);
 if (new Set(open).size < open.length) wrong('unsure.js: a line is in it twice');
@@ -116,7 +154,63 @@ for (const mode of MODES) for (const who of Object.keys(WHO)) for (const moment 
 }
 if (!throws(() => createLines().pick('crsh', 'aunty')) || !throws(() => createLines().pick('crash', 'anty')) || !throws(() => createLines({ mode: 'fulll' }).pick('crash', 'aunty'))) wrong('a wrong name goes unnoticed');
 
-console.log(`${count} lines, ${horns} with a horn, ${open.length} for a native speaker to look at`);
+/* ---------- what they remember ---------- */
+const until = (lines, moment, facts, find, n = 1) => { for (let k = 0; k < n; k++) { const l = lines.react(moment, facts); if (l.some((x) => find.test(x.text))) return true; } return false; };
+const expect = (what, ok) => { if (!ok) wrong(`memory: ${what}`); };
+for (let seed = 1; seed <= 40; seed++) {
+  const lines = createLines({ rnd: seeded(seed) }), car = {}, other = {};
+  lines.begin('office');
+  lines.react('crash', { victim: other }); lines.react('crash', { victim: car });
+  expect('the third crash is not a hat-trick', until(lines, 'crash', { victim: {} }, /Hat-trick/));
+  expect('the same car twice is not noticed', until(lines, 'near', { victim: car }, /^(Tu phir|Phir tu)/));
+  expect('the same car three times is not noticed', until(lines, 'bump', { victim: car }, /Teesri baar/));
+  lines.react('broke', { what: 'mango' });
+  expect('the fruit seller does not know you the second time', until(lines, 'broke', { what: 'orange' }, /^Abhi/));
+  expect('a chair is not fruit', until(lines, 'broke', { what: 'chair' }, /kursi/) && lines.ride.fruit === 2);
+  expect('nobody notices how long you stand', until(lines, 'still', { seconds: 13 }, /yahin rehta/));
+  const { crashes, bumps, near, fruit, hits } = lines.ride;
+  expect(`it counts wrongly: ${JSON.stringify(lines.ride)}`, crashes === 3 && bumps === 1 && near === 1 && fruit === 2 && hits === 6);
+  const end = lines.react('arriveBad', { fare: 180 });
+  expect('the end is not the sum, the fare and a last word', end.length === 3 && /^Chhe takkar/.test(end[0].text) && /180/.test(end[1].text) && end[2].who === 'office');
+  expect('the headline does not know that you crashed', lines.react('headline')[0].who === 'wreck');
+  lines.begin('office');
+  expect('a new ride does not begin at nothing', lines.ride.hits === 0 && lines.ride.swears === 0);
+  expect('the office man does not know you the second time', until(lines, 'start', {}, /doosra daant/));
+  expect('the fruit seller forgets you between two rides', until(lines, 'fruit', {}, /photo (laga )?hai|photo laga/));
+  expect('a clean ride has a bad headline', (lines.begin('groom'), lines.react('headline')[0].who === 'clean'));
+}
+for (const mode of MODES) for (const passenger of PASSENGERS) { // many rides, whatever happens
+  const at = `${passenger}, ${mode}`, lines = createLines({ mode, rnd: seeded(passenger.length * 7 + mode.length) }), dice = seeded(99), cars = [{}, {}, {}, {}];
+  const things = ['nearMiss', 'nearMiss', 'bump', 'crash', 'fruit', 'wrongSide', 'still', 'speeding', 'cow', 'cow-horn', 'baraat', 'baraat-groom', 'convoy', 'convoy-empty', 'pothole', 'pothole-moon', 'erickshaw', 'monkey', 'monkey-fare', 'scooter', 'haggle'];
+  let sayings = 0, catches = 0, sworn = 0;
+  for (let ride = 0; ride < 60; ride++) {
+    lines.begin(passenger);
+    const all = [lines.react('start')], shuffled = [...things].sort(() => dice() - 0.5).slice(0, 14);
+    for (const m of shuffled) { const near = dice() < 0.5, l = lines.react(m, { victim: dice() < 0.2 ? null : cars[Math.floor(dice() * 4)], seconds: 5, around: near ? undefined : [] }); all.push(l); if (l.length > 2) wrong(`${at}: ${l.length} lines at ${m}`); if (!near && l.some((x) => x.who === 'uncles' || x.who === 'constable')) wrong(`${at}: somebody speaks who is not there, at ${m}`); }
+    all.push(lines.react(dice() < 0.5 ? 'arriveGood' : 'arriveBad', { fare: 150 }));
+    const flat = all.flat(), texts = flat.map((l) => l.text);
+    sayings += flat.length;
+    if (all.at(-1).length !== 3 || all.at(-1)[2].who !== passenger) wrong(`${at}: the end has ${all.at(-1).length} lines`);
+    if (new Set(texts).size < texts.length) wrong(`${at}: "${texts.find((t, k) => texts.indexOf(t) < k)}" twice in one ride`);
+    for (const l of flat) {
+      if (!Object.hasOwn(WHO, l.who) || PASSENGERS.includes(l.who) && l.who !== passenger) wrong(`${at}: ${l.who} speaks`);
+      if (/[[\]{}]|undefined|NaN/.test(l.text + l.meaning) || !l.meaning) wrong(`${at}: "${l.text}" is not ready to be shown`);
+      if (l.horn && !l.text.slice(...l.horn).trim()) wrong(`${at}: the horn in "${l.text}" is at ${l.horn}`);
+      if (mode === 'shareef' && SWEARING.test(`${l.text} ${l.meaning}`)) wrong(`${at}: "${l.text}" swears where it is clean`);
+      if (passenger === 'aunty' && l.who === 'aunty' && borrowed.has(l.text)) wrong(`${at}: she says "${l.text}", which is not hers`);
+    }
+    if (mode === 'shareef' && lines.ride.swears) wrong(`${at}: ${lines.ride.swears} swear words were counted`);
+    sworn += lines.ride.swears;
+    if (texts.some((t) => /aali nahi deti|aapko nahi bola/.test(t))) catches++;
+  }
+  if ((passenger === 'aunty' || passenger === 'office') && catches < 54) wrong(`${at}: the catchphrase comes in ${catches} of 60 rides`);
+  if (mode === 'full' && sworn / 60 < (passenger === 'tourist' ? 2.5 : 4)) wrong(`${at}: only ${(sworn / 60).toFixed(1)} swear words in a ride`);
+  talk += sayings;
+}
+for (const [t] of written) if (swearsIn(plain(t)) && !SWEARING.test(plain(t))) wrong(`"${plain(t)}": counted as swearing, but not found by the check`);
+if (!throws(() => createLines().react('crsh')) || !throws(() => createLines().begin('anty'))) wrong('a wrong name goes unnoticed');
+
+console.log(`${count} lines, ${horns} with a horn, ${open.length} for a native speaker to look at. ${Math.round(talk / 600)} said in a ride`);
 for (const [moment, n] of Object.entries(table)) console.log(`  ${moment.padEnd(11)} full ${String(n.full).padStart(3)}   shareef ${String(n.shareef).padStart(3)}`);
 for (const p of problems) console.log(`WRONG  ${p}`);
 console.log(problems.length ? `${problems.length} problems` : 'All good');
