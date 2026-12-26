@@ -13,8 +13,11 @@ const [part, only = ''] = process.argv.slice(2), does = (name) => !part || part 
 // How loud each should be, in LUFS over its loudest 0.4 s, and seconds from the first sound to the last
 const SHOULD = {
   horn: [-19, 0.1, 0.8], 'horn-car': [-20, 0.2, 1.2], 'horn-scooter': [-21, 0.1, 1.1], 'horn-bulb': [-20, 0.2, 1.2], 'horn-truck': [-18, 0.9, 1.9], 'horn-bus': [-18, 0.9, 2],
-  tyres: [-21, 0.3, 1.3], scrape: [-21, 0.2, 1], crash: [-14, 0.8, 3], crate: [-19, 0.1, 1.2], fruit: [-21, 0.4, 1.7], near: [-21, 0.3, 0.9], coins: [-25, 0.15, 1.1], tip: [-21, 0.4, 1.8], backfire: [-18, 0.05, 0.8],
-  cow: [-19, 1, 2.6], dog: [-20, 0.3, 2.4], monkey: [-21, 0.4, 2.1], pigeons: [-25, 0.9, 2.6], whistle: [-23, 0.6, 1.5], band: [-17, 6.5, 8.6],
+  tyres: [-21, 0.3, 1.3], scrape: [-21, 0.2, 1], crate: [-19, 0.1, 1.2], fruit: [-21, 0.4, 1.7], near: [-21, 0.3, 0.9], coins: [-25, 0.15, 1.1], tip: [-21, 0.4, 1.8], backfire: [-18, 0.05, 0.8],
+  cow: [-19, 1, 2.6], dog: [-20, 0.3, 2.4], monkey: [-21, 0.4, 2.1], pigeons: [-25, 0.9, 2.6], whistle: [-23, 0.6, 1.5], band: [-17, 4.2, 5.8],
+  crash: [-13, 1.2, 3.2], topple: [-14, 0.6, 2.2], slide: [-17, 0.5, 1.3], scooters: [-15, 1.2, 4], railing: [-17, 0.8, 2], 'horn-stuck': [-20, 4.5, 6.9],
+  kerb: [-16, 0.3, 1.2], chairs: [-19, 0.4, 1.6], pots: [-19, 0.3, 1.8], cloth: [-21, 0.3, 0.9], steel: [-20, 0.8, 2.6], 'fruit-roll': [-24, 0.9, 2.3], splash: [-19, 0.5, 1.6],
+  'chappal-slap': [-17, 0.1, 0.9], 'chappal-fly': [-20, 0.3, 0.8], 'crowd-comes': [-21, 1.9, 3.4], 'crowd-ooh': [-19, 0.9, 2.2], 'crowd-roar': [-16, 1.9, 3.4], 'crowd-laugh': [-18, 1.2, 4], 'dhol-win': [-16, 1.1, 2.9], 'trumpet-loss': [-19, 1.5, 2.9],
   ...Object.fromEntries(['passenger', 'uncle', 'aunty', 'driver', 'police', 'boy'].map((who) => [`talk-${who}`, [-20, 0.4, 3.4]])),
 };
 
@@ -44,7 +47,7 @@ const TOOLS = `
   const squashed = (x) => { let n = 0; for (const v of x) if (Math.abs(v) > 0.61) n++; return n / x.length; };`;
 
 const SOUND = (name, how) => `${TOOLS}
-  const long = '${name}' === 'band' ? 10 : 5, out = [];
+  const long = /band|stuck/.test('${name}') ? 9 : 5, out = [];
   for (let seed = 1; seed <= 6; seed++) {
     let end = 0, left = 0;
     const { L, R, desk } = await record(long, seed, (d, t) => { if (!t) end = d.play('${name}', ${JSON.stringify(how ?? {})}).end; left = d.count.voices; });
@@ -83,29 +86,44 @@ const RIDE = `${TOOLS}
       if (t > 40 && t < 75) d.play('band', { loud: Math.sin((t - 40) / 35 * Math.PI), side: -Math.cos((t - 40) / 35 * Math.PI) });
       if (Math.abs(t - 100) < 0.02) for (const n of names) { d.play(n, {}); plays++; } // everything at once
     }
-    voices = Math.max(voices, d.count.voices); if (t < 100 || t > 101) nodes = Math.max(nodes, d.count.nodes); else crowded = Math.max(crowded, d.count.nodes); after = d.count.nodes;
+    voices = Math.max(voices, d.count.voices); if (t < 99.9 || t > 101) nodes = Math.max(nodes, d.count.nodes); else crowded = Math.max(crowded, d.count.nodes); after = d.count.nodes;
   }, 0.05);
   const heard = loudness(ear(L), ear(R));
   return { ms, long, voices, MOST, nodes, crowded, after, empty, plays, peak: Math.max(peak(L), peak(R)), squashed: squashed(L), heard: heard.most, middle: heard.all.slice(0, 1190).sort((a, b) => a - b)[595], tail: dB(peak(L, 126) ** 2) };`;
 const LEVEL = (what) => `${TOOLS} const { L, R } = await record(9, 3, (d) => { ${what} }, 0.05); const all = loudness(ear(L), ear(R)).all.slice(40).sort((a, b) => a - b); return { heard: all[Math.floor(all.length / 2)], phone: loudness(ear(above(L, 400)), ear(above(R, 400))).all.slice(40).sort((a, b) => a - b)[Math.floor(all.length / 2)] };`;
 const tidy = async (b) => { for (let i = 0; i < 3; i++) { await b.send('HeapProfiler.collectGarbage'); await wait(150); } };
 
+// Other programs on this computer make everything slower, so a plain sum of 16 tones is timed right after it, and that is the measure
+const TONES = `const ctx = new OfflineAudioContext(2, 480000, 48000); for (let i = 0; i < 16; i++) { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 100 + i * 9; g.gain.value = 0.01; f.frequency.setValueAtTime(300, 0); f.frequency.linearRampToValueAtTime(3000, 10); o.connect(f); f.connect(g); g.connect(ctx.destination); o.start(); } const from = performance.now(); await ctx.startRendering(); return performance.now() - from;`;
+async function timed(b, js, times = 3) { const all = []; for (let i = 0; i < times; i++) { const o = await b.run(js), tones = await b.run(TONES); all.push({ ...o, tones }); } return { ...all[0], ms: Math.min(...all.map((o) => o.ms)), tones: Math.min(...all.map((o) => o.tones)) }; }
 async function ride(b) {
   const lines = [];
   for (const [name, what, from, to] of [['engine, standing', 'd.engine(0, 0)', -36, -27], ['engine, half speed', 'd.engine(5, 0.4)', -31, -23], ['engine, flat out', 'd.engine(10, 1)', -28, -21], ['street, noon', 'd.street(12, 0.6)', -46, -34], ['street, 7 pm', 'd.street(19, 1)', -44, -32], ['street, 2 at night', 'd.street(2, 0.05)', -58, -36]]) {
     const o = await b.run(LEVEL(what)); lines.push(`${name.padEnd(22)}${o.heard.toFixed(1)} LUFS, on a phone speaker ${(o.phone - o.heard).toFixed(1)}`);
     check(o.heard > from && o.heard < to, `${name}: ${o.heard.toFixed(1)} LUFS, should be ${from} to ${to}`);
   }
+  // The band and the dancers: they start in the middle of a beat, and later the dancers' clock jumps by a quarter of a second. The cymbals say where the beat is
+  const [start, later] = await b.run(`${TOOLS}
+    const jump = (t) => t + 0.37 + (t > 9 ? 0.25 : 0), { L } = await record(24, 6, (d, t) => d.play('band', { beat: jump(t) / 0.6 % 1 }), 0.05), high = above(above(L, 7000), 7000), n = RATE / 200, e = Array.from({ length: Math.floor(high.length / n) }, (_, i) => { let s = 0; for (let j = i * n; j < i * n + n; j++) s += high[j] ** 2; return s; });
+    const off = (from, to) => { let x = 0, y = 0; for (let i = from * 200; i < to * 200; i++) { const rise = Math.max(0, e[i] - e[i - 1]), a = jump(i / 200) / 0.6 * 2 * Math.PI; x += rise * Math.cos(a); y += rise * Math.sin(a); } return Math.atan2(y, x) / 2 / Math.PI * 600; };
+    return [off(1, 8), off(16, 23)];`);
+  lines.push(`band against the dancers: ${start.toFixed(0)} ms at the start, ${later.toFixed(0)} ms some bars after their clock has jumped`); check(Math.abs(start) < 45 && Math.abs(later) < 45, `the band is not on the beat: ${start.toFixed(0)} and ${later.toFixed(0)} ms`);
   // The procession comes nearer, and left is left
   const [far, half, here] = await b.run(`${TOOLS} const l = []; for (const loud of [0.15, 0.5, 1]) { const { L, R } = await record(6, 4, (d) => d.play('band', { loud })); l.push(loudness(ear(L), ear(R)).most); } return l;`);
   lines.push(`band far, nearer, here: ${[far, half, here].map((x) => x.toFixed(1)).join(', ')} LUFS`); check(half - far > 6 && here - half > 3 && far > -42, 'the band does not come nearer');
   const [l, r] = await b.run(`${TOOLS} const { L, R } = await record(3, 4, (d, t) => { if (!t) d.play('horn-car', { side: -0.8 }); }); return [peak(L), peak(R)];`); check(l > r * 2, `a horn on the left: ${l.toFixed(2)} left, ${r.toFixed(2)} right`);
-  const o = await b.run(RIDE);
+  // The fullest moment there is: a crash with everything, on top of engine, street and band
+  const c = await timed(b, `${TOOLS} const { SCENES, act } = await import('${BASE}sound/test/scenes.js'), seen = new Set(); let nodes = 0;
+    const { L, R, ms } = await record(10, 8, (d, t) => { d.engine(t < 1.2 ? 9 : 0, 0.5); d.street(18, 1); d.play('band', { loud: 0.4 }); act(d, SCENES.crash, t, seen); nodes = Math.max(nodes, d.count.nodes); }, 0.05);
+    return { ms, nodes, heard: loudness(ear(L), ear(R)).most, peak: Math.max(peak(L), peak(R)), squashed: squashed(L) };`);
+  lines.push(`a crash with everything: ${c.nodes} audio parts, ${c.heard.toFixed(1)} LUFS, peak ${c.peak.toFixed(2)}, ${(c.ms / 100).toFixed(1)}% of one processor, ${(c.ms / 25).toFixed(1)}% of one that is 4 times slower, ${(c.ms / c.tones).toFixed(2)} times 16 plain tones`);
+  check(c.nodes < 450 && c.ms / c.tones < 2.6 && c.peak < CEILING && c.squashed < 0.02 && c.heard < -11, 'the crash with everything is too much');
+  const o = await timed(b, RIDE, 2);
   lines.push(`two minutes, ${o.plays} sounds asked for: at most ${o.voices} at once and ${o.nodes} audio parts, ${o.crowded} when all are asked for in one moment, ${o.after} left (${o.empty} are the desk). Loudest ${o.heard.toFixed(1)} LUFS, mostly ${o.middle.toFixed(1)}, peak ${o.peak.toFixed(2)}, ${(o.squashed * 100).toFixed(2)}% rounded off`,
-    `working out ${o.long} s took ${(o.ms / 1000).toFixed(1)} s: ${(o.ms / o.long / 10).toFixed(1)}% of one processor, ${(o.ms / o.long / 2.5).toFixed(1)}% of one that is 4 times slower`);
+    `working out ${o.long} s took ${(o.ms / 1000).toFixed(1)} s: ${(o.ms / o.long / 10).toFixed(1)}% of one processor, ${(o.ms / o.long / 2.5).toFixed(1)}% of one that is 4 times slower, ${(o.ms / o.long * 10 / o.tones).toFixed(2)} times 16 plain tones`);
   check(o.voices <= o.MOST, `${o.voices} sounds at once`); check(o.nodes < 450 && o.crowded < 600, `${o.nodes} and ${o.crowded} audio parts at once`); check(o.after === o.empty, `${o.after - o.empty} audio parts are left after the ride`);
   check(o.peak < CEILING && o.squashed < 0.02 && o.heard < -11, `the ride is too loud: peak ${o.peak.toFixed(2)}, ${o.heard.toFixed(1)} LUFS, ${(o.squashed * 100).toFixed(1)}% rounded off`);
-  check(o.tail < -60, 'the ride does not end in silence'); check(o.ms / o.long / 2.5 < 25, 'too much work for a slow phone');
+  check(o.tail < -60, 'the ride does not end in silence'); check(o.ms / o.long * 10 / o.tones < 2.6, 'too much work for a slow phone');
   return lines;
 }
 
@@ -126,6 +144,8 @@ async function page(b) {
   await hide(true); await silent('in another tab and it still plays'); await wait(400); await silent('the engine wakes it in another tab'); await hide(false); await playing('sound back in the tab');
   await b.run("sound.play('horn-truck'); sound.play('band')"); await b.run(press('rest')); await silent('it goes on after rest()'); await wait(400); await silent('it comes back after rest() by itself');
   await b.run("document.querySelector('[data-play=cow]').click()"); await playing('a sound after rest()');
+  await b.run('sound.rest(); document.querySelector("#crash").click()'); let most = 0; for (let i = 0; i < 12; i++) { await wait(300); most = Math.max(most, await b.run('return sound.count.voices')); } check(most >= 4, `the crash on the test page: only ${most} sounds at once`);
+  await b.run("document.querySelector('#rest').click(); sound.play('slide')"); await wait(400); await is("sound.play('slide', { loud: 0.5 }).on", 'the slide stops while it is asked for'); await wait(1100); await is('sound.count.voices === 0', 'the slide goes on though nobody asks for it');
   await b.run("window.h = sound.play('horn', { hold: true })"); await wait(1500); await is('h.on', 'the held horn stops by itself'); await b.run('h.stop()'); await wait(500); await is('!h.on', 'the held horn does not stop');
   await b.run('sound.engine(5, 1)'); await wait(2600); await is('!sound.playing', 'the engine goes on though nobody asks for it'); await b.until('ctx.state === "suspended"', 'the audio hardware let go when nothing plays', 8);
   await is("sound.play('no-such-sound').on === false && sound.play('cow', { loud: NaN, side: 'x' })", 'a wrong name or number breaks it');
@@ -137,7 +157,7 @@ async function page(b) {
   await b.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const o = await b.run(`sound.rest(); sound.unlock(); const names = [...document.querySelectorAll('[data-play]')].map((e) => e.dataset.play), took = { frame: [], play: [] }, time = (list, f) => { const t = performance.now(); f(); list.push(performance.now() - t); };
     const from = performance.now(); let last = from, n = 0;
-    await new Promise((done) => { const f = () => { const now = performance.now(), t = (now - from) / 1000; time(took.frame, () => { sound.engine(5 + 5 * Math.sin(t), Math.cos(t) > 0 ? 1 : 0); sound.street(18, 1); sound.play('band', { loud: 0.6 }); }); if (now - last > 350) { last = now; time(took.play, () => sound.play(names[n++ % names.length])); } if (t < 12) requestAnimationFrame(f); else done(); }; f(); });
+    await new Promise((done) => { const f = () => { const now = performance.now(), t = (now - from) / 1000; time(took.frame, () => { sound.engine(5 + 5 * Math.sin(t), Math.cos(t) > 0 ? 1 : 0); sound.street(18, 1); sound.play('band', { loud: 0.6 }); }); if (now - last > 240) { last = now; time(took.play, () => sound.play(names[n++ % names.length])); } if (t < 12) requestAnimationFrame(f); else done(); }; f(); });
     const s = (l) => { l.sort((a, b) => a - b); return [l[Math.floor(l.length / 2)], l[Math.floor(l.length * 0.95)], l.at(-1)]; }; return { frame: s(took.frame), play: s(took.play), count: sound.count };`);
   await b.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await b.run('sound.rest()');
   const ms = ([a, c, d]) => `${a.toFixed(2)} ms, 95% within ${c.toFixed(2)}, most ${d.toFixed(2)}`;
@@ -146,14 +166,15 @@ async function page(b) {
 }
 
 await main(async (first) => {
-  const names = Object.keys(SHOULD).filter((n) => n.includes(only)), SHARES = 3, others = [], jobs = [];
+  const names = Object.keys(SHOULD).filter((n) => n.includes(only)), SHARES = 5, others = [], jobs = [];
   const known = async (b) => { await b.go(PAGE); const all = await b.run(`return Object.keys((await import('${BASE}sound/desk.js')).SOUNDS)`); check(all.length === Object.keys(SHOULD).length && all.every((n) => SHOULD[n]), 'this check does not know every sound'); };
   await known(first);
   const run = async (part, i) => { const b = i ? await browser() : first; if (i) { others.push(b); await b.go(PAGE); } try { return await part(b); } catch (e) { check(false, `stopped: ${e.message}`); return []; } };
   if (does('sounds')) for (let i = 0; i < SHARES; i++) jobs.push((b) => sounds(b, names.filter((_, k) => k % SHARES === i)));
-  if (does('ride')) jobs.push(ride);
   if (does('page')) jobs.push(page);
-  const said = await Promise.all(jobs.map(run));
+  // The ride measures the processor, so it waits until the crowd of browsers is gone
+  const going = jobs.map(run); if (does('ride')) going.splice(does('sounds') ? SHARES : 0, 0, Promise.all(going.slice(0, does('sounds') ? SHARES : 0)).then(() => run(ride, jobs.length)));
+  const said = await Promise.all(going);
   await Promise.all(others.map((b) => b.close()));
   if (does('sounds')) console.log(`\n${'sound'.padEnd(16)}LUFS    from, to          peak   long             on a phone speaker`);
   for (const lines of said) for (const line of lines) console.log(line);
