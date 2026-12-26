@@ -19,6 +19,8 @@
 // 'won' and 'lost' are remembered: after 'lost' nobody says that the pickle is fine. The first of the two settles it, and after it
 // all five are silent. If a crash settles it, call 'crash' with quiet and then 'won' or 'lost'. It is safe to call 'good' and 'bad'
 // often: when a passenger has said what they have, they say nothing.
+// 'convoy-gap' is what tells you to steer, so do not call it with quiet. The ends, 'arriveGood' and 'arriveBad', are all in memory.js,
+// so there is nothing to pick for them.
 // A moment is one of MOMENTS, or what drive/ and events/ call it: 'near', 'broke', 'convoy', 'cow-horn', 'monkey-fare'...
 //
 // horn is [from, to] in the text, to not included: text.slice(from, to) is the word a horn may land on. Or null.
@@ -32,8 +34,9 @@ import { exchanges } from './exchanges.js';
 
 export const COMMON = ['start', 'nearMiss', 'bump', 'crash', 'fruit', 'wrongSide', 'still', 'speeding', 'arriveGood', 'arriveBad', 'headline'];
 export const RARE = ['cow', 'baraat', 'vip', 'pothole', 'erickshaw', 'monkey', 'scooter', 'haggle', 'quit', 'dare'];
+export const CONVOY = ['convoy-gap', 'ambulance', 'ambulance-through', 'ambulance-held']; // named as events/ says them
 export const WISHES = ['wish', 'good', 'bad', 'won', 'lost'];
-export const MOMENTS = [...COMMON, ...RARE, ...WISHES];
+export const MOMENTS = [...COMMON, ...RARE, ...CONVOY, ...WISHES];
 export const PASSENGERS = ['aunty', 'office', 'student', 'groom', 'tourist'];
 
 // Whose lines they use, the first ones first. The tourist has only their own, and the aunty borrows nothing with swearing in it
@@ -69,7 +72,7 @@ export function linesFor(moment, who, mode = 'full', lost = false) {
 }
 
 /* ---------- the ride ---------- */
-const CALLED = { near: 'nearMiss', convoy: 'vip', 'convoy-dare': 'dare', 'erickshaw-stop': 'erickshaw' }; // what drive/ and events/ call it
+const CALLED = { near: 'nearMiss', convoy: 'vip', 'convoy-dare': 'dare', 'convoy-cut': 'dare', 'erickshaw-stop': 'erickshaw' }; // what drive/ and events/ call it
 const COUNTS = { crash: 'crashes', bump: 'bumps', nearMiss: 'near', fruit: 'fruit', cow: 'cows' };
 // Who speaks if nobody remembers anything: more often the ones who are here twice
 const TALKERS = {
@@ -78,6 +81,8 @@ const TALKERS = {
   still: ['passenger', 'others', 'driver', 'uncles', 'constable'], speeding: ['passenger', 'passenger', 'driver', 'others', 'uncles', 'constable'], cow: ['passenger', 'driver', 'uncles', 'constable'], baraat: ['passenger', 'driver', 'others', 'uncles'],
   vip: ['constable', 'passenger', 'driver', 'others', 'uncles'], pothole: ['passenger', 'driver', 'others', 'uncles'], erickshaw: ['passenger', 'driver', 'others'], monkey: ['passenger', 'driver', 'uncles'], scooter: ['passenger', 'driver', 'constable'],
   haggle: ['passenger', 'driver'], quit: ['passenger'], dare: ['passenger', 'passenger', 'driver', 'constable', 'others', 'uncles'],
+  'convoy-gap': ['passenger', 'driver'], ambulance: ['passenger', 'driver', 'others', 'constable'], 'ambulance-through': ['passenger', 'driver', 'others', 'constable', 'uncles'],
+  'ambulance-held': ['others', 'others', 'passenger', 'constable', 'uncles', 'driver'],
   wish: ['passenger'], good: ['passenger'], bad: ['passenger'], won: ['passenger'], lost: ['passenger'],
 };
 const NUMBERS = 'zero ek do teen chaar paanch chhe saat aath nau das gyaarah baarah terah chaudah pandrah solah satrah atharah unnees bees'.split(' ');
