@@ -5,8 +5,8 @@
 // 'over' (you may drive, they walk off), or from any of them 'chase' (you drove off, they run after you), and 'idle' again.
 import { FIGHTERS, UNCLES, WHO } from './words.js';
 
-export const TIMES = { out: 1.5, ask: [3.6, 3.2, 3], react: 0.85, end: 1.9, over: 7, chase: 6 }; // seconds
-const SOON = 0.3, QUICK = 1.5, GRACE = 0.7; // seconds: a tap sooner was meant for the line before. Quick: the crowd gives more. Grace: the gas you still hold from the crash is no answer
+export const TIMES = { out: 1.5, first: 0.8, ask: [3.8, 3.6, 3.4], react: 0.8, end: 1.9, over: 7, chase: 6 }; // seconds. first: when their first line comes, while the crowd still runs
+const SOON = 0.3, QUICK = 1.8, GRACE = 0.7; // seconds: a tap sooner was meant for the line before. Quick: the crowd gives more. Grace: the gas you still hold from the crash is no answer
 const COST = { car: 700, scooter: 300, aunty: 400, auto: 350, erickshaw: 300, rickshaw: 200 };
 const round10 = (x) => Math.round(x / 10) * 10, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -26,11 +26,15 @@ export function createBout({ rnd = Math.random, calm = false, mode = 'full', wor
   const sound = (name, at = 'crowd', loud = 1) => rang.push({ name, at, loud });
   const go = (to) => { state = to; time = 0; };
 
-  function ask() {
+  function throwLine() {
     const r = fresh(who, fighter.rounds), good = { ...line(r.good), good: true }, weak = { ...line(Array.isArray(r.weak[0]) ? any(r.weak) : r.weak), good: false };
     now = { ...line(r.says), replies: rnd() < 0.5 ? [good, weak] : [weak, good] };
+    say('fight-says', 'them', now);
+  }
+  function ask() {
+    if (state !== 'out' || !now) throwLine();
     answered = null; limit = TIMES.ask[round] * (calm ? 2 : 1); round++;
-    go('ask'); say('fight-says', 'them', now);
+    go('ask');
   }
   function judge(pick, quick) {
     const good = !!pick?.good, mark = good ? (quick ? 10 : 8 + Math.floor(rnd() * 2)) : pick ? 1 + Math.floor(rnd() * 3) : 0;
@@ -90,6 +94,7 @@ export function createBout({ rnd = Math.random, calm = false, mode = 'full', wor
   };
   function turn(dt) {
     time += dt;
+    if (state === 'out' && time >= TIMES.first && !now) throwLine();
     if (state === 'out' && time >= TIMES.out) ask();
     else if (state === 'ask' && time >= limit) judge(null, false);
     else if (state === 'react' && time >= TIMES.react) { if (won > 1 || lost > 1) finish(); else ask(); }
