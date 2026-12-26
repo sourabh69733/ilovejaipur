@@ -221,11 +221,13 @@ are held up for more than about half a second, the others give way, and after tw
   drives off from one and breaks one. `check-fight.mjs` checks the fight alone.
 - The footpath (`footpath/`): `company.js` steps it before the events, which draw its people. The auto reads the ground without its stalls (`walk.bare`), whoever walks
   reads it with them (`walk.room`). What went down is in `company.hits`, `broke` and `bill`, and `smashed()` in `drive.js` shows it. `check-offroad.mjs 8` drives there in Node.
+- The divider is solid but for its gaps (`GAPS` in `route.js`). Cross at one with a hop and the way gets shorter: "Shortcut", and a constable may fine you (`FINE`, `UNSEEN`
+  in `ride.js`). The distance to the drop never jumps up. `check-offroad.mjs 8` checks both at every step.
 - Levels: `levels.js`, only sums. The rupees of all rides of a visit are the points, a rank is never lost, and each rank opens a passenger, a kind of street event and
   somebody who fights back. The card at the end shows the rank and how far the next is. Nothing is stored: the level lasts for one visit.
   `drive-rides.mjs 12 levels` adds it up in Node.
 - Gaali is on, with a note at every start. The button beside it, "Shareef mode", gives clean lines (`company.clean`).
-- Sound begins with the first tap and has a button beside Leave. An iPhone on silent plays nothing.
+- Sound begins in the tap on "Ride" itself (`tuneIn` in `map.js`): an iPhone allows it only before the first `await`. Every finger that comes down tries again. It has a button beside Leave. An iPhone on silent plays nothing.
 - Points, in rupees: `PAY` at the top of `ride.js`. Near misses in a row count more, up to 5 times. Hitting a vehicle ends the row.
 - Something new on the road: give `ride.step()` its boxes, `{ u, v, h, long, wide, kind, soft, wait, wheels, key }`, as `outside.js` does for `events/`. The traffic
   and automatic go round them, or wait. In manual you stop at a soft one and crash into any other.
@@ -234,7 +236,8 @@ are held up for more than about half a second, the others give way, and after tw
 
 - Turn it off: `data-drive="off"` on `<html>` in index.html. The parked auto goes too.
 - Speed: `CRUISE` and `FAST` at the top of `ride.js`, in metres a second. How much traffic: `many` at the top of `createDrive`.
-- Phones draw the nearest vehicles up to a number of triangles, `left` in `draw`. Held sideways a busy ride comes to about 196,000 in all. The limit is 200,000.
+- Phones draw the nearest vehicles up to a number of triangles, `left` in `draw`. A busy ride comes to about 191,000 in all and 85 draw calls. The limit is 200,000.
+- While you drive, the roads of all tiles are one mesh (`joinStreets` in `map.js`), with only the tiles in view in its index.
 - While you drive, `lent.onRoad` tells `real/soft.js` what is on the road, for the dark patches and the lamps.
 - After a change to `ride.js`, `route.js` or the road, run both. They drive badly in ten ways in automatic and eleven in manual (`drivers.mjs`) and check
   that the auto never gets stuck, leaves the road, touches anybody on foot or sways. In automatic it may touch no vehicle either. `check-drive.mjs 20 manual` does only manual,
