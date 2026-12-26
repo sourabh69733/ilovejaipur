@@ -14,6 +14,7 @@ const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.cr
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
 const MISSED = { text: 'Arey! Arey ruk! Main peeche hoon!', meaning: 'Hey! HEY! Stop! I am back here!' }; // whoever you drove past
 const METER = 60; // rupees for the way, however you drive
+const UNSAID = 1.2; // seconds more for a line that no voice says: muted, no voice on the device, or an iPhone on silent
 const style = make('link', { rel: 'stylesheet', href: new URL('drive.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
 let turnOf = 0, way = null, manual = null; // whose turn it is to ride, the way round, worked out once, and whether you drive all of it yourself: from the start if you can crash. Kept until the page is closed
 
@@ -129,8 +130,8 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
   function next() {
     const l = lines.shift(); words.hidden = !l; if (!l) return;
     words.firstChild.textContent = l.name; saying.textContent = l.text; saying.lang = l.meaning ? 'hi-Latn' : 'en'; meaning.textContent = l.meaning ?? ''; meaning.hidden = !l.meaning;
-    shown = 1.5 + Math.max(l.text.length, (l.meaning ?? '').length) * 0.05;
-    if (l.who) company.voice(l);
+    const spoken = l.who ? company.voice(l)?.on : true; // true: somebody says it. A line that nobody can say stays longer, to be read
+    shown = 1.5 + Math.max(l.text.length, (l.meaning ?? '').length) * 0.05 + (spoken ? 0 : UNSAID);
     announce(`${l.name}: ${l.meaning || l.text}`);
   }
   const show = (text, bad = false) => { pop.textContent = text; pop.classList.toggle('bad', bad); pop.hidden = false; popped = 1.3; if (!still) { pop.style.animation = 'none'; void pop.offsetWidth; pop.style.animation = ''; } };

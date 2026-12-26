@@ -26,11 +26,13 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
   if (street) try { events = createEvents({ route, phone, calm, shared, keep }); await events.ready; group.add(events.group); } catch (error) { console.error(error); events = null; }
   const where = (u, v) => { const x = u - me.u, y = v - me.v, d = Math.hypot(x, y); return { side: clamp((y * Math.cos(me.h) - x * Math.sin(me.h)) / 9, -0.9, 0.9), near: 1 / (1 + (d / 16) ** 2) }; };
   const play = (name, how) => attempt(() => sound.play(name, how), null);
+  // A line, spoken by a voice of the device (sound/speech.js). Gives a handle: on is false at once if nobody can say it
+  const speak = ({ who, text, devanagari }) => attempt(() => sound.say({ who, text, devanagari, lang: who === 'tourist' ? 'en' : 'hi', loud: who === 'others' || who === 'uncles' ? 0.8 : 1 }), null);
   // The small map: the roads and roofs are read now, from what is loaded, and nothing is downloaded
   let map = null;
   try { const [{ createMinimap }, { readGround }] = await Promise.all([import('../minimap/minimap.js'), import('../minimap/ground.js')]); map = createMinimap({ route, buildings: ground ? readGround({ ...ground(), local: (x, z) => site.local(x, z) }) : null, calm }); } catch (error) { console.error(error); map = null; }
   // Whoever gets out after a hard crash. Its sounds come from where they stand
-  const quarrel = street ? await createQuarrel({ group, phone, calm, shared, site, open: fights, mode: talk.mode, hear: ({ name, u, v, loud = 1, chars }) => { if (!me) return; const { side, near } = where(u, v); play(name, { side, loud: loud * (0.45 + 0.55 * near), chars }); } }) : null;
+  const quarrel = street ? await createQuarrel({ group, phone, calm, shared, site, open: fights, mode: talk.mode, say: speak, hear: ({ name, u, v, loud = 1, chars }) => { if (!me) return; const { side, near } = where(u, v); play(name, { side, loud: loud * (0.45 + 0.55 * near), chars }); } }) : null;
 
   const company = {
     names: NAMES,
@@ -42,7 +44,7 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
     // [{ who, name, text, meaning }], or none. Of the street, there is always something to say: if nobody has a line for this very part of it, then one about the whole
     react(moment, facts = {}) { return street ? attempt(() => { const all = talk.react(moment, facts); if (all.length || facts.quiet || !/^(baraat|cow|pothole|convoy)-/.test(moment)) return all; const who = !talk.ride?.passenger || rnd() < 0.5 ? 'driver' : 'uncles', one = talk.pick(moment.startsWith('convoy') ? 'vip' : moment.split('-')[0], who); return one ? [{ who, ...one }] : []; }, []).map((l) => ({ ...l, name: NAMES[l.who] ?? '' })) : []; },
     get clean() { return talk?.mode === 'shareef'; }, set clean(on) { if (talk) talk.mode = on ? 'shareef' : 'full'; if (quarrel) quarrel.mode = on ? 'shareef' : 'full'; },
-    voice() {}, // { who, text }: nobody is heard yet. The blips that stood for speech sounded like censor beeps
+    voice(line) { return speak(line); }, // { who, text, devanagari }. If its on is false nobody says it, so leave the bubble longer
 
     /* ---------- the street ---------- */
     // One step of it. What ride.step() needs: { boxes, more }
