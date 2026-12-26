@@ -71,3 +71,14 @@ export function createVoice(ctx, shelf, rnd) {
   };
   return k;
 }
+
+// Struck metal: a few pitches that do not belong together. strikes: [time, how hard, how long it rings]
+export function metal(k, f, ratios, strikes, end, to = k.out) {
+  const from = strikes[0][0];
+  ratios.forEach((r, i) => {
+    const g = k.gain(); k.line(k.osc(i % 2 ? 'sine' : 'triangle', f * r, from, end), g, to);
+    for (const [t, hard, ring] of strikes) k.hit(g.gain, t, hard / (1 + i * 0.35), 0.002, ring / (1 + i * 0.4));
+  });
+}
+// A thing that comes to rest: each time sooner than the last
+export const spinDown = (t, gap, less, n) => Array.from({ length: n }, () => { const at = t; t += gap; gap *= less; return at; });

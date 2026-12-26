@@ -1,14 +1,5 @@
-// What happens to the auto and to whatever stands in its way.
-
-// Struck metal: a few pitches that do not belong together. strikes: [time, how hard, how long it rings]
-function metal(k, f, ratios, strikes, end, to = k.out) {
-  const from = strikes[0][0];
-  ratios.forEach((r, i) => {
-    const g = k.gain(); k.line(k.osc(i % 2 ? 'sine' : 'triangle', f * r, from, end), g, to);
-    for (const [t, hard, ring] of strikes) k.hit(g.gain, t, hard / (1 + i * 0.35), 0.002, ring / (1 + i * 0.4));
-  });
-}
-const spinDown = (t, gap, less, n) => Array.from({ length: n }, () => { const at = t; t += gap; gap *= less; return at; });
+// Small things that happen to the auto and to whatever stands in its way. The heavy ones are in wrecks.js.
+import { metal, spinDown } from './kit.js';
 
 function tyres(k, t) {
   const long = k.between(0.45, 0.95), end = t + long + 0.15, f = k.vary(980, 0.12), level = k.gain(), sum = k.gain(0.5);
@@ -24,18 +15,6 @@ function scrape(k, t) {
   k.shake(rough.gain, t, end, 5, 34);
   k.line(sum, rough, level, k.out);
   k.glide(level.gain, [[t, 0], [t + 0.02, 1], [t + long * 0.6, 0.7], [t + long, 0]]);
-}
-// The thud, the metal, and then a wheel cover that takes its time to lie down
-function crash(k, t) {
-  const o = k.osc('sine', 120, t, t + 0.7), low = k.gain(), burst = k.gain(), n = k.noise(t, t + 0.7), f = k.vary(410, 0.12);
-  k.glide(o.frequency, [[t, k.vary(190)], [t + 0.05, 92], [t + 0.3, 44]]); k.hit(low.gain, t, 1.5, 0.003, 0.1);
-  k.line(o, k.bend(6), low, k.out);
-  k.line(n, k.filter('lowpass', 3400), burst, k.out); k.hit(burst.gain, t, 1.3, 0.002, 0.045); k.hit(burst.gain, t + k.between(0.09, 0.14), 0.55, 0.002, 0.05);
-  metal(k, f, [1, 1.47, 2.09, 2.76, 3.91, 5.2], [[t, 0.4, 0.16], [t + k.between(0.1, 0.16), 0.22, 0.12]], t + 1);
-  const glass = k.gain(); k.line(k.noise(t, t + 1), k.filter('highpass', 4600), glass, k.out);
-  for (let i = 0; i < 7; i++) k.hit(glass.gain, t + 0.06 + i * k.between(0.05, 0.1), k.between(0.05, 0.22), 0.002, 0.016);
-  const rolls = spinDown(t + k.between(0.45, 0.6), k.vary(0.17, 0.15), k.between(0.83, 0.87), 13);
-  metal(k, k.vary(890, 0.15), [1, 1.52, 2.63], rolls.map((at, i) => [at, 0.17 * (1 - i * 0.045), 0.05]), rolls.at(-1) + 0.35);
 }
 function crate(k, t) {
   const n = 3 + Math.floor(k.rnd() * 3), knocks = []; let at = t;
@@ -83,7 +62,6 @@ function backfire(k, t) {
 export default {
   tyres: { make: tyres, level: 0.34, rank: 5, gap: 0.35 },
   scrape: { make: scrape, level: 1.7, rank: 5, gap: 0.18 },
-  crash: { make: crash, level: 1.4, rank: 9, gap: 0.25 },
   crate: { make: crate, level: 0.84, rank: 6 },
   fruit: { make: fruit, level: 0.53, rank: 6 },
   near: { make: near, level: 0.55, rank: 6, gap: 0.2 },
