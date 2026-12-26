@@ -54,14 +54,14 @@ export async function createQuarrel({ group, phone = false, calm = false, shared
     begin() { next = null; hush(); due = news = null; fought = held = false; seconds = 0; safe(() => fight.rest()); },
     crashed(e, ride) {
       if (!fight || due || !wants(e, { seconds, stage: ride.stage, cars: ride.cars, fought, open }) || safe(() => fight.state, '') !== 'idle') return false;
-      due = { o: e.o, fast: e.fast ?? HARD, t: 0 }; cars = ride.cars;
+      due = { o: e.o, fast: e.fast ?? HARD, t: 0 }; cars = ride.cars; e.o.angry = Math.max(e.o.angry ?? 0, 4); // it waits for you
       return true;
     },
     step(dt, me, stage) {
       seconds += dt;
       if (due) {
-        due.t += dt;
-        const { o } = due, rests = !o.loose && Math.abs(me.speed) < 0.6 && !me.stun;
+        due.t = me.wreck ? 0 : due.t + dt; // first you have to stand on your wheels again
+        const { o } = due, rests = !o.loose && !o.heel && Math.abs(me.speed) < 0.6 && !me.stun;
         if (stage !== 'pickup' && stage !== 'ride' || Math.hypot(o.u - me.u, o.v - me.v) > APART) due = null;
         else if (due.t > REST[1] || (rests && due.t > REST[0])) {
           fought = safe(() => fight.start({ kind: o.kind, at: { u: o.u, v: o.v, h: o.h, long: o.long, wide: o.wide }, me, damage: clamp((due.fast - HARD) / 6, 0, 1) }), false);

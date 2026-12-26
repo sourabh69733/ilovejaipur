@@ -77,11 +77,12 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
   const eye = { back: 6, up: 0, low: 0, gone: 9, first: true }; // up: 0 on the road to 1 off it, where it looks from higher up. low: metres it is lower, under an awning
   const ground = crash ? { room: (u, v) => street.walk.bare(...street.world(u, v)), height: (u, v) => street.walk.height(...street.world(u, v)), solid: (u, v, y) => { const [x, z] = street.world(u, v); return street.wall(x, y, z); } } : null; // where you can drive: wherever one can walk
   const open = company.footpath ? createParked({ ground, list: company.footpath.bikes.bikes }) : ground; // the parked scooters are no wall: they fall
-  let sway;
+  let leapt = null; // the passenger, thrown out: since when, from where and to where
+  let sway, facing_ = null; // facing_: which way the view looks while you are thrown, and until it is back behind you
   const SEAT = -0.62, DOOR = 1.15; // metres behind the middle, and to the kerb side
   function begin() {
     ride = createRide({ route, rnd: Math.random, many, crash, calm: still, aboard: crash && manual, ground: open });
-    wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0]; run = null;
+    wreck?.reset(); hold = slow = 0; slowed = false; thudded = -9; facing_ = leapt = null; popped = 0; pop.hidden = true; lastSaid = [-9, 0]; run = null;
     sway = createSway({ still });
     { const open = crash ? FARES.filter((f) => levels.rides(f.who)) : FARES; fare = open[turnOf++ % open.length]; } // who gets in yet
     company.begin(ride.stage === 'ride' ? fare.who : null, crash ? levels.level : undefined); best = fought = null; fighting = false; box.classList.remove('fighting'); fastFor = 0; lastFast = -99; company.said.length = 0; pending = null; spoke = {}; opening = clock + 4.5; note.hidden = false; wish = crash ? createWish(fare.who) : null; meter.hidden = true; rests = false;
@@ -118,6 +119,8 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
   }
   const tell = (text, meaning = '', name = fare.name) => { lines.push({ text, meaning, name }); };
   /* ---------- what happened (manual, with crashes) ---------- */
+  const SLOWMO = 1.3, SLOWLY = 0.28; // the first big crash of a ride: for so many seconds, at this speed
+  let slow = 0, slowed = false, thudded = -9;
   let hold = 0, popped = 0, lastSaid = [-9, 0], scraped = 0; // hold: for how long everything stands still, at the moment of a hit. lastSaid: when, and how much it mattered
   let best = null, fastFor = 0, lastFast = -99, rests = false, fought = null, fighting = false; // best: the line of the ride for the card at the end. fought: how the fight went, if there was one. fighting: whether one is on the screen
   let pending = null, spoke = {}, opening = 0; // pending: about the street, and somebody is still speaking: in a moment. spoke: when a small thing last had a line. opening: until when only the note about the jokes is there
@@ -144,6 +147,13 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
     shown = 1.5 + Math.max(l.text.length, (l.meaning ?? '').length) * 0.05 + (spoken ? 0 : UNSAID);
     announce(`${l.name}: ${l.meaning || l.text}`);
   }
+  // A step of what is on the street. Thrown, you go one way and look another: what lies in your way goes down all the same
+  function along(dt) {
+    const { me } = ride; if (!me.wreck) return company.step(dt, me, ride.cars, sway.view);
+    const fast = Math.hypot(me.ku, me.kv), you = { ...me, h: fast > 0.5 ? Math.atan2(me.kv, me.ku) : me.h, speed: fast }, out = company.step(dt, you, ride.cars, sway.view), k = fast > 0.1 ? you.speed / fast : 1;
+    me.wreck.speed[0] *= k; me.wreck.speed[2] *= k; me.ku *= k; me.kv *= k;
+    return out;
+  }
   const show = (text, bad = false) => { pop.textContent = text; pop.classList.toggle('bad', bad); pop.hidden = false; popped = 1.3; if (!still) { pop.style.animation = 'none'; void pop.offsetWidth; pop.style.animation = ''; } };
   function happened() {
     const { me } = ride, inMine = (u, v) => [u * Math.cos(me.h) + v * Math.sin(me.h), v * Math.cos(me.h) - u * Math.sin(me.h)]; // ahead and to the right
@@ -156,6 +166,11 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
       if (e.what === 'scrape' && clock - scraped > 0.09 && Math.abs(me.speed) > 1.5) { scraped = clock; wreck.puff(e.at, 2, false, 2); company.hear('scrape', facts); }
       if (e.what === 'bump') { wreck.puff(e.at, 7, false, 2.5); wreck.jolt(e.fast, way, e.fast > 2.5 ? 0.3 : 0); if (!still && e.fast > 2.5) hold = 0.05; company.hear('bump', { ...facts, name: e.o ? '' : 'kerb' }); react('bump', facts); }
       if (e.what === 'crash') { wreck.puff(e.at, 26, false, 5); wreck.puff(e.at, 12, true, 3); wreck.jolt(e.fast, way, 0.8); wreck.dent(from, [-way[0], -way[1]], e.fast); if (!still) hold = 0.09; show('Crash!', true); company.hear('crash', facts); react('crash', fight.crashed(e, ride) ? { ...facts, quiet: true } : facts); } // if their driver gets out, he has the word
+      if (e.what === 'big') { hold = 0.17; if (!slowed) { slowed = true; slow = SLOWMO; } wreck.puff(e.at, 30, false, 7); wreck.puff(e.at, 14, true, 4); wreck.jolt(0, [0, 0], 1); show('CRASH!', true); company.hear('crash', { ...facts, fast: 14 }); }
+      if (e.what === 'thud') { wreck.puff(e.at, 10, false, Math.min(6, e.fast)); wreck.puff(e.at, 8, true, 3); wreck.jolt(0, [0, 0], Math.min(0.6, e.fast * 0.1)); if (clock - thudded > 0.12) { thudded = clock; company.hear(e.fast > 3 ? 'crash' : 'bump', facts); } }
+      if (e.what === 'falls') { wreck.puff(e.at, 14, true, 3); company.hear('crash', { ...facts, fast: 7 }); }
+      if (e.what === 'pile') { show(`Pile-up x${e.many}! +₹${e.points}`); wreck.puff(e.at, 20, false, 5); }
+      if (e.what === 'up') { wreck.puff([me.u, me.v], 10, true, 2); wreck.jolt(3, [1, 0], 0.2); company.hear('bump', { ...facts, name: 'kerb' }); }
       if (e.thing) { const heavy = e.thing.kind === 'barricade'; wreck.puff(e.at, 5, true, 2.5); wreck.jolt(heavy ? 4 : 1.2, [1, 0], heavy ? 0.2 : 0); if (heavy) wreck.puff(e.at, 8, false, 3); if (popped < 0.5) show(`+₹${e.points}`); company.hear('broke', { ...facts, name: e.thing.name }); react('broke', { ...facts, victim: undefined, what: e.thing.name }); }
       if (e.what === 'kerb') { wreck.puff(e.at, 6, true, 2); wreck.jolt(Math.min(9, e.fast) * 0.5, [1, 0.3], 0.3); company.hear('bump', { ...facts, name: 'kerb' }); if (e.fast > 4) react('bump', { ...facts, victim: null }); }
       if (e.what === 'land') { wreck.puff(e.at, 10, true, 3); wreck.jolt(e.fast * 1.6, [1, 0.2], 0.4); company.hear('bump', { ...facts, name: 'kerb' }); }
@@ -227,6 +242,17 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
       person.animate(dt, d > 0.05 ? speed : 0);
       return d;
     };
+    // Thrown: they jump clear to the side at once, stand up, run after the auto and get in as it stands again
+    if (me.wreck && (person.pose === 'sit' || leapt)) {
+      if (!leapt) { const h = me.wreck.came, way = me.wreck.spin[1] > 0 ? 1 : -1, clear = [way, -way].find((s) => street.walk.room(...street.world(me.u - Math.sin(h) * 2.6 * s, me.v + Math.cos(h) * 2.6 * s)) > 0.4) ?? way; leapt = { t: 0, from: street.world(...at(SEAT, 0)), to: street.world(me.u - Math.sin(h) * 2.6 * clear, me.v + Math.cos(h) * 2.6 * clear) }; person.pose = 'easy'; person.act = [1.9, 0.5, 2.1, 0.4, -0.2]; }
+      const k = clamp((leapt.t += dt) / 0.55, 0, 1);
+      if (k < 1) { const [x0, z0] = leapt.from, [x1, z1] = leapt.to; Object.assign(person, { x: x0 + (x1 - x0) * k, z: z0 + (z1 - z0) * k, y: street.floor(x1, z1) + 0.5 * (1 - k) + Math.sin(k * Math.PI) * 0.7, turn: Math.atan2(x1 - x0, z1 - z0) }); person.animate(dt, 5); } else {
+        const [x, z] = street.world(me.u, me.v), near = Math.hypot(x - person.x, z - person.z) < 2.4, lifts = me.wreck.phase !== 'fly';
+        person.act = lifts && near ? [1.35, 0.5, 1.4, 0.5, 0, null, 0.25] : null; if (near || !lifts) { person.turn += shortest(Math.atan2(x - person.x, z - person.z) - person.turn) * Math.min(1, dt * 9); person.animate(dt, 0); } else walk(at(SEAT, -1.9), 7.5);
+      }
+      return;
+    }
+    if (leapt) { leapt = null; person.act = null; }
     if (ride.runner !== null && ride.stage === 'pickup') { // you drove past: they run after you, along the kerb
       const [x, z] = street.world(...route.at(ride.runner, route.sides(ride.runner)[0] - 0.9)), d = Math.hypot(x - person.x, z - person.z);
       if (d > 0.02) person.turn += shortest(Math.atan2(x - person.x, z - person.z) - person.turn) * Math.min(1, dt * 12);
@@ -386,6 +412,7 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
   }
 
   /* ---------- drawing ---------- */
+  const ROUND = mine.quaternion.clone().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2), tumbled = ROUND.clone(); // from the axes of tumble.js to those of the group
   const frustum = new Frustum(), view = new Matrix4(), ball = new Sphere(new Vector3(), 2.3);
   // away: nobody within so many metres of here, [u, v, metres], for a picture
   function draw(away = null) {
@@ -408,6 +435,8 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
       o.drawn = seen && left >= cost;
       if (seen && left < cost) continue;
       matrix.makeRotationY(Math.atan2(Math.cos(o.h), Math.sin(o.h))).setPosition(o.v, 0, -o.u);
+      if (o.heel) { const w = o.wide * Math.sign(o.heel); matrix.multiply(view.makeTranslation(0, 0, w)).multiply(view.makeRotationX(o.heel)).multiply(view.makeTranslation(0, 0, -w)); } // it is over on two wheels, or on its side
+      if (o.dent) { const { long, wide, on, off, lean } = o.dent; matrix.multiply(view.set(1 - long, long * 0.35 * -on, 0, -on * long * o.long, 0, 1 - (long + wide) * 0.25, lean, 0, 0, wide * 0.35 * -off, 1 - wide, -off * wide * o.wide, 0, 0, 0, 1)); } // pushed in where it was hit
       if (o.hitAt > 0 && !still) { const ago = ride.now - o.hitAt; if (ago < 1) { matrix.multiply(view.makeRotationX(Math.sin(ago * 17) * 0.13 * (1 - ago) ** 2)); if (o.hop && ago < 0.45) matrix.elements[13] = Math.sin(ago / 0.45 * Math.PI) * o.hop; } } // it rocks, and hops after a hard one
       put(underRest[o.kind], matrix);
       if (!seen) continue;
@@ -419,14 +448,17 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
     if (wreck) sum += wreck.draw(manual ? ride.things : null, camera, ride.me.speed / 6);
     lent.drawn(sum + company.triangles);
     const { me } = ride;
-    mine.position.set(me.v, me.y, -me.u);
-    mine.rotation.y = Math.atan2(Math.cos(me.h), Math.sin(me.h));
-    put(underMine, matrix.makeRotationY(mine.rotation.y).setPosition(mine.position));
+    const flat = Math.atan2(Math.cos(me.h), Math.sin(me.h));
+    if (me.wreck) { const [u, y, v] = me.wreck.foot; mine.position.set(v, y, -u); mine.quaternion.copy(ROUND).multiply(tumbled.set(...me.wreck.q)); } else { mine.position.set(me.v, me.y, -me.u); mine.rotation.set(0, flat, 0); }
+    put(underMine, matrix.makeRotationY(flat).setPosition(me.v, me.wreck ? 0 : me.y, -me.u));
   }
   // It leans out of a bend, dips when it brakes and shakes with its engine (sway.js)
   function lean(dt) {
     const { me } = ride;
-    sway.step(dt, me, route.at(me.s)[2], route.at(me.s + me.speed * 0.4)[2]);
+    // Thrown: the view does not turn round with it. It looks where you go, slowly, and stays until you stand
+    if (me.wreck) { const [a, , b] = me.wreck.speed; facing_ ??= me.wreck.came; if (Math.hypot(a, b) > 2.5) facing_ += clamp(shortest(Math.atan2(b, a) - facing_), -0.7 * dt, 0.7 * dt); } else if (facing_ !== null) { facing_ += clamp(shortest(me.h - facing_), -2.4 * dt, 2.4 * dt); if (Math.abs(shortest(me.h - facing_)) < 0.05) facing_ = null; }
+    sway.step(dt, facing_ === null ? me : { ...me, h: facing_ }, route.at(me.s)[2], route.at(me.s + me.speed * 0.4)[2]);
+    if (me.wreck) { body.rotation.set(0, 0, 0); body.position.y = 0; wreck.step(dt); return; }
     body.rotation.set(sway.roll, 0, sway.pitch + me.tip);
     body.position.y = sway.lift + company.lift;
     if (wreck) { wreck.step(dt); body.rotation.x += wreck.roll; body.rotation.z += wreck.pitch; body.position.y += wreck.lift; }
@@ -477,7 +509,7 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
     // One step. It places the camera last.
     frame(dt) {
       if (gone) return false;
-      if (hold > 0) { hold -= dt; dt *= 0.02; } // the moment of a hit
+      if (hold > 0) { hold -= dt; dt *= 0.02; } else if (slow > 0) { slow -= dt; if (!ride.me.wreck) slow = 0; else dt *= SLOWLY + (1 - SLOWLY) * clamp(1 - slow / 0.3, 0, 1); } // the moment of a hit, and the slow motion after a big one
       const { me } = ride, was = ride.stage;
       clock += dt;
       const held = fight.holds, halt = manual ? { manual, steer: 0, halt: true } : { steer: 0, brake: true }; // held: a fight, and the ride stands still. halt: just before it you brake
@@ -486,7 +518,7 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
       // Nothing moves any more a while after the ride, or when you stand and do nothing in manual
       const idle = manual && Math.abs(me.speed) < 0.01 && !now.gas && !now.brake && !now.halt && !now.steer && !thumb && /pickup|ride/.test(was);
       rested = (was === 'done' || idle) && !held && !fight.due ? rested + dt : 0;
-      if (!held && clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) { const step = Math.min(left, 0.026); const { boxes, more } = was === 'done' ? { boxes: [], more: {} } : company.step(step, me, ride.cars, sway.view); ride.step(step, now, people, boxes, more); }
+      if (!held && clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) { const step = Math.min(left, 0.026); const { boxes, more } = was === 'done' ? { boxes: [], more: {} } : along(step); ride.step(step, now, people, boxes, slow > 0 ? { ...more, push: 2.6 } : more); }
       if (wreck) { smashed(); happened(); }
       company.fighting(dt, me, ride.stage);
       if (fight.holds !== fighting) { // it begins: nothing of the ride is on the screen. It ends, maybe by a key between two frames: the bill stays a moment, so nobody talks over it
@@ -499,7 +531,7 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
       passenger(dt);
       lean(Math.min(dt, 0.035));
       const [x, z] = street.world(me.u, me.v);
-      { const go = me.speed < 0 ? -1 : 1, [x1, z1] = street.world(me.u + Math.cos(me.h) * go, me.v + Math.sin(me.h) * go), l = Math.hypot(x1 - x, z1 - z); crowd.cars = ground && manual ? [[x, z, (x1 - x) / l, (z1 - z) / l, HALF.long, HALF.wide, Math.min(15, Math.abs(me.speed) * 1.4)]] : []; } // they jump out of your way
+      if (me.wreck) { const fast = Math.max(0.01, Math.hypot(me.ku, me.kv)), [x1, z1] = street.world(me.u + me.ku / fast, me.v + me.kv / fast), l = Math.hypot(x1 - x, z1 - z); crowd.cars = [[x, z, (x1 - x) / l, (z1 - z) / l, HALF.long, HALF.long, Math.min(15, fast * 1.6)]]; } else { const go = me.speed < 0 ? -1 : 1, [x1, z1] = street.world(me.u + Math.cos(me.h) * go, me.v + Math.sin(me.h) * go), l = Math.hypot(x1 - x, z1 - z); crowd.cars = ground && manual ? [[x, z, (x1 - x) / l, (z1 - z) / l, HALF.long, HALF.wide, Math.min(15, Math.abs(me.speed) * 1.4)]] : []; } // they jump out of your way
       if (rested < 45) nav.carry(x, z, worldTurn(me.h)); // it asks for another frame each time, so not at rest
       look(dt);
       draw();
@@ -532,7 +564,7 @@ export async function createDrive({ crash = false, hour = () => 12, sound = null
         const name = ride.late || (crash && manual && me.inBay) ? 'Anywhere is fine' : stage === 'pickup' ? 'Pick up' : 'Hawa Mahal'; if (to.textContent !== name) to.textContent = name;
         goal.textContent = !manual || Math.abs(ride.rest) > 30 ? to.textContent : me.inBay ? 'Stop, anywhere here' : 'Hawa Mahal';
         if (ride.rest < 90 && !ride.late) pinned(goal, u, v, 2.35); else goal.hidden = true;
-        company.chart(me, { u, v, kind: stage === 'pickup' ? 'pickup' : 'drop', name: to.textContent, far: far.textContent });
+        company.chart(facing_ === null ? me : { ...me, h: facing_ }, { u, v, kind: stage === 'pickup' ? 'pickup' : 'drop', name: to.textContent, far: far.textContent });
       } else { goal.hidden = true; bay.visible = false; if (stage !== 'done') company.chart(me, null); }
       where.hidden = stage !== 'pickup' && stage !== 'ride';
       if (now.steer) helped += dt;
