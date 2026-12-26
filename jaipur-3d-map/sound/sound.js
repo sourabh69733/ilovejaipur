@@ -22,6 +22,7 @@
 // Safari on iPhone starts sound only from a finger that lifts (touchend, pointerup, click) or a key, and takes it away for a call or
 // another app ("interrupted"). So after unlock() every later tap tries again if it should be playing and is not. The ring switch of the
 // phone mutes it, as it does any web page that has not asked to play like a music app. That is meant.
+// Whether it also mutes the spoken lines has not been tried on a real iPhone.
 import { createDesk } from './desk.js';
 import { createSpeech, person } from './speech.js';
 
