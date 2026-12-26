@@ -30,16 +30,19 @@ const MEN = /rishi|aman|neel|ravi|prabhat|hemant|madhur|daniel|george|david|mark
 const TOYS = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i; // Apple's jokes, and robots
 const NONE = Object.freeze({ on: false, stop() {} });
 
-// hush(on): engine and street step back while somebody speaks
-export function createSpeech({ hush = () => {} } = {}) {
+// Why a voice is not used, or ''
+export const whyNot = (v) => (v.localService !== true ? 'may use the network' : TOYS.test(v.name) ? 'a joke voice' : !/^(hi|en)\b/i.test(v.lang.replace('_', '-')) ? 'neither Hindi nor English' : '');
+
+// hush(on): engine and street step back while somebody speaks. note(what, detail): what happens to a line, for the voice check of the test page
+export function createSpeech({ hush = () => {}, note = () => {} } = {}) {
   const synth = window.speechSynthesis, banned = new Set();
   const steep = /^Apple/.test(navigator.vendor) ? 3 : 1; // above 1, Safari's speed goes up three times as fast as Chrome's: 1.3 there is 1.9 here
   const android = /Android/i.test(navigator.userAgent); // one voice for a language, with no name
   let now = null, primed = false, misses = 0, missed = 0, voices = [];
   function look() {
-    voices = !synth ? [] : synth.getVoices().filter((v) => v.localService === true && !TOYS.test(v.name) && !banned.has(v.voiceURI)).map((voice) => ({ voice, lang: voice.lang.toLowerCase().replace('_', '-'), sex: WOMEN.test(voice.name) ? 'woman' : MEN.test(voice.name) ? 'man' : '' }));
+    voices = !synth ? [] : synth.getVoices().filter((v) => !whyNot(v) && !banned.has(v.voiceURI)).map((voice) => ({ voice, lang: voice.lang.toLowerCase().replace('_', '-'), sex: WOMEN.test(voice.name) ? 'woman' : MEN.test(voice.name) ? 'man' : '' }));
   }
-  const ban = (v) => { banned.add(v.voice.voiceURI); look(); };
+  const ban = (v) => { banned.add(v.voice.voiceURI); look(); note('ban', v.voice.name); };
   look(); synth?.addEventListener?.('voiceschanged', look); // Chrome has them a moment later
 
   const hindi = (v) => v.lang.startsWith('hi'), indian = (v) => v.lang === 'en-in', english = (v) => /^en\b/.test(v.lang);
@@ -56,13 +59,14 @@ export function createSpeech({ hush = () => {} } = {}) {
     if (line.done) return;
     line.done = true; line.timers.forEach(clearTimeout);
     if (now === line) { now = null; hush(false); }
-    if (cut) synth.cancel();
+    if (cut) { synth.cancel(); note('cancel', ''); }
   }
   const stop = () => { if (now) finish(now, true); };
 
   return {
     get speaks() { return able() && voices.some((v) => indian(v) || hindi(v)); },
     get busy() { return !!now; },
+    plan({ who, ...line }) { const v = choose(person(who), line); return v ? `${v.voice.name}, ${v.voice.lang}` : 'nobody'; }, // who would say it
     // From a tap. Safari lets a page speak later on only if it has spoken in a tap before, so it says nothing, silently
     prime() {
       if (primed || now || !synth) return;
@@ -80,19 +84,20 @@ export function createSpeech({ hush = () => {} } = {}) {
       u.pitch = clamp(p.pitch * (other ? (p.woman ? 1.5 : 0.7) : 1), 0.5, 2);
       u.rate = 1 + (clamp(Math.max(p.quick, length / LONG), 1, hindi(v) ? QUICKEST.hi : QUICKEST.en) - 1) / steep;
       now = line;
-      const later = (f, ms) => line.timers.push(setTimeout(f, ms)), begin = () => { line.began = performance.now(); misses = 0; hush(true); later(() => finish(line, true), OVER); };
-      u.onstart = () => { if (!line.done && !line.began) begin(); };
-      u.onboundary = (e) => { if (!line.done && line.began && e.charIndex > 0 && u.text.length - e.charIndex > 12 && performance.now() - line.began > LATE) finish(line, true); };
-      u.onend = () => { // over at once: Android lists languages that are not installed, and an English voice says nothing in Devanagari
+      const later = (f, ms) => line.timers.push(setTimeout(f, ms)), speak = () => { note('speak', `${v.voice.name}, ${u.lang}: ${u.text}`); synth.speak(u); }, begin = () => { line.began = performance.now(); misses = 0; hush(true); later(() => finish(line, true), OVER); };
+      u.onstart = () => { note('start', ''); if (!line.done && !line.began) begin(); };
+      u.onboundary = (e) => { note('boundary', e.charIndex); if (!line.done && line.began && e.charIndex > 0 && u.text.length - e.charIndex > 12 && performance.now() - line.began > LATE) finish(line, true); };
+      u.onend = () => { note('end', ''); // over at once: Android lists languages that are not installed, and an English voice says nothing in Devanagari
         if (!line.done && line.began && text.length > 12 && performance.now() - line.began < 250) ban(v); finish(line);
       };
       u.onerror = ({ error }) => {
+        note('error', error);
         if (line.done) return;
         if (error === 'not-allowed') primed = false; else if (/unavailable|failed|network/.test(error)) ban(v);
         finish(line);
       };
-      later(() => { if (!line.began) { misses++; missed = performance.now(); primed = false; finish(line, true); } }, WAIT); // a line that comes late is worse than none
-      if (again) later(() => synth.speak(u), 60); else synth.speak(u); // right after cancel() some browsers lose it
+      later(() => { if (!line.began) { note('miss', `did not begin in ${WAIT / 1000} s`); misses++; missed = performance.now(); primed = false; finish(line, true); } }, WAIT); // a line that comes late is worse than none
+      if (again) later(speak, 60); else speak(); // right after cancel() some browsers lose it
       return { by: v.voice.name, get on() { return !line.done; }, stop: () => finish(line, true) };
     },
   };

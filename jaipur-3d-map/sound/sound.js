@@ -30,9 +30,9 @@ import { createSpeech, person } from './speech.js';
 const TICK = 120, LINGER = 4000; // ms between looks at the desk, and how long it stays awake with nothing to do
 const NONE = Object.freeze({ on: false, end: 0, set() {}, stop() {} });
 
-export function createSound({ rnd = Math.random, voice = 'speech' } = {}) {
+export function createSound({ rnd = Math.random, voice = 'speech', note } = {}) {
   let ctx = null, desk = null, on = true, timer = 0, waking = 0, idle = 0;
-  const running = () => ctx?.state === 'running', speech = createSpeech({ hush: (on) => desk?.hush(on) });
+  const running = () => ctx?.state === 'running', speech = createSpeech({ note, hush: (on) => desk?.hush(on) });
   function wake() {
     waking = performance.now();
     // Safari can refuse, or never answer. The next tap tries again
@@ -89,6 +89,7 @@ export function createSound({ rnd = Math.random, voice = 'speech' } = {}) {
     },
     get speaks() { return on && voice === 'speech' && speech.speaks; },
     get speaking() { return speech.busy; },
+    plan: (line) => speech.plan(line), // which voice would say it, for the test page
     get voice() { return voice; },
     set voice(want) { if (!['speech', 'blips', 'off'].includes(want)) throw new Error(`No voice is called ${want}`); speech.stop(); voice = want; },
     engine(speed, gas) { if (ready()) desk.engine(speed, gas); },
