@@ -275,7 +275,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     held_up = asks && hypot(me.u - u0, me.v - w0) < 0.6 * dt ? held_up + dt : Math.max(0, held_up - dt * 3);
     if (ground) {
       rise(dt);
-      if (hypot(me.u - pocket[0], me.v - pocket[1]) > 2 || me.away < 0.5) pocket = [me.u, me.v, 0]; else if (hand.gas || hand.brake) pocket[2] += dt;
+      if (hypot(me.u - pocket[0], me.v - pocket[1]) > 2 || [...cars, ...others].some((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 9 + o.long && gapOf(box(me), box(o)) < 0.4)) pocket = [me.u, me.v, 0]; else if (hand.gas || hand.brake) pocket[2] += dt;
       if (pocket[2] > 2.8 && home(people)) { pocket[2] = 0; emit('home'); } // no way out: back on the road
     }
     crash.passing((o) => route.driven(me.s, o.s, me.d), others.filter((o) => o.key));
