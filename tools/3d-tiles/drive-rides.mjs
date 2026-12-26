@@ -150,22 +150,22 @@ if (CRASHES && (!only || only.includes('levels'))) {
   const { FIGHTERS, WHO } = await import('../../jaipur-3d-map/fight/words.js'), { createSums, KINDS: EVENTS } = await import('../../jaipur-3d-map/events/sums.js'), FARES = (await import('../../jaipur-3d-map/drive/fares.js')).default;
   const problems = [], right = (ok, what) => { if (!ok && !problems.includes(what)) problems.push(what); }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   { // the table: what each rank opens is there, and the street gets exactly its kinds when it is asked for the level
-    let purse = 0; const levels = createLevels({ read: () => purse, write: (n) => { purse = n; } }), top = LEVELS.length;
+    const levels = createLevels(), top = LEVELS.length;
     right(levels.level === 1 && levels.next.left === LEVELS[1].from && levels.next.part === 0, 'a visit does not begin at level 1 with all of the way to go');
     right(LEVELS.every((l, k) => (k ? l.from > LEVELS[k - 1].from && l.says.length : l.from === 0) && l.name), 'the ranks are not in order, or one opens nothing');
     right(LEVELS.flatMap((l) => l.who).every((who) => FARES.some((f) => f.who === who)) && LEVELS.flatMap((l) => l.fighter).every((who) => FIGHTERS[who]), 'a rank opens a passenger or a fighter that does not exist');
     right(levels.fights('car') && levels.fights('car2') && levels.fights('scooter') && levels.fights('auto') && !levels.fights('scooter2') && !levels.fights('rickshaw') && !levels.fights('cow'), 'level 1: who gets out');
     right(Object.keys(WHO).every((kind) => !levels.fights(kind) || FIGHTERS[WHO[kind]]), 'somebody gets out who has no words');
     right(same(FARES.filter((f) => levels.rides(f.who)).map((f) => f.who), ['student', 'aunty']), 'level 1: who gets in');
-    right(same(levels.earn(-300), { earned: 0, up: false, level: 1, name: LEVELS[0].name, opens: [] }) && purse === 0, 'a ride that cost money takes rupees away');
+    right(same(levels.earn(-300), { earned: 0, up: false, level: 1, name: LEVELS[0].name, opens: [] }) && levels.rupees === 0, 'a ride that cost money takes rupees away');
     right(!levels.earn(LEVELS[1].from - 1).up && levels.next.left === 1, 'one rupee short and already up');
     const up = levels.earn(1); right(up.up && up.level === 2 && same(up.opens, LEVELS[1].says) && levels.name === LEVELS[1].name && levels.fights('scooter2') && levels.rides('groom'), 'the rupee that takes you up does not');
-    const two = levels.earn(LEVELS[3].from - purse); right(two.up && two.level === 4 && same(two.opens, [...LEVELS[2].says, ...LEVELS[3].says]), 'two ranks at once do not open what both open');
+    const two = levels.earn(LEVELS[3].from - levels.rupees); right(two.up && two.level === 4 && same(two.opens, [...LEVELS[2].says, ...LEVELS[3].says]), 'two ranks at once do not open what both open');
     levels.earn(1e6); right(levels.level === top && levels.next === null && FARES.every((f) => levels.rides(f.who)), 'at the top somebody still does not get in');
-    for (let level = 1; level <= top; level++) { purse = LEVELS[level - 1].from; const sums = createSums({ route, rnd: Math.random }); sums.begin({ ride: level, seconds: 62 }); right(same(sums.kinds, levels.events) && same(levels.events, Object.keys(EVENTS).slice(0, 2 + level)), `level ${level}: the street has ${sums.kinds} and the level says ${levels.events}`); }
+    for (let level = 1; level <= top; level++) { const levels = createLevels(); levels.earn(LEVELS[level - 1].from); const sums = createSums({ route, rnd: Math.random }); sums.begin({ ride: level, seconds: 62 }); right(same(sums.kinds, levels.events) && same(levels.events, Object.keys(EVENTS).slice(0, 2 + level)), `level ${level}: the street has ${sums.kinds} and the level says ${levels.events}`); }
   }
   // the rides: a hard crash with a vehicle brings its driver out, once a ride and not at its start. The ride stands for it, and goes on
-  let purse = 0, rides = 0, first = Infinity, ups = 0; const levels = createLevels({ read: () => purse, write: (n) => { purse = n; } }), ends = { won: 0, lost: 0, left: 0 }, stood = [];
+  let rides = 0, first = Infinity, ups = 0; const levels = createLevels(), ends = { won: 0, lost: 0, left: 0 }, stood = [];
   for (let seed = 1; seed <= Math.max(many, 12); seed++) {
     let k = seed * 7919, t = 0, fought = false; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }, name = ['gas, no steering', 'gas, zigzag', 'jittery, manual'][seed % 3], mind = {}, dt = 1 / 60;
     const ride = createRide({ route, rnd, many: [40, 56, 76][seed % 3], crash: true, aboard: seed % 4 > 0 }), bout = createBout({ rnd }), how = ['won', 'lost', 'left'][(ends.won + ends.lost + ends.left) % 3]; // each way in turn
@@ -189,12 +189,12 @@ if (CRASHES && (!only || only.includes('levels'))) {
       }
     }
     right(ride.stage === 'done', `the ride does not get there${fought ? ' after its fight' : ''} (seed ${seed})`);
-    const was = purse, gain = levels.earn(60 + ride.score.points); rides++; if (gain.up) ups++;
-    right(purse >= was && gain.earned === Math.max(0, 60 + ride.score.points), `the rupees of a ride are added wrongly (seed ${seed})`);
+    const was = levels.rupees, gain = levels.earn(60 + ride.score.points); rides++; if (gain.up) ups++;
+    right(levels.rupees >= was && gain.earned === Math.max(0, 60 + ride.score.points), `the rupees of a ride are added wrongly (seed ${seed})`);
   }
-  right(ends.won && ends.lost && ends.left, `not every way a fight ends was seen: ${JSON.stringify(ends)}`); right(ups > 0, `no level went up in ${rides} rides and ${purse} rupees`);
+  right(ends.won && ends.lost && ends.left, `not every way a fight ends was seen: ${JSON.stringify(ends)}`); right(ups > 0, `no level went up in ${rides} rides and ${levels.rupees} rupees`);
   bad += problems.length;
-  console.log(`\n${'levels, fights'.padEnd(18)}${rides} rides: ${ends.won} won, ${ends.lost} lost, ${ends.left} left, the first after ${first.toFixed(0)} s, standing ${Math.min(...stood).toFixed(1)} to ${Math.max(...stood).toFixed(1)} s. ${purse} rupees: level ${levels.level}, ${levels.name}, up ${ups} times${problems.map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
+  console.log(`\n${'levels, fights'.padEnd(18)}${rides} rides: ${ends.won} won, ${ends.lost} lost, ${ends.left} left, the first after ${first.toFixed(0)} s, standing ${Math.min(...stood).toFixed(1)} to ${Math.max(...stood).toFixed(1)} s. ${levels.rupees} rupees: level ${levels.level}, ${levels.name}, up ${ups} times${problems.map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
 }
 
 /* ---------- how much it sways, 60 frames a second ---------- */

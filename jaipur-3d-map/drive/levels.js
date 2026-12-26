@@ -22,12 +22,9 @@ export const LEVELS = [
 // What the ride calls a vehicle, and who gets out of it (WHO in fight/words.js)
 const DRIVER = { car: 'car', car2: 'car', suv: 'car', scooter: 'scooter', scooter2: 'aunty', auto: 'auto', erickshaw: 'erickshaw', rickshaw: 'rickshaw' };
 
-// THE ONE PLACE that knows where the rupees are kept: here, in a variable, so for this visit only. Nothing is stored: a rule of the site.
-// If that is ever decided otherwise, change these two and nothing else.
-let purse = 0;
-const VISIT = { read: () => purse, write: (rupees) => { purse = rupees; } };
-
-export function createLevels({ read, write } = VISIT) {
+// The rupees are kept in a variable, so for this visit only. Nothing is stored: a rule of the site, and the user's choice
+export function createLevels() {
+  let purse = 0; const read = () => purse;
   const at = (rupees) => LEVELS.findLastIndex((l) => rupees >= l.from);
   const upTo = (key, k = at(read())) => LEVELS.slice(0, k + 1).flatMap((l) => l[key]);
   return {
@@ -40,7 +37,7 @@ export function createLevels({ read, write } = VISIT) {
     // After a ride. A ride that cost more than it brought in takes nothing away: a rank is never lost
     earn(rupees) {
       const before = at(read()), earned = Math.max(0, Math.round(rupees) || 0);
-      write(read() + earned);
+      purse += earned;
       const now = at(read());
       return { earned, up: now > before, level: now + 1, name: LEVELS[now].name, opens: LEVELS.slice(before + 1, now + 1).flatMap((l) => l.says) };
     },
