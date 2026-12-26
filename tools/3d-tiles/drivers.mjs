@@ -6,7 +6,8 @@ export const manualDrivers = (route) => {
   const again = new WeakMap(); // stood still in the wrong place: back a little, and once more
   const sensible = (ride, { pass = 0, to = null } = {}) => {
     const { me } = ride, at = me.s + 3 + me.speed * 0.7, [a, b] = route.sides(at), near = ride.rest < 30 && !pass;
-    if (ride.rest < -2.6 && ride.rest > -24 && !pass) return { steer: me.speed > 0.05 ? 0 : clamp((me.off ?? 0) * 3, -1, 1), brake: true }; // past it: straight back
+    if (Math.cos(me.off ?? 0) < 0.2) return { steer: me.off > 0 ? -1 : 1, gas: me.speed < 3 }; // thrown round: turn back first
+    if (ride.rest < -2.6 && ride.rest > -26 && !pass) return { steer: me.speed > 0.05 ? 0 : clamp((me.off ?? 0) * 3, -1, 1), brake: true }; // past it: straight back
     const { back = 0, still = 0 } = again.get(ride) ?? {};
     if (!pass && back) { again.set(ride, { back: ride.rest > 9 || still > 700 ? 0 : 1, still: still + 1 }); return { steer: clamp((me.off ?? 0) * 3, -1, 1), brake: true }; }
     if (!pass && Math.abs(me.speed) < 0.1 && Math.abs(ride.rest) < 5 && !me.inBay) again.set(ride, { back: still > 60 ? 1 : 0, still: still > 60 ? 0 : still + 1 });
