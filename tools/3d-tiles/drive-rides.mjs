@@ -4,7 +4,7 @@
 // another or off the road, that nobody on foot is touched, and that you can still get there. With off as the last word it drives
 // manual as it is with data-crash="off", which touches nothing.
 // Then it steers it as people do and measures how much it sways.
-//   node tools/3d-tiles/drive-rides.mjs [rides of each kind, 40 if left out] [only these: names with a ; between them, sway for the steering, in the way for what comes from outside]
+//   node tools/3d-tiles/drive-rides.mjs [rides of each kind, 40 if left out] [only these: names with a ; between them, sway for the steering, in the way for what comes from outside, events for the real street events]
 // The kinds do not depend on each other, so a long run goes faster as several of these at the same time.
 // The same rides in a browser, with the real crowd, the camera and the walls: node tools/3d-tiles/check-drive.mjs
 import { createRoute, shortest, HALF } from '../../jaipur-3d-map/drive/route.js';
@@ -109,6 +109,36 @@ if (CRASHES && (!only || only.includes('in the way'))) {
     }
     bad += problems.size;
     console.log(`${name.padEnd(18)}${times.sort((a, b) => a - b)[many >> 1].toFixed(0).padEnd(9)}${(stopped / many).toFixed(1).padEnd(12)}${(hit / many).toFixed(1)}${[...problems.values()].map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
+  }
+}
+
+// The real ones, events/, one after the other. Everybody gets there, nobody drives into them, and the traffic goes round them
+if (CRASHES && (!only || only.includes('events'))) {
+  const { createSums } = await import('../../jaipur-3d-map/events/sums.js'), { outside } = await import('../../jaipur-3d-map/drive/outside.js');
+  console.log(`\n${'street events'.padEnd(18)}seconds  longest stop  close passes  seconds of a ride in which traffic is in one of them`);
+  for (const [name, f] of Object.entries({ ...DRIVERS, ...MANUAL }).filter(([n]) => ['hands off', 'sensible', 'gas, no steering', 'gas, zigzag', 'gives it back', 'reverses a lot'].includes(n))) {
+    const problems = new Map(), times = []; let most = 0, near = 0, mixed = 0;
+    for (let seed = 1; seed <= many; seed++) {
+      let k = seed * 7919, t = 0; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }, wrong = (what) => { if (!problems.has(what)) problems.set(what, `${what} (seed ${seed}, at ${ride.me.s.toFixed(0)} m)`); };
+      const ride = createRide({ route, rnd, many: [40, 52, 76][seed % 3], crash: true }), { me, cars } = ride, sums = createSums({ route, rnd, keep: ride.keep }), mind = {}, manual = !!MANUAL[name], dt = 1 / 60, inside = {}; let mark = [me.s, 0];
+      sums.begin({ ride: 1 + seed % 6, seconds: 62 });
+      while (ride.stage !== 'done' && t < 400) {
+        sums.step(dt, me, cars); const { boxes, more } = outside(route, me, sums);
+        ride.step(dt, manual ? { manual: true, ...f(t, rnd, ride, mind) } : f(t, rnd, ride), [], boxes, more); t += dt;
+        for (const e of ride.events.splice(0)) if (e.what === 'near' && e.o.key) near++;
+        if (Math.abs(route.ahead(mark[0], me.s)) > 2) mark = [me.s, t]; most = Math.max(most, t - mark[1]);
+        for (const b of boxes) {
+          if (b.wait) continue;
+          const is = [b.u, b.v, b.h, b.long, b.wide], on = route.ahead(me.s, b.s);
+          inside[b.kind] = gapOf(ride.box(me), is) < -0.15 ? (inside[b.kind] ?? 0) + dt : 0; if (inside[b.kind] > (b.wheels ? 1.5 : 0.2)) wrong(`you are in the ${b.kind}`);
+          if (on > -3 && on < 60 && cars.some((q) => Math.abs(q.u - b.u) + Math.abs(q.v - b.v) < 6 && gapOf(ride.box(q), is) < -0.1)) mixed += dt;
+        }
+      }
+      if (ride.stage !== 'done') wrong('does not get there'); times.push(ride.time);
+    }
+    if (mixed / many > 6) problems.set('mixed', 'the traffic drives through them');
+    bad += problems.size;
+    console.log(`${name.padEnd(18)}${times.sort((a, b) => a - b)[many >> 1].toFixed(0).padEnd(9)}${`${most.toFixed(0)} s`.padEnd(14)}${(near / many).toFixed(1).padEnd(14)}${(mixed / many).toFixed(1)}${[...problems.values()].map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
   }
 }
 
