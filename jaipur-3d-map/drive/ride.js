@@ -186,6 +186,12 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
   let along = begins; // metres since the start of the route, not wrapped
   // Metres to where you have to stop. Below 0 you are past it. Nobody has to go all the way round for that
   const left = () => goal() - along;
+  // You went on to s, so many metres. Across a square or through a gap in the divider you get to another part of the way round, where there
+  // may be much more to go. That is never thrown at you at once: it counts up only as you drive on, and is right again as soon as you turn
+  function onward(s, moved, jumped) {
+    if (!ground || goal() === null || left() < 0) { along += jumped ? 0 : route.ahead(me.s, s); return; }
+    along = goal() - Math.min(((goal() - s + 40) % L + L) % L - 40, left() + moved * 1.2);
+  }
   const askew = (room) => Math.asin(clamp((room + CLEAR) / HALF.long, 0.12, 0.92)); // how far it can stand across the road before a corner is over the edge
   // hand: { steer: -1 left to 1 right, brake, fast }, or in manual { manual: true, steer, gas, brake, halt }, where halt brakes and does not go back. people: [u, v] of whoever is near
   // The pedals in manual. may: as fast as it lets you, for what is ahead. behind: the same going back, below 0
@@ -241,10 +247,10 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
   }
   // Back on the road, where nobody is: when you gave the wheel back somewhere off it, or there was no way out. Whether there is room for it
   function home(people) {
-    for (const x of [0, 3, -3, 6, -6, 9, -9, 12, -12]) {
+    for (const x of [0, 3, 6, 9, 12, 15]) { // never further from the drop
       const s = route.wrap(me.s + x), [a, b] = route.sides(s), d = clamp(me.d, a + 0.3, b - KERB - 0.3), [u, v, h] = route.at(s, d), now = [u, v, h, HALF.long + 0.6, HALF.wide + 0.3];
       if ([...cars, ...others].some((o) => Math.abs(o.u - u) + Math.abs(o.v - v) < 9 + o.long && gapOf(now, box(o)) < 0) || people.some(([p, q]) => Math.hypot(p - u, q - v) < 2.2)) continue;
-      along += route.ahead(me.s, s); Object.assign(me, { s, d, u, v, h, speed: 0, turning: 0, ku: 0, kv: 0, spin: 0, y: 0, tip: 0, away: 0, air: false }); up = 0; onKerb = false; return true;
+      Object.assign(me, { s, d, u, v, h, speed: 0, turning: 0, ku: 0, kv: 0, spin: 0, y: 0, tip: 0, away: 0, air: false }); up = 0; onKerb = false; return true;
     }
     return false;
   }
@@ -405,7 +411,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
       const [u, w] = route.at(s, d), back = [u, w, me.h, HALF.long, HALF.wide];
       if (!cars.some((o) => !far(me, o) && gapOf(back, box(o)) < Math.min(0.05, gapOf(now, box(o))))) { me.u = u; me.v = w; at.s = s; at.d = d; }
     }
-    if (jumped && goal() !== null) along = goal() - (((goal() - at.s + 40) % L + L) % L - 40); else along += route.ahead(me.s, at.s); // jumped: never a whole round to go when you are there
+    onward(at.s, hypot(me.u - u0, me.v - w0), jumped);
     me.s = route.wrap(at.s); me.d = at.d; me.away = wild && ground ? Math.max(0, a - me.d, me.d - b) : 0;
     me.off = shortest(me.h - route.at(me.s)[2]);
     me.force = me.turning * me.speed; // sideways, for how it leans
