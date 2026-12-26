@@ -204,3 +204,81 @@ export const constable = {
     shareef: [['Sabzi mandi samjha hai kya?', 'Do you think this is a vegetable market?']],
   },
 };
+
+export const uncles = {
+  nearMiss: {
+    both: [
+      ['Chhoot gaya! Paise wapas!', 'He missed! I want my money back!'],
+      ['Bachega nahi. Shart? Ek chai.', "He won't last. Bet you a tea."],
+      ['Arey bhaya, kai kar ryo hai?', 'Hey, brother, what are you doing?'],
+    ],
+    full: [['Bach gaya haraami. Shart haar gaya main.', 'The bastard made it. I lost my bet.']],
+    shareef: [['Bach gaya! Main shart haar gaya!', 'He made it! I lost my bet!']],
+  },
+  bump: {
+    both: [['Chhota tha. Ginti mein nahi aayega.', "Too small. That one doesn't count."]],
+    full: [['Itna chhota? Biwi bhi yahi kehti hai.', 'That small? My wife says the same.']],
+    shareef: [['Isse zor se toh main biscuit dubaata hoon.', 'I dunk my biscuits harder than that.']],
+  },
+  crash: {
+    both: [
+      ['Dus mein se saat. Landing kamzor thi.', 'Seven out of ten. The landing was weak.'],
+      ['Hamare zamane mein isse achha thokte the.', 'In our day we crashed better than this.'],
+      ['Ek chai aur. Yeh phir aayega.', "One more tea. He'll be back."],
+      ['Kal wala behtar tha. Usme awaaz thi.', "Yesterday's was better. It had more sound."],
+      ['Dheere chaal, bhaya! Ghar koni jaano?', "Slowly, brother! Don't you want to get home?"],
+    ],
+    full: [
+      ['Chutiya hai, par consistent hai.', "He's a fucker, but a consistent one."],
+      ['Maa chud gayi auto ki. Do chai aur.', "Well, that auto's fucked. Two more teas."],
+      ['Itni khaali road, chutiye ne phir bhi thoka!', 'All that empty road, and the fucker still hit!'],
+      ['Bhosdike ko trophy do, license nahi.', 'Give the fucker a trophy, not a licence.'],
+    ],
+    shareef: [
+      ['Kharab chalata hai, par roz chalata hai.', 'He drives badly, but he does it every day.'],
+      ['Auto gaya. Do chai aur.', 'There goes the auto. Two more teas.'],
+      ['Itni khaali road, phir bhi thok diya!', 'All that empty road, and he still hit something!'],
+      ['Isko trophy do, license nahi.', 'Give him a trophy, not a licence.'],
+    ],
+  },
+  fruit: {
+    both: [
+      ['Ek kela idhar bhi phenk!', 'Throw a banana over here too!'],
+      ['Aaj nashta khud chal ke aaya hai.', 'Today breakfast came to us.'],
+    ],
+    full: [['Saale ne thela bhi pel diya!', 'The sod fucked the cart too!']],
+    shareef: [['Thela bhi nahi chhoda isne!', "He didn't even spare the cart!"]],
+  },
+  wrongSide: {
+    both: [['Raasta ulta hai, iraade seedhe hain.', 'Wrong way, but his heart is in the right place.']],
+    full: [['Ulta ja raha hai chutiya. Chai pakad.', "The fucker's going backwards. Hold my tea."]],
+    shareef: [['Ulta ja raha hai. Chai pakad.', "He's going the wrong way. Hold my tea."]],
+  },
+  still: {
+    both: [
+      ['Yeh toh humse bhi nikamma nikla.', "He's even lazier than us."],
+      ['Thak gaya bechara. Chai pila do.', 'Poor thing is tired. Give him some tea.'],
+      ['Kai hoyo? Petrol khatam?', 'What happened? Out of petrol?'],
+    ],
+    full: [['Khada hai, par kisi kaam ka nahi.', "It's standing up, but it's no use to anyone."]],
+    shareef: [['Parking hai ya hartaal?', 'Is he parked, or on strike?']],
+  },
+  speeding: {
+    both: [['Jaane do. Khamba rok lega.', 'Let him go. A lamp post will stop him.']],
+    full: [['Gaand mein rocket hai iske.', 'He has a rocket up his arse.']],
+    shareef: [['Iski chai mein petrol tha kya?', 'Was there petrol in his tea?']],
+  },
+  cow: { both: [
+    ['Gaay jeetegi. Hamesha jeetti hai.', 'The cow will win. She always wins.'],
+    ['Gaay mhaari koni, sadak gaay ri hai.', "The cow isn't ours. The road is hers."],
+  ] },
+  baraat: { both: [['Khaana kab khulega, yeh batao.', 'Just tell us when the food opens.']] },
+  vip: { both: [['Pachaas saal mein road aaj dhuli hai.', "It's the first time in fifty years they washed it."]] },
+  pothole: { both: [['Yeh gaddha humse bhi purana hai.', 'That pothole is older than we are.']] },
+  erickshaw: { both: [['Shart laga, ab ulta jaayega.', "Bet you he'll go backwards next."]] },
+  arriveGood: { both: [['Theek tha. Par mazaa nahi aaya.', 'It was fine. No fun, though.']] },
+  arriveBad: { both: [
+    ['Aisa kalaakaar roz nahi milta.', "You don't see an artist like this every day."],
+    ['Sham ko phir aana, beta. Bhaiya bhi aayenge.', 'Come back tonight, son. My brother wants to watch.'],
+  ] },
+};
