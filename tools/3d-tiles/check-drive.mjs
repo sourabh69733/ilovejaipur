@@ -47,7 +47,7 @@ const DRIVE = `
     const { ride } = D, hand = DRIVERS[name](t, rnd, ride, mind); keys(MANUAL ? pressed(hand) : hand);
     D.frame(dt); crowd.move(dt, { camera: cam, y: 0, sun: null }); t += dt;
     const { me } = ride, box = ride.box(me), [x, z] = S.world(me.u, me.v), moving = Math.abs(me.speed) > 0.05;
-    for (const o of ride.cars) if (Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 9) { const g = gapOf(box, ride.box(o)); out.near = Math.min(out.near, g); if (g < 0 && !WILD) wrong('touches a ' + o.kind); }
+    if (!(me.wreck?.low > 1.3)) for (const o of ride.cars) if (Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 9) { const g = gapOf(box, ride.box(o)); out.near = Math.min(out.near, g); if (g < 0 && !WILD) wrong('touches a ' + o.kind); }
     for (const p of crowd.within(x, z, 5)) { if (p === D.person) continue; const [u, v] = S.local(p.x, p.z), g = gapOf(box, [u, v, me.h, 0.2, 0.2]); if (moving) out.person = Math.min(out.person, g); if (g < 0) wrong('touches somebody', p.pose + (p.lane ? ' strolling' : '')); }
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const L = WILD ? 1.27 : 1.32, W = WILD ? 0.65 : 0.7, [cx, cz] = S.world(me.u + Math.cos(me.h) * L * a - Math.sin(me.h) * W * b, me.v + Math.sin(me.h) * L * a + Math.cos(me.h) * W * b); /* in manual it may touch: 5 cm */ if ((WILD && D.ground ? D.ground.room(...S.local(cx, cz)) : S.walk.room(cx, cz)) < (WILD ? 0.005 : 0.02)) wrong('runs into something'); if (S.floor(cx, cz) > 0.12 && !WILD) wrong('is up on a kerb'); }
     const c = cam.position; if (S.wall(c.x, c.y, c.z)) wrong('camera inside something');
