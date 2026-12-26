@@ -57,6 +57,20 @@ export function dodge(w, p, dt) {
   put(route, p);
   return true;
 }
+// You stand, and this is not far ahead of you: maybe it holds up the whole queue, so it makes room
+export const stuck = (w, s, after = 3) => { const ahead = w.route.ahead(w.me.s, s); return w.stood > after && ahead > -2 && ahead < 85; };
+// Off the road, to the side they are on
+export function clearOff(w, p, side, dt) {
+  const [a, b] = w.route.sides(p.s);
+  across(w, p, side < 0 ? a - EDGE - 0.75 : b + EDGE + 0.45, 1.6, dt);
+}
+// To a place across the road, but not into you
+export function across(w, p, d, speed, dt) {
+  const was = p.d;
+  p.d = near(p.d, d, speed * dt);
+  if (gapTo(w.me, ...w.route.at(p.s, p.d)) < 0.5 && Math.abs(p.d - w.me.d) < Math.abs(was - w.me.d)) p.d = was;
+  p.pace = p.d === was ? 0 : speed; put(w.route, p);
+}
 // And out of the way of the traffic (w.others), which comes slowly: to the side they are on already
 export function letBy(w, p, dt) {
   for (const o of w.others) {
