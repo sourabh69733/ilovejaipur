@@ -35,8 +35,8 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
 
   const company = {
     names: NAMES,
-    // who: whoever sits in the back from the start, or null if you fetch them first
-    begin(who) { rides++; again = {}; if (street) attempt(() => talk.begin(who)); attempt(() => events?.begin({ ride: rides, seconds: 62 })); quarrel?.begin(); show(); },
+    // who: whoever sits in the back from the start, or null if you fetch them first. level: 1 and up, how much of the street there is (levels.js)
+    begin(who, level = ++rides) { again = {}; if (street) attempt(() => talk.begin(who)); attempt(() => events?.begin({ ride: level, seconds: 62 })); quarrel?.begin(); show(); },
     board(who) { if (street) attempt(() => talk.board(who)); }, // they get in. What you did on the way to them still counts
 
     /* ---------- lines ---------- */

@@ -8,6 +8,7 @@ import { createWreck } from './wreck.js';
 import FARES from './fares.js';
 import { createCompany } from './company.js';
 import { createWish, TIP } from './wishes.js';
+import { levels, LEVELS } from './levels.js';
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
@@ -18,7 +19,7 @@ let turnOf = 0, way = null, manual = null; // whose turn it is to ride, the way 
 
 // crash: whether you can hit things in manual. traffic: how busy the hour is, 0 to 1. wake(): draw again after a rest. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
 // hour(): 0 to 24, for the sound of the street. What people say, what you hear, what happens on the street, the small map and the fight come through company.js
-// ground(): the shapes of the map around you, for the small map
+// ground(): the shapes of the map around you, for the small map. What you earn over the rides is in levels.js
 export async function createDrive({ crash = false, hour = () => 12, ground = null, box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
   if (!style.isConnected) document.head.append(style);
   await styled;
@@ -27,7 +28,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
   const worldTurn = (h) => { const [x, z] = street.world(Math.cos(h), Math.sin(h)), [x0, z0] = street.world(0, 0); return Math.atan2(-(x - x0), -(z - z0)) * 180 / Math.PI; };
   const facing = (h) => (worldTurn(h) + 180) * Math.PI / 180; // for somebody on foot
   lent.group.add(group);
-  const company = await createCompany({ street: crash, route, group, phone, calm: still, hour, busy: clamp(traffic, 0, 1), keep: createRide({ route, rnd: Math.random, many: 0 }).keep, site: street, ground }), fight = company.fight;
+  const company = await createCompany({ street: crash, route, group, phone, calm: still, hour, busy: clamp(traffic, 0, 1), keep: createRide({ route, rnd: Math.random, many: 0 }).keep, site: street, ground, fights: (kind) => levels.fights(kind) }), fight = company.fight;
 
   /* ---------- what is drawn ---------- */
   const matrix = new Matrix4(), ONE = new Matrix4(), fleet = {};
@@ -77,7 +78,8 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
     ride = createRide({ route, rnd: Math.random, many, crash, calm: still, aboard: crash && manual });
     wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0];
     sway = createSway({ still });
-    fare = FARES[turnOf++ % FARES.length]; company.begin(ride.stage === 'ride' ? fare.who : null); best = fought = null; fighting = false; box.classList.remove('fighting'); fastFor = 0; lastFast = -99; company.said.length = 0; pending = null; spoke = {}; opening = clock + 4.5; note.hidden = false; wish = crash ? createWish(fare.who) : null; meter.hidden = true; rests = false;
+    { const open = crash ? FARES.filter((f) => levels.rides(f.who)) : FARES; fare = open[turnOf++ % open.length]; } // who gets in yet
+    company.begin(ride.stage === 'ride' ? fare.who : null, crash ? levels.level : undefined); best = fought = null; fighting = false; box.classList.remove('fighting'); fastFor = 0; lastFast = -99; company.said.length = 0; pending = null; spoke = {}; opening = clock + 4.5; note.hidden = false; wish = crash ? createWish(fare.who) : null; meter.hidden = true; rests = false;
     stage = ''; told = new Set(); lines = []; words.hidden = true; eye.first = true; helped = 0;
     crowd.remove('fare');
     const [a] = route.sides(ride.stops.pickup), [u, v, h] = route.at(ride.stops.pickup, a - 1.75), [x, z] = street.world(u, v);
@@ -213,6 +215,15 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
       walk(at(SEAT + 0.6, -2.5), 1.4);
     }
   }
+  // Your level on the card: the rank, how far it is to the next, and what a new one opens
+  function rank(gain) {
+    const { next } = levels, fill = make('i'), line = make('p', { className: 'reach' }, fill);
+    fill.style.transform = `scaleX(${(next ? clamp(next.part, 0, 1) : 1).toFixed(3)})`; line.setAttribute('aria-hidden', 'true');
+    return make('div', { className: `rank${gain.up ? ' up' : ''}` }, ...(gain.up ? [make('p', { className: 'levelup', textContent: 'Level up!' })] : []),
+      make('p', { className: 'title' }, make('b', { textContent: levels.name, lang: 'hi-Latn' }), make('span', { textContent: `Level ${levels.level} of ${LEVELS.length}: ${levels.meaning}` })), line,
+      make('p', { className: 'left', textContent: next ? `${rupees(next.left)} to ${next.name}` : 'The top. All of Jaipur is yours.' }),
+      ...(gain.opens.length ? [make('ul', { className: 'opens' }, ...gain.opens.map((textContent) => make('li', { textContent })))] : []));
+  }
   // The fight is over: what it brought or cost, and your best answer for the card
   function settle(r) {
     fought = r; ride.score.points += r.rupees;
@@ -227,8 +238,10 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
     for (const mood of wish?.news.splice(0) ?? []) { if (mood === 'won') ride.score.points += TIP; if (manual) company.react(mood, { quiet: true }); }
     const end = company.react(ride.score.crashes ? 'arriveBad' : 'arriveGood', { fare: METER + ride.score.points }).at(-1) ?? { text: fare.end, name: fare.name }, [sign] = company.react('headline');
     const quote = (l) => make('p', { className: 'quote' }, make('b', { textContent: `${l.name}: ` }), make('span', { textContent: l.text, lang: l.meaning ? 'hi-Latn' : 'en' }), ...(l.meaning ? [make('i', { textContent: l.meaning })] : []));
+    const gain = crash ? levels.earn(METER + ride.score.points) : null, grade = gain ? [rank(gain)] : []; // the rupees of this ride go on the level
     company.over(); company.hear(wish?.state === 'won' ? 'tip' : 'coins'); company.voice(end); lines = []; words.hidden = true; box.classList.remove('fighting');
-    box.replaceChildren(make('section', { className: 'drivecard' }, title, ...(sign ? [make('p', { className: 'sign' }, make('span', { textContent: sign.text, lang: 'hi-Latn' }), make('i', { textContent: sign.meaning }))] : []), ...(best && best.text !== end.text ? [quote(best)] : []), quote(end), make('p', { textContent: `${how ? `The wish: ${wish.goal}. ` : ''}The ride took ${text}.` }), ...tally(),
+    if (gain?.up) { company.hear('dhol-win'); company.hear('crowd-roar'); announce(`Level up! You are ${gain.name} now. ${gain.opens.join('. ')}.`); }
+    box.replaceChildren(make('section', { className: 'drivecard' }, title, ...(gain?.up ? grade : []), ...(sign ? [make('p', { className: 'sign' }, make('span', { textContent: sign.text, lang: 'hi-Latn' }), make('i', { textContent: sign.meaning }))] : []), ...(best && best.text !== end.text ? [quote(best)] : []), quote(end), make('p', { textContent: `${how ? `The wish: ${wish.goal}. ` : ''}The ride took ${text}.` }), ...tally(), ...(gain?.up ? [] : grade),
       make('p', { className: 'row' }, button('Again', begin, 'main'), button('Postcard', () => onCard()), button('Leave', leave), ...(crash ? [again()] : []))));
     title.focus({ preventScroll: true });
   }
@@ -413,7 +426,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
     leave,
     begin,
     focus: () => (box.querySelector('h2') ?? brake).focus({ preventScroll: true }),
-    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get manual() { return manual; }, choose, get hand() { return hand(); }, get sway() { return sway; }, get wreck() { return wreck; }, route, company,
+    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get manual() { return manual; }, choose, get hand() { return hand(); }, get sway() { return sway; }, get wreck() { return wreck; }, route, company, levels,
     // For a postcard: you across the road from Hawa Mahal, where the auto has stopped
     get you() { const { u, v } = street.STANDS.hawa, [x, z] = street.world(u, v); return { x, y: street.floor(x, z), z }; },
     get turn() { return street.STANDS.hawa.turn; },

@@ -59,6 +59,24 @@
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; } .how { transition: none; } #drive :is(.brake, .gas, .horn).on { transform: none; } }
 /* During a fight only the fight is on the screen */
 #drive.fighting > :not(#fight) { display: none; }
+/* Your level on the card at the end: the rank, how far to the next, and a loud moment when you go up */
+.rank { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: rgb(42 17 24 / .07); }
+.drivecard .rank p { margin: 0; }
+.rank .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.rank .title b { font: 600 19px/1.2 'Fraunces', Georgia, serif; color: var(--maroon); }
+.rank .title span { font-size: 13px; opacity: .8; }
+.drivecard .rank .reach { height: 8px; margin: 7px 0 5px; border-radius: 4px; background: rgb(42 17 24 / .16); overflow: hidden; }
+.rank .reach i { display: block; height: 100%; border-radius: 4px; background: #F2B92B; transform-origin: left; }
+.rank .left { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rank.up { border: 3px solid #F2B92B; background: var(--maroon); color: var(--cream); animation: levelup .7s both; }
+.rank.up .title b { color: #FFD55E; font-size: 24px; }
+.rank.up .reach { background: rgb(255 246 233 / .25); }
+.rank .levelup { color: #FFD55E; font: 600 30px/1.05 'Fraunces', Georgia, serif; letter-spacing: .04em; text-transform: uppercase; }
+.rank .opens { margin: 6px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.35; }
+@keyframes levelup { 0% { transform: scale(.4) rotate(-6deg); opacity: 0; } 45% { transform: scale(1.12) rotate(2deg); opacity: 1; } 62% { transform: scale(.97) rotate(-1deg); } 80% { transform: scale(1.03); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rank.up { animation: none; } }
+/* The buttons of the card stay in reach when it is longer than the screen */
+@media (min-height: 481px) { .drivecard { box-sizing: border-box; padding-bottom: 0; } .drivecard .row { position: sticky; bottom: 0; margin: 14px -20px 0; padding: 8px 20px 14px; background: var(--cream); } }
 /* With the small map (minimap/) in the corner, the wish goes below it, and on a phone held upright what is said below that */
 .minimap ~ .wish:not(.new) { top: 250px; max-width: 210px; box-sizing: border-box; } .minimap.big ~ .wish:not(.new) { top: calc(min(460px, 100% - 140px) + 20px); }
 @media (max-width: 960px) { .minimap ~ .wish:not(.new) { top: 190px; max-width: 150px; } .minimap.big ~ .wish:not(.new) { top: calc(min(360px, 100% - 200px) + 20px); } }
