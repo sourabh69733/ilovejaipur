@@ -28,10 +28,10 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
     cow(a, g) { copies.cow.add(a, 0, [a.step * 5, a.look, 0.1 + 0.08 * Math.sin(a.chew * 0.7) + Math.max(0, Math.sin(a.chew * 5)) * 0.02, a.lies], [...COATS[Math.floor(a.seed * COATS.length)], 0], g); under(a, 1.25, a.lies > 0.5 ? 0.75 : 0.55, 0.62); },
     mare(a, g) { const bob = calm ? 0 : Math.abs(Math.sin(a.step * 3)) * 0.03; copies.mare.add(a, bob, [a.step * 4, Math.sin(clock.value * 0.7) * 0.25, Math.sin(clock.value * 2.6) * 0.12, 0], [...none, 0], g); copies.carried.add(a, bob, [0, 0, 0, 0], [...none, CARRIED.parasol], g); under(a, 1.4, 0.7, 0.62); },
     monkey(a, g) { copies.monkey.add(a, a.y + (a.pace ? Math.abs(Math.sin(a.step * 6)) * 0.08 : 0), [a.step * 7, 0, 0, a.sits], [...none, { fare: 1, snack: 2 }[a.has] ?? 0], g * 1.25); if (a.y < 0.5) under(a, 0.45, 0.32, 0.5, a.y); },
-    astronaut(a, g) { copies.astronaut.add(a, a.y, [a.hop * 1.6 * (1 - a.salute), 0, 0, a.salute], [...none, 0], g * 1.06); under(a, 0.6, 0.6, 0.55 - a.y * 0.4); },
+    astronaut(a, g) { copies.astronaut.add(a, a.y, [a.hop * 1.6 * (1 - a.salute), 0, 0, a.salute], [...none, 0], g * 1.06); if (!a.riding) under(a, 0.6, 0.6, 0.55 - a.y * 0.4); },
     suv(a) { copies.suv.add(a, 0, [a.go / 0.37, 0, a.speed < 4 ? 1 : 0.12, 0], [...none, a.look]); under(a, 2.7, 1.35, 0.75); },
     scooter(a) { copies.scooter.add(a, a.y, [a.go / 0.25, 0, a.speed < 3 ? 1 : 0.1, 0], [...PAINTS.scooter[Math.floor(a.seed * 3)], a.load === 'fridge' ? 0 : 1], 1, a.lean); under(a, 1.4, a.load === 'fridge' ? 0.55 : 0.85, 0.65, a.y); },
-    erickshaw(a) { copies.erickshaw.add(a, 0, [a.go / 0.25, 0, a.brakes ? 1 : 0.1, 0], [...PAINTS.erickshaw[Math.floor(a.seed * 3)], 0]); under(a, 1.75, 0.85, 0.7); },
+    erickshaw(a) { copies.erickshaw.add(a, a.y, [a.go / 0.25, 0, a.brakes ? 1 : 0.1, 0], [...PAINTS.erickshaw[Math.floor(a.seed * 3)], 0]); under(a, 1.75, 0.85, 0.7); },
     hole(a, g) { copies.hole.add(a, 0, [0, 0, 0, 0], [...none, 0], g); },
     drop(a) { if (a.y > 0) copies.drop.add(a, a.y, [0, 0, 0, 0], [...none, 0], 0.6 + ((a.vu * 7) % 1 + 1) % 1 * 0.8); },
   };
