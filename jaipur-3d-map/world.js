@@ -138,7 +138,7 @@ function waterMaterial(sky) {
 }
 
 // sky: the sky's uniforms, so the water shows the same colours
-export function createWorld({ scene, shared, sky }) {
+export function createWorld({ scene, shared, sky, phone = false }) {
   const hole = { value: [1e9, 1e9, 1e9, 1e9] }, dry = groundMaterial(shared, hole), finer = groundMaterial(shared, null), wet = waterMaterial(sky);
   let coarse = null, fine = null, fineMesh = null, coarseMesh = null;
   const waters = [], memory = { bytes: 0 };
@@ -159,7 +159,7 @@ export function createWorld({ scene, shared, sky }) {
     memory, materials: [dry, wet, finer],
     async load() {
       coarse = await readGround('places/terrain.bin.gz');
-      coarseMesh = groundMesh(coarse, dry, 'apron', 4);
+      coarseMesh = groundMesh(coarse, dry, 'apron', phone ? 2 : 4); // a phone does better with a few more triangles than with 16 draw calls
       memory.bytes += coarseMesh.userData.bytes;
       scene.add(coarseMesh);
       for (const l of coarse.lakes) { const m = lake(l); waters.push(m); scene.add(m); }
