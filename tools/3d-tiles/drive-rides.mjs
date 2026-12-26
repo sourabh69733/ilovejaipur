@@ -4,7 +4,8 @@
 // another or off the road, that nobody on foot is touched, and that you can still get there. With off as the last word it drives
 // manual as it is with data-crash="off", which touches nothing.
 // Then it steers it as people do and measures how much it sways.
-//   node tools/3d-tiles/drive-rides.mjs [rides of each kind, 40 if left out] [only these: names with a ; between them, sway for the steering, in the way for what comes from outside, events for the real street events]
+// And it adds up the levels: wild rides in which somebody gets out after a hard crash, a fight that is won, lost and left, and the rupees that take you up.
+//   node tools/3d-tiles/drive-rides.mjs [rides of each kind, 40 if left out] [only these: names with a ; between them, sway for the steering, in the way for what comes from outside, events for the real street events, levels for the levels and the fight]
 // The kinds do not depend on each other, so a long run goes faster as several of these at the same time.
 // The same rides in a browser, with the real crowd, the camera and the walls: node tools/3d-tiles/check-drive.mjs
 import { createRoute, shortest, HALF } from '../../jaipur-3d-map/drive/route.js';
@@ -141,6 +142,59 @@ if (CRASHES && (!only || only.includes('events'))) {
     bad += problems.size;
     console.log(`${name.padEnd(18)}${times.sort((a, b) => a - b)[many >> 1].toFixed(0).padEnd(9)}${`${most.toFixed(0)} s`.padEnd(14)}${(near / many).toFixed(1).padEnd(14)}${(mixed / many).toFixed(1)}${[...problems.values()].map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
   }
+}
+
+/* ---------- the levels and the fight: only their sums. In a browser: check-drive.mjs 20 fight ---------- */
+if (CRASHES && (!only || only.includes('levels'))) {
+  const { createLevels, LEVELS } = await import('../../jaipur-3d-map/drive/levels.js'), { wants, AFTER } = await import('../../jaipur-3d-map/drive/quarrel.js'), { createBout } = await import('../../jaipur-3d-map/fight/bout.js');
+  const { FIGHTERS, WHO } = await import('../../jaipur-3d-map/fight/words.js'), { createSums, KINDS: EVENTS } = await import('../../jaipur-3d-map/events/sums.js'), FARES = (await import('../../jaipur-3d-map/drive/fares.js')).default;
+  const problems = [], right = (ok, what) => { if (!ok && !problems.includes(what)) problems.push(what); }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  { // the table: what each rank opens is there, and the street gets exactly its kinds when it is asked for the level
+    const levels = createLevels(), top = LEVELS.length;
+    right(levels.level === 1 && levels.next.left === LEVELS[1].from && levels.next.part === 0, 'a visit does not begin at level 1 with all of the way to go');
+    right(LEVELS.every((l, k) => (k ? l.from > LEVELS[k - 1].from && l.says.length : l.from === 0) && l.name), 'the ranks are not in order, or one opens nothing');
+    right(LEVELS.flatMap((l) => l.who).every((who) => FARES.some((f) => f.who === who)) && LEVELS.flatMap((l) => l.fighter).every((who) => FIGHTERS[who]), 'a rank opens a passenger or a fighter that does not exist');
+    right(levels.fights('car') && levels.fights('car2') && levels.fights('scooter') && levels.fights('auto') && !levels.fights('scooter2') && !levels.fights('rickshaw') && !levels.fights('cow'), 'level 1: who gets out');
+    right(Object.keys(WHO).every((kind) => !levels.fights(kind) || FIGHTERS[WHO[kind]]), 'somebody gets out who has no words');
+    right(same(FARES.filter((f) => levels.rides(f.who)).map((f) => f.who), ['student', 'aunty']), 'level 1: who gets in');
+    right(same(levels.earn(-300), { earned: 0, up: false, level: 1, name: LEVELS[0].name, opens: [] }) && levels.rupees === 0, 'a ride that cost money takes rupees away');
+    right(!levels.earn(LEVELS[1].from - 1).up && levels.next.left === 1, 'one rupee short and already up');
+    const up = levels.earn(1); right(up.up && up.level === 2 && same(up.opens, LEVELS[1].says) && levels.name === LEVELS[1].name && levels.fights('scooter2') && levels.rides('groom'), 'the rupee that takes you up does not');
+    const two = levels.earn(LEVELS[3].from - levels.rupees); right(two.up && two.level === 4 && same(two.opens, [...LEVELS[2].says, ...LEVELS[3].says]), 'two ranks at once do not open what both open');
+    levels.earn(1e6); right(levels.level === top && levels.next === null && FARES.every((f) => levels.rides(f.who)), 'at the top somebody still does not get in');
+    for (let level = 1; level <= top; level++) { const levels = createLevels(); levels.earn(LEVELS[level - 1].from); const sums = createSums({ route, rnd: Math.random }); sums.begin({ ride: level, seconds: 62 }); right(same(sums.kinds, levels.events) && same(levels.events, Object.keys(EVENTS).slice(0, 2 + level)), `level ${level}: the street has ${sums.kinds} and the level says ${levels.events}`); }
+  }
+  // the rides: a hard crash with a vehicle brings its driver out, once a ride and not at its start. The ride stands for it, and goes on
+  let rides = 0, first = Infinity, ups = 0; const levels = createLevels(), ends = { won: 0, lost: 0, left: 0 }, stood = [];
+  for (let seed = 1; seed <= Math.max(many, 12); seed++) {
+    let k = seed * 7919, t = 0, fought = false; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }, name = ['gas, no steering', 'gas, zigzag', 'jittery, manual'][seed % 3], mind = {}, dt = 1 / 60;
+    const ride = createRide({ route, rnd, many: [40, 56, 76][seed % 3], crash: true, aboard: seed % 4 > 0 }), bout = createBout({ rnd }), how = ['won', 'lost', 'left'][(ends.won + ends.lost + ends.left) % 3]; // each way in turn
+    while (ride.stage !== 'done' && t < 400) {
+      ride.step(dt, { manual: true, ...MANUAL[name](t, rnd, ride, mind) }); t += dt;
+      for (const e of ride.events.splice(0)) {
+        if (!wants(e, { seconds: t, stage: ride.stage, cars: ride.cars, fought, open: (kind) => levels.fights(kind) })) continue;
+        right(t >= AFTER && ride.cars.includes(e.o) && !fought, `somebody gets out at the wrong moment (seed ${seed}, after ${t.toFixed(1)} s)`);
+        if (!right(bout.start(e.o.kind, 0.5), `the fight does not begin (seed ${seed})`) && bout.state === 'idle') continue;
+        fought = true; first = Math.min(first, t);
+        const before = [ride.me.s, ride.time, ride.score.points]; let held = 0;
+        while (bout.holds && held < 60) { // the ride stands: only the fight is stepped
+          bout.step(dt); held += dt;
+          if (bout.state !== 'ask' || bout.time < 0.4) continue;
+          if (how === 'left') bout.leave(); else bout.answer(bout.now.replies.findIndex((r) => r.good === (how === 'won')) + 1);
+        }
+        const r = bout.result; stood.push(held);
+        right(!bout.holds && r && ride.me.s === before[0] && ride.time === before[1], `the fight does not end, or the ride went on in it (seed ${seed})`);
+        right(how === 'won' ? r.won && r.rupees > 0 : how === 'lost' ? !r.won && !r.left && r.rupees < 0 : r.left && r.rupees === 0, `a fight that is ${how} gives ${JSON.stringify(r)} (seed ${seed})`);
+        ride.score.points += r.rupees; ends[how]++;
+      }
+    }
+    right(ride.stage === 'done', `the ride does not get there${fought ? ' after its fight' : ''} (seed ${seed})`);
+    const was = levels.rupees, gain = levels.earn(60 + ride.score.points); rides++; if (gain.up) ups++;
+    right(levels.rupees >= was && gain.earned === Math.max(0, 60 + ride.score.points), `the rupees of a ride are added wrongly (seed ${seed})`);
+  }
+  right(ends.won && ends.lost && ends.left, `not every way a fight ends was seen: ${JSON.stringify(ends)}`); right(ups > 0, `no level went up in ${rides} rides and ${levels.rupees} rupees`);
+  bad += problems.length;
+  console.log(`\n${'levels, fights'.padEnd(18)}${rides} rides: ${ends.won} won, ${ends.lost} lost, ${ends.left} left, the first after ${first.toFixed(0)} s, standing ${Math.min(...stood).toFixed(1)} to ${Math.max(...stood).toFixed(1)} s. ${levels.rupees} rupees: level ${levels.level}, ${levels.name}, up ${ups} times${problems.map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
 }
 
 /* ---------- how much it sways, 60 frames a second ---------- */

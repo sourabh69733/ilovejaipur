@@ -12,7 +12,9 @@
 //   sound.play('slide', { loud })                  // every frame while the auto slides on its side, quieter as it slows down
 //   sound.play('scooters', { count: 7, every: 0.2 }) // a row that falls, and seconds from one to the next. count also for chairs and pots
 //   sound.play('horn-stuck')                       // after a crash. stop() if somebody pulls the wire
-//   sound.play('talk-uncle', { chars: 30 })        // as long as the line in the bubble
+//   sound.say({ who, text, devanagari, lang })     // a line, spoken by the device (speech.js). The next one cuts it off. on: false if nobody can
+//   sound.speaks                                   // whether there is a voice for it. If not, leave the bubble longer
+//   sound.voice = 'speech'                         // or 'blips', the old talk-* sounds, which are silent otherwise, or 'off'
 //   sound.rest()                                   // silence at once. The next call of engine, street or play wakes it
 //
 // Engine and street stop by themselves about a second after nobody asks for them any more, and the audio hardware is let go soon after.
@@ -20,29 +22,33 @@
 // Safari on iPhone starts sound only from a finger that lifts (touchend, pointerup, click) or a key, and takes it away for a call or
 // another app ("interrupted"). So after unlock() every later tap tries again if it should be playing and is not. The ring switch of the
 // phone mutes it, as it does any web page that has not asked to play like a music app. That is meant.
+// The spoken lines: reports say that Safari is silent then too, and on iOS 27.2.1 a line does not even begin (bugs.webkit.org 333519). It
+// has not been tried on a real iPhone. 'ambient' below asks for just that: to obey the switch, and to leave the music of others alone.
 import { createDesk } from './desk.js';
+import { createSpeech, person } from './speech.js';
 
 const TICK = 120, LINGER = 4000; // ms between looks at the desk, and how long it stays awake with nothing to do
 const NONE = Object.freeze({ on: false, end: 0, set() {}, stop() {} });
 
-export function createSound({ rnd = Math.random } = {}) {
+export function createSound({ rnd = Math.random, voice = 'speech' } = {}) {
   let ctx = null, desk = null, on = true, timer = 0, waking = 0, idle = 0;
-  const running = () => ctx?.state === 'running';
+  const running = () => ctx?.state === 'running', speech = createSpeech({ hush: (on) => desk?.hush(on) });
   function wake() {
     waking = performance.now();
     // Safari can refuse, or never answer. The next tap tries again
     ctx.resume()?.catch?.(() => {});
     timer ||= setInterval(tick, TICK); idle = waking;
   }
-  function sleep() {
+  function sleep() { speech.stop(); doze(); }
+  function doze() { // a spoken line needs no audio clock, so it goes on
     clearInterval(timer); timer = 0; waking = 0;
     desk?.clear();
     if (ctx && ctx.state !== 'closed') ctx.suspend()?.catch?.(() => {});
   }
   function tick() {
-    if (!running()) { if (performance.now() - waking > 1500) sleep(); return; }
+    if (!running()) { if (performance.now() - waking > 1500) doze(); return; }
     desk.tick();
-    if (desk.busy) idle = performance.now(); else if (performance.now() - idle > LINGER) sleep();
+    if (desk.busy) idle = performance.now(); else if (performance.now() - idle > LINGER) doze();
   }
   // May it be heard now? A sound asked for while the clock stands still would come late, all of them at once
   function ready() {
@@ -51,7 +57,7 @@ export function createSound({ rnd = Math.random } = {}) {
     if (!timer) wake();
     return performance.now() - waking < 400;
   }
-  function again() { if (ctx && on && !document.hidden && !running() && (timer || ctx.state === 'interrupted')) wake(); }
+  function again() { if (ctx && on && !document.hidden && voice === 'speech') speech.prime(); if (ctx && on && !document.hidden && !running() && (timer || ctx.state === 'interrupted')) wake(); }
 
   return {
     get on() { return on; }, // not muted
@@ -64,6 +70,7 @@ export function createSound({ rnd = Math.random } = {}) {
         const Context = window.AudioContext ?? window.webkitAudioContext; if (!Context) return;
         try { ctx = new Context(); } catch { return; } // no sound card, or too many pages that play
         desk = createDesk(ctx, rnd);
+        try { navigator.audioSession.type = 'ambient'; } catch { /* only Safari has it */ }
         const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(); // an iPhone is awake once something has played from a tap
         for (const type of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(type, again, { capture: true, passive: true });
         document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); });
@@ -71,9 +78,19 @@ export function createSound({ rnd = Math.random } = {}) {
         ctx.addEventListener('statechange', () => { if (ctx.state === 'interrupted') desk.clear(); });
       }
       if (!running() || !timer) wake();
+      if (voice === 'speech') speech.prime();
     },
     set(want) { on = !!want; if (on) this.unlock(); else sleep(); return on; },
-    play(name, how) { return ready() ? desk.play(name, how) : NONE; },
+    play(name, how) { return ready() && (voice === 'blips' || !name.startsWith?.('talk-')) ? desk.play(name, how) : NONE; },
+    // who: a name of speech.js, anybody else gets a voice too. text: as in the bubble. devanagari: the same, if it is there. lang: 'en' for English
+    say(line) {
+      if (voice === 'blips') return this.play(`talk-${person(line.who).blip ?? 'passenger'}`, { chars: line.text?.length, loud: line.loud });
+      return voice === 'speech' && ctx && on && !document.hidden ? speech.say(line) : NONE;
+    },
+    get speaks() { return on && voice === 'speech' && speech.speaks; },
+    get speaking() { return speech.busy; },
+    get voice() { return voice; },
+    set voice(want) { if (!['speech', 'blips', 'off'].includes(want)) throw new Error(`No voice is called ${want}`); speech.stop(); voice = want; },
     engine(speed, gas) { if (ready()) desk.engine(speed, gas); },
     street(hour, busy) { if (ready()) desk.street(hour, busy); },
     rest() { sleep(); },

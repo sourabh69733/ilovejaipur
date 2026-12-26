@@ -12,9 +12,9 @@ export const others = {
     ],
     full: [
       ['Marega kya, madarchod? Main bhi hoon yahan!', "Want to die, motherfucker? I'm here as well!"],
-      ['Indicator, lavde! Woh peeli wali batti!', 'Your indicator, dickhead! The little yellow light!'],
+      ['Indicator, lavde! Peeli wali batti!', 'Your indicator, dickhead! The little yellow light!'],
       ['Mirror gaand mein laga rakha hai kya?', 'Do you keep your mirror up your arse?'],
-      ['Saas baithi hai peeche, bhosdike! Phir se aa!', "Mother-in-law's on the back, fucker! Try again!"],
+      ['Peeche saas hai, bhosdike! Phir se aa!', "Mother-in-law's on the back, fucker! Try again!"],
     ],
     shareef: [
       ['Teri maa ki [kasam], dekh ke chal!', "Swear on your mother you'll look where you go!"],
@@ -25,7 +25,7 @@ export const others = {
     both: [
       ['Doodh tha! Ab paneer hai!', "That was milk! Now it's cheese!"],
       ['Paanch hazaar! Nahi? Achha, pachaas.', 'Five thousand! No? Fine, fifty.'],
-      ['Neeche utar! ...Nahi, reh de. Tu bada hai.', "Get down here! ...No, stay there. You're big."],
+      ['Neeche utar! ...Reh de. Tu bada hai.', "Get down here! ...Never mind. You're big."],
     ],
     full: [
       ['Gaand mein ghusega kya, bhosdike?', 'Trying to climb up my arse, motherfucker?'],
@@ -43,7 +43,7 @@ export const others = {
     ],
     full: [
       ['Kis chutiye ne chaabi di isko?', 'Which fucker gave him the keys?'],
-      ['Parking nahi hai, bhosdike, meri gaadi hai!', "It's not a parking spot, motherfucker, it's my car!"],
+      ['Bhosdike, gaadi hai, parking nahi!', "It's a car, motherfucker, not a parking spot!"],
       ['Cake pe naam likha tha, madarchod! Naam!', 'That cake had a NAME on it, motherfucker!'],
     ],
     shareef: [
@@ -85,7 +85,7 @@ export const others = {
       ['Jaldi hai? Hospital left mein hai.', "In a hurry? The hospital's on the left."],
       ['Meri topi le gaya! Topi wapas de!', 'You took my hat! Give back my hat!'],
     ],
-    full: [['Dheere, bhosdike! Ande hain! Teen sau!', 'Slowly, motherfucker! Eggs! Three hundred!']],
+    full: [['Bhosdike, ande hain! Teen sau!', 'Eggs, motherfucker! Three hundred!']],
     shareef: [['Dheere! Ande hain! Teen sau!', 'Slowly! Eggs! Three hundred of them!']],
   },
   cow: {
@@ -94,7 +94,7 @@ export const others = {
   baraat: {
     both: [['Naacho kam, hato zyada!', 'Less dancing, more moving!']],
     full: [['DJ ki maa ki [aawaaz], volume kam kar!', "Turn that fucking DJ's volume down!"]],
-    shareef: [['DJ wale, mera engine sunai nahi deta!', "Hey DJ, I can't hear my own engine!"]],
+    shareef: [['DJ, mera engine sunai nahi deta!', "Hey DJ, I can't hear my own engine!"]],
   },
   vip: {
     both: [['Ek aadmi ke liye poora sheher late!', "One man, and the whole city's late!"]],
@@ -169,35 +169,35 @@ export const constable = {
   wrongSide: {
     both: [
       ['Wrong side pe right aadmi mil gaya.', 'On the wrong side you met the right man.'],
-      ['Challan padosi ko jaayega. Phir bhi, dega tu.', 'The fine goes to your neighbour. You still pay.'],
+      ['Challan padosi ke naam. Paise tu dega.', "The fine is in your neighbour's name. You pay."],
       ['Kathe jaave hai, bhaya? Paachho aa!', 'Where are you off to, brother? Come back!'],
     ],
-    full: [['Ulta aa raha hai, bhosdike? Mere saamne?', 'Wrong way, motherfucker? In front of me?']],
+    full: [['Ulta, bhosdike? Mere saamne?', 'Wrong way, motherfucker? In front of me?']],
     shareef: [['Arrow dekha tha? Bada sa? Safed?', 'Did you see the arrow? The big one? White?']],
   },
   still: {
     both: [
       ['Hato, yeh meri jagah hai. Chhaon wali.', "Move, that's my spot. The shady one."],
     ],
-    full: [['Hata le, warna challan gaand pe chipkaunga!', "Move it, or I'll stick the fine on your arse!"]],
-    shareef: [['Hata le, warna challan maathe pe chipkaunga!', "Move it, or I'll stick the fine on your forehead!"]],
+    full: [['Hata, warna challan gaand pe chipkega!', 'Move it, or the fine goes on your arse!']],
+    shareef: [['Hata, warna challan maathe pe chipkega!', 'Move it, or the fine goes on your forehead!']],
   },
   speeding: {
     both: [
       ['Camera band tha. Ek baar phir karo.', 'The camera was off. Do that again.'],
       ['Speed gun nahi hai. Andaaza: bahut.', 'I have no speed gun. My estimate: lots.'],
     ],
-    full: [['Marne ki jaldi, saale? Form bharna padega.', 'In a hurry to die, you sod? There is a form for that.']],
+    full: [['Marna hai, saale? Pehle form bhar.', 'You want to die, you sod? Fill in the form first.']],
     shareef: [['Marne ki itni jaldi? Form bharna padega.', 'In a hurry to die? There is a form for that.']],
   },
-  cow: { both: [['Gaay ka challan nahi hota. Tera hota hai.', "I can't fine the cow. I can fine you."]] },
+  cow: { both: [['Gaay ka challan nahi. Tera hai.', 'No fine for the cow. One for you.']] },
   baraat: { both: [['Baraat legal hai. Tu nahi.', "The wedding is legal. You're not."]] },
   vip: {
     both: [
       ['Ruko! Sahab samosa lene ja rahe hain.', 'Stop! Sir is on his way to get samosas.'],
       ['Do minute. Yaani bees.', 'Two minutes. Meaning twenty.'],
     ],
-    full: [['Hil mat, bhosdike, sahab aa rahe hain!', "Don't move, motherfucker, sir is coming!"]],
+    full: [['Hil mat, bhosdike! Sahab hain!', "Don't move, motherfucker! It's sir!"]],
     shareef: [['Hilna mat! Palak bhi mat jhapakna!', "Don't move! Don't even blink!"]],
   },
   pothole: { both: [['Gaddhe ka challan kiske naam kaatun?', 'And who do I fine for the pothole?']] },
@@ -218,7 +218,7 @@ export const constable = {
       ['Yeh kiska mantri hai?', 'Whose minister is this one?'],
       ['Salute kar diya maine. Auto ko.', 'I saluted. An auto.'],
     ],
-    full: [['Nikal, bhosdike! Meri naukri jaayegi!', "Get out, motherfucker! I'll lose my job!"]],
+    full: [['Nikal, bhosdike! Naukri jaayegi!', "Get out, motherfucker! I'll lose my job!"]],
     shareef: [['Nikal wahan se! Meri naukri jaayegi!', "Get out of there! I'll lose my job!"]],
   },
   ambulance: { both: [['VIP rukega! ...Yeh maine kya bol diya.', 'The VIP will wait! ...What have I just said.']] },
@@ -254,7 +254,7 @@ export const uncles = {
     full: [
       ['Chutiya hai, par consistent hai.', "He's a fucker, but a consistent one."],
       ['Maa chud gayi auto ki. Do chai aur.', "Well, that auto's fucked. Two more teas."],
-      ['Itni khaali road, chutiye ne phir bhi thoka!', 'All that empty road, and the fucker still hit!'],
+      ['Khaali road pe bhi thoka, chutiye ne!', 'An empty road, and the fucker still hit!'],
       ['Bhosdike ko trophy do, chaabi mat do.', 'Give the fucker a trophy. Not the keys.'],
     ],
     shareef: [
@@ -282,7 +282,7 @@ export const uncles = {
       ['Kai hoyo? Petrol khatam?', 'What happened? Out of petrol?'],
     ],
     full: [['Khada hai, par kisi kaam ka nahi.', "It's standing up, but it's no use to anyone."]],
-    shareef: [['Isko koi hawa do. Diye ki tarah bujh gaya.', 'Give him some air. He went out like a lamp.']],
+    shareef: [['Hawa do isko. Diye jaisa bujh gaya.', 'Give him some air. He went out like a lamp.']],
   },
   speeding: {
     both: [['Jaane do. Khamba rok lega.', 'Let him go. A lamp post will stop him.']],

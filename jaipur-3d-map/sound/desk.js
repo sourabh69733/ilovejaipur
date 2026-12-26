@@ -18,13 +18,13 @@ import band from './band.js';
 // close: right beside you, so the houses do not answer
 export const SOUNDS = { ...horns, ...hits, ...wrecks, ...footpath, ...fight, ...beings, ...band };
 export const MOST = 8; // at once, without engine and street
-const LEVELS = { engine: 0.26, hum: 0.06 }, TRIM = 0.6, CEILING = 0.82;
+const LEVELS = { engine: 0.26, hum: 0.06 }, TRIM = 0.6, CEILING = 0.82, HUSH = 0.6;
 const number = (x, or) => (Number.isFinite(x) ? x : or), DUMB = Object.freeze({ on: false, end: 0, set() {}, stop() {} });
 
 export function createDesk(ctx, rnd = Math.random) {
   const shelf = createShelf(ctx, rnd), voices = [], worn = new Map(), last = new Map(), unknown = new Set(), fixed = [];
   const add = (node) => { fixed.push(node); return node; };
-  const bus = add(ctx.createGain()), bed = add(ctx.createGain()), low = add(ctx.createBiquadFilter()), limit = add(ctx.createDynamicsCompressor()), trim = add(ctx.createGain()), lid = add(ctx.createWaveShaper());
+  const bus = add(ctx.createGain()), bed = add(ctx.createGain()), under = add(ctx.createGain()), low = add(ctx.createBiquadFilter()), limit = add(ctx.createDynamicsCompressor()), trim = add(ctx.createGain()), lid = add(ctx.createWaveShaper());
   const wall = add(ctx.createDelay(0.5)), back = add(ctx.createGain()), dull = add(ctx.createBiquadFilter()), again = add(ctx.createGain()); // the houses across the road answer
   low.type = 'highpass'; low.frequency.value = 45;
   for (const [name, value] of Object.entries({ threshold: -9, knee: 6, ratio: 14, attack: 0.002, release: 0.16 })) limit[name].value = value;
@@ -32,7 +32,7 @@ export function createDesk(ctx, rnd = Math.random) {
   lid.curve = Float32Array.from({ length: 1025 }, (_, i) => { const x = (i / 512 - 1) * 2, a = Math.abs(x), knee = 0.6; return Math.sign(x) * (a < knee ? a : knee + (CEILING - knee) * Math.tanh((a - knee) / (CEILING - knee))); });
   trim.gain.value = TRIM * 0.5; // the curve above is for -2 to 2
   wall.delayTime.value = 0.13; dull.type = 'lowpass'; dull.frequency.value = 1500; back.gain.value = 0.12; again.gain.value = 0.2;
-  bed.connect(low); bus.connect(low); low.connect(limit); limit.connect(trim); trim.connect(lid); lid.connect(ctx.destination);
+  bed.connect(under); under.connect(low); bus.connect(low); low.connect(limit); limit.connect(trim); trim.connect(lid); lid.connect(ctx.destination);
   bus.connect(back); back.connect(dull); dull.connect(wall); wall.connect(low); wall.connect(again); again.connect(wall);
 
   // loud goes from 0 to 1, and what is far is dull as well as quiet
@@ -95,6 +95,8 @@ export function createDesk(ctx, rnd = Math.random) {
       around = { hour: ((number(hour, 12) % 24) + 24) % 24, busy: clamp(number(busy, 0.5), 0, 1) };
       hum ??= lay('hum', createHum); hum.asked = ctx.currentTime; hum.part.set(around.hour, around.busy, ctx.currentTime);
     },
+    // Engine and street under a spoken line
+    hush(on) { under.gain.setTargetAtTime(on ? HUSH : 1, ctx.currentTime, on ? 0.05 : 0.25); },
     // A few times a second: takes away what has ended, lets the band play on, hoots far away
     tick() {
       const now = ctx.currentTime;
@@ -104,7 +106,7 @@ export function createDesk(ctx, rnd = Math.random) {
       const far = hum?.part.far(now, around.hour, around.busy);
       if (far) desk.play(far[0], { loud: far[1], side: far[2] }, true);
     },
-    clear() { for (const v of [...voices, motor, hum]) if (v) v.k.free(); voices.length = 0; motor = hum = null; tuned = -1; gasWas = 0; last.clear(); worn.clear(); bed.gain.cancelScheduledValues(0); bed.gain.value = 1; },
+    clear() { for (const v of [...voices, motor, hum]) if (v) v.k.free(); voices.length = 0; motor = hum = null; tuned = -1; gasWas = 0; last.clear(); worn.clear(); for (const { gain } of [bed, under]) { gain.cancelScheduledValues(0); gain.value = 1; } },
   };
   return desk;
 }

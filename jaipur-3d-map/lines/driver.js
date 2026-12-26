@@ -3,6 +3,22 @@
 // You are the best driver in Jaipur, and you say so calmly: eleven years, and not one accident that was your fault. The auto is
 // called Pinky, she is a colleague, she has feelings, and the bank still owns most of her. You do not make excuses. You explain.
 export const driver = {
+  pickup: { // alone in the auto, on the way to whoever is waiting
+    both: [
+      ['Paanch star hain. Koi baitha nahi abhi.', 'Five stars so far. Nobody has got in yet.'],
+      ['Chalo Pinky. Kisi ki zindagi badalte hain.', "Come on, Pinky. Let's change somebody's life."],
+      ['Khaali auto, bhari umeed.', 'An empty auto, full of hope.'],
+      ['Sirf hum do hain, Pinky. Bas hum do.', "It's just the two of us, Pinky. Just us two."],
+    ],
+    full: [
+      ['Khaali ghoomta hoon, bhenchod. Shauk hai.', "I drive around empty, fuck. It's a hobby."],
+      ['Pehle sawaari, Pinky. Phir chutiyapa.', 'First the passenger, Pinky. Then the stupid shit.'],
+    ],
+    shareef: [
+      ['Khaali ghoom raha hoon. Shauk hai.', "I'm driving around empty. It's a hobby."],
+      ['Pehle sawaari, Pinky. Phir masti.', 'First the passenger, Pinky. Then the fun.'],
+    ],
+  },
   start: {
     both: [
       ['Meter kharab hai, dil saaf hai.', 'The meter is broken, but my heart is pure.'],
@@ -13,7 +29,7 @@ export const driver = {
     ],
     full: [
       ['Kas ke pakdo. Pehli baar sabko lagta hai.', 'Hold tight. It hurts everybody the first time.'],
-      ['Traffic izzat karta hai meri. Dekh, bhenchod.', 'The traffic respects me. Fucking watch.'],
+      ['Traffic izzat karta hai meri, bhenchod.', 'The traffic fucking respects me.'],
     ],
     shareef: [['Traffic meri izzat karta hai. Dekhna.', 'The traffic respects me. You will see.']],
   },
@@ -25,12 +41,12 @@ export const driver = {
       ['Pinky patli hai. Isliye li thi.', "Pinky is slim. That's why I bought her."],
     ],
     full: [
-      ['Phati? Meri bhi. Kisi ko batana mat.', 'Shat yourself? Me too. Tell nobody.'],
-      ['Usne chutiya bola. Naam se jaanta hai mujhe.', 'He called me a fucker. So he knows me.'],
+      ['Phati? Meri bhi. Batana mat.', 'Shat yourself? Me too. Tell nobody.', 'not empty'],
+      ['Chutiya bola? Naam se jaanta hai mujhe.', 'He said fucker? So he knows me by name.'],
       ['Hat, lavde! Professional aa raha hai!', 'Move, dickhead! A professional is coming!'],
     ],
     shareef: [
-      ['Darr gaye? Main bhi. Kisi ko batana mat.', 'Scared? Me too. Tell nobody.'],
+      ['Darr gaye? Main bhi. Batana mat.', 'Scared? Me too. Tell nobody.', 'not empty'],
       ['Usne mukka dikhaya. Fan hoga.', 'He shook his fist at me. Must be a fan.'],
     ],
   },
@@ -46,14 +62,14 @@ export const driver = {
       ['Bhenchod, kal hi paint karwaya tha!', 'Fuck! I had her painted yesterday!'],
     ],
     shareef: [
-      ['Isko takkar nahi, mulaqaat kehte hain.', "That's not called a collision. It's a meeting."],
+      ['Takkar nahi, mulaqaat thi.', "That wasn't a collision. It was a meeting."],
       ['Arey! Kal hi paint karwaya tha!', 'Oh no! I had her painted yesterday!'],
     ],
   },
   crash: {
     both: [
       ['Pinky theek hai. Bas shape nayi hai.', 'Pinky is fine. She just has a new shape.'],
-      ['Sab theek? Nahi? Chalo, chalte hain.', 'Everyone all right? No? Right, off we go.'],
+      ['Sab theek? Nahi? Chalo.', 'Everyone all right? No? Off we go.'],
       ['Yeh map mein nahi tha.', "That wasn't on the map."],
       ['Iski toh kisht bhi baaki hai.', "I'm still paying her off."],
     ],
@@ -85,8 +101,8 @@ export const driver = {
       ['Wrong side nahi, alternate side.', 'Not the wrong side. The alternate side.'],
     ],
     full: [
-      ['Hato, bhosdiwalon! Kaam pe ja raha hoon!', "Move, motherfuckers! I'm at work here!"],
-      ['Rule banane wala auto nahi chalata, bhenchod.', "Whoever made the rules doesn't drive a fucking auto."],
+      ['Hato, bhosdiwalon! Kaam pe hoon!', "Move, motherfuckers! I'm at work here!"],
+      ['Rule banane wala saala paidal hai.', 'The sod who made the rules goes on foot.'],
     ],
     shareef: [
       ['Rule banane wala auto nahi chalata.', "Whoever made the rules doesn't drive an auto."],
@@ -160,26 +176,26 @@ export const driver = {
       ['Pinky ko gudgudi hoti hai. Utar ja.', 'That tickles Pinky. Get down.'],
     ],
     full: [['Utar, haraami! Chhat kiraye pe nahi hai!', 'Get off, you bastard! The roof is not for rent!']],
-    shareef: [['Utar jao, bhai. Chhat kiraye pe nahi hai.', 'Get off, brother. The roof is not for rent.']],
+    shareef: [['Utar, bhai. Chhat kiraye pe nahi hai.', 'Get off, brother. The roof is not for rent.']],
   },
   scooter: {
     both: [
       ['Amateur hai. Ulta chalna bhi kala hai.', 'An amateur. Driving the wrong way is an art.'],
       ['Main karun toh style. Yeh toh galat hai.', "When I do it, it's style. This is just wrong."],
     ],
-    full: [['Side mein, chutiye! Ulta main chalta hoon!', "Keep left, fucker! Wrong side is MY job!"]],
+    full: [['Hat, chutiye! Ulta main chalta hoon!', 'Move, fucker! Wrong side is MY job!']],
     shareef: [['Side mein! Ulta main chalta hoon!', 'Keep left! The wrong side is MY job!']],
   },
   haggle: {
     both: [
-      ['Pachaas mein Mahal ki photo dikhaunga.', "For fifty I'll show you a photo of the palace."],
-      ['Petrol nal se nahi aata.', "Petrol doesn't come out of a tap."],
+      ['Pachaas mein Mahal ki photo dikhaunga.', "For fifty I'll show you a photo of the palace.", 'not empty'],
+      ['Petrol nal se nahi aata.', "Petrol doesn't come out of a tap.", 'not empty'],
     ],
     full: [
-      ['Pachaas? Ghanta! Do sau, final.', 'Fifty? My arse! Two hundred, final.'],
-      ['Pachaas mein sirf gaali milti hai, bhosdike.', 'For fifty all you get is insults, motherfucker.'],
+      ['Pachaas? Ghanta! Do sau, final.', 'Fifty? My arse! Two hundred, final.', 'not empty'],
+      ['Pachaas mein sirf gaali milti hai, bhosdike.', 'For fifty all you get is insults, motherfucker.', 'not empty'],
     ],
-    shareef: [['Pachaas mein sirf horn sunaunga.', "For fifty I'll only play you the horn."]],
+    shareef: [['Pachaas mein sirf horn sunaunga.', "For fifty I'll only play you the horn.", 'not empty']],
   },
   quit: {
     both: [
@@ -195,8 +211,8 @@ export const driver = {
       ['Jagah thi. Main aa gaya.', 'There was room. I came in.'],
       ['Kaafila matlab lamba share auto.', 'A convoy is only a long shared auto.'],
     ],
-    full: [['VIP hoon, bhenchod! Siren kharab hai bas!', "I'm a VIP, motherfucker! My siren's broken, that's all!"]],
-    shareef: [['Main bhi VIP hoon! Siren kharab hai bas!', "I'm a VIP too! My siren's broken, that's all!"]],
+    full: [['VIP hoon, bhenchod! Siren kharab hai!', "I'm a VIP, motherfucker! My siren's broken!"]],
+    shareef: [['Main bhi VIP hoon! Siren kharab hai!', "I'm a VIP too! My siren's broken!"]],
   },
   'convoy-gap': { // two seconds to read it and steer, so two to five words, and always where the gap is
     both: [
@@ -212,8 +228,8 @@ export const driver = {
   ] },
   'ambulance-through': {
     both: [['Side di maine. Kisi ne dekha?', 'I gave way. Did anybody see?']],
-    full: [['Main side deta hoon, bhenchod! Pata nahi tha!', 'I give way, fuck! I never knew!']],
-    shareef: [['Main side bhi deta hoon! Pata nahi tha!', 'I even give way! I never knew!']],
+    full: [['Bhenchod! Maine side di? Maine?', 'Fuck! I gave way? Me?']],
+    shareef: [['Maine side di? Maine?', 'I gave way? Me?']],
   },
   'ambulance-held': { both: [['Yeh galti meri thi. Likh lo.', 'That one was my fault. Write it down.']] },
 };

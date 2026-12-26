@@ -7,7 +7,7 @@ export const wishes = {
   aunty: {
     wish: { both: [
       ['Yeh achaar tees saal purana hai. Samjha?', 'This pickle is thirty years old. Understood?'],
-      ['Mujhe kuch ho jaaye, chalega. Achaar ko nahi.', 'Something may happen to me. Not to the pickle.'],
+      ['Main toot jaun, chalega. Achaar nahi.', 'I may break. The pickle may not.'],
     ] },
     good: { both: [
       ['Achaar so gaya. Aise hi chala.', 'The pickle has fallen asleep. Keep it like this.'],
@@ -37,22 +37,22 @@ export const wishes = {
   office: {
     wish: {
       both: [['Time pe mat pahunchana. Haath jodta hoon.', 'Do not get me there on time. I beg you.']],
-      full: [['Late kar de, bhosdike! PPT nahi bani hai!', 'Make me late, motherfucker! I have no slides!']],
-      shareef: [['Late kar do, bhai. PPT bani hi nahi hai.', 'Make me late, brother. There are no slides.']],
+      full: [['Late kar, bhosdike! PPT nahi bani!', 'Make me late, motherfucker! I have no slides!']],
+      shareef: [['Late kar do, bhai. PPT nahi bani.', 'Make me late, brother. There are no slides.']],
     },
     good: {
-      both: [['Sir, traffic hai. Haan sir, bahut sundar hai.', "Sir, there's traffic. Yes, sir, it's beautiful."]],
-      full: [['Boss gaali de raha hai. Wah, bhenchod, wah.', 'The boss is swearing at me. Fucking beautiful.']],
+      both: [['Traffic hai, sir. Bahut sundar hai.', "There's traffic, sir. It's beautiful."]],
+      full: [['Boss gaali de raha hai. Wah, bhenchod.', 'The boss is swearing at me. Fucking beautiful.']],
       shareef: [['Boss chilla raha hai. Kitna sukoon hai.', 'The boss is shouting. How peaceful.']],
     },
     bad: {
       both: [['Itni jaldi? Ek chakkar aur laga lo.', 'So soon? Go round once more.']],
-      full: [['Time pe pahunch jaayenge, chutiye! Ruk!', "We'll be on time, fucker! Stop!"]],
+      full: [['Chutiye, time pe pahunch jaayenge!', "Fucker, we're going to be on time!"]],
       shareef: [['Time pe pahunch jaayenge! Kuch karo!', "We're going to be on time! Do something!"]],
     },
     won: {
       both: [['Excuse bhi asli hai. Pehli baar.', 'And the excuse is real. For once.']],
-      full: [['Meeting cancel, bhenchod! Samosa khaoge?', "The meeting's cancelled, fuck yeah! Samosa?"]],
+      full: [['Meeting cancel, bhenchod! Samosa?', "The meeting's cancelled, fuck yeah! Samosa?"]],
       shareef: [['Meeting cancel! Samosa khaoge?', "The meeting's cancelled! Samosa?"]],
     },
     lost: {
@@ -66,7 +66,7 @@ export const wishes = {
   student: {
     wish: {
       both: [['Phone ready hai. Kisi badi cheez mein thokna.', "My phone's ready. Hit something big."]],
-      full: [['Dheere mat thokna, bhosdike. Views chahiye.', "Don't hit it gently, motherfucker. I need views."]],
+      full: [['Zor se thok, bhosdike! Views chahiye!', 'Hit it hard, motherfucker! I need views!']],
       shareef: [['Dheere mat thokna. Views chahiye.', "Don't hit it gently. I need views."]],
     },
     good: {
@@ -75,13 +75,13 @@ export const wishes = {
       shareef: [['Slow motion mein yeh kala hai.', 'In slow motion, this is art.']],
     },
     bad: {
-      both: [['Das minute ka video. Usme kuch nahi hota.', 'Ten minutes of video. Nothing happens in it.']],
-      full: [['Thok na kahin, chutiye! Battery ja rahi hai!', "Hit something, fucker! My battery's dying!"]],
+      both: [['Das minute ka video. Kuch nahi hua.', 'Ten minutes of video. Nothing happened.']],
+      full: [['Thok na, chutiye! Battery ja rahi hai!', "Hit something, fucker! My battery's dying!"]],
       shareef: [['Itna safe? Yeh toh mummy ko bhejunga.', "So safe? I'll have to send this one to Mum."]],
     },
     won: {
       both: [['Viral! Police ne bhi comment kiya hai!', "It's viral! Even the police have commented!"]],
-      full: [['Ek lakh view, bhosdike! Paise zero! Par VIEW!', 'A lakh of views, motherfucker! No money! But VIEWS!']],
+      full: [['Ek lakh view, bhosdike! Paise zero!', 'A lakh of views, motherfucker! Money: zero!']],
       shareef: [['Ek lakh view. Paise zero. Par view.', 'A hundred thousand views. No money. But views.']],
     },
     lost: {
@@ -89,7 +89,7 @@ export const wishes = {
         ['Caption likha: "Ek safe ride." Do like.', "I wrote: 'A safe ride.' Two likes."],
         ['Ab exam dena padega.', "Now I'll have to sit the exam."],
       ],
-      full: [['Ek badi takkar nahi hui tujhse, bhosdike?', "You couldn't manage ONE big crash, motherfucker?"]],
+      full: [['Badi takkar nahi hui tujhse, bhosdike?', "You couldn't manage ONE big crash, motherfucker?"]],
     },
   },
   groom: {
@@ -107,21 +107,21 @@ export const wishes = {
         ['Cousin ne sehra try kar liya hai.', 'My cousin has tried on the veil.'],
         ['Usne likha: "Kahan ho." Full stop ke saath.', "She wrote: 'Where are you.' With a full stop."],
       ],
-      full: [['Sasur ghadi dekh raha hai. Bhosdike, BHAAG!', 'Her father is checking his watch. GO, motherfucker!']],
+      full: [['Sasur ghadi dekh raha hai, bhosdike!', 'Her father is checking his watch, motherfucker!']],
     },
     won: {
       both: [
         ['Main aa gaya! Cousin, neeche utar!', "I'm here! Cousin, get down from there!"],
         ['Waqt pe aa gaya. Ab karni padegi.', "I'm in time. Now I have to go through with it."],
       ],
-      full: [['Pahunch gaya, bhenchod! Mera sehra wapas do!', 'I made it, fuck! Give me back my veil!']],
+      full: [['Pahunch gaya, bhenchod! Sehra wapas do!', 'I made it, fuck! Give me back my veil!']],
     },
     lost: {
       both: [
         ['Shaadi ho gayi. Meri nahi.', 'The wedding has happened. Not mine.'],
         ['Cousin ne haath hilaya. Ghodi se.', 'My cousin waved at me. From the horse.'],
       ],
-      full: [['Cousin ki ho gayi, bhosdike! Shaadi MERI thi!', "My cousin's married, motherfucker! It was MY wedding!"]],
+      full: [['Cousin ki ho gayi! MERI thi, bhosdike!', "My cousin's married! That was MINE, motherfucker!"]],
     },
   },
   tourist: {

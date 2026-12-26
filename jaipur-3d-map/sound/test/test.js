@@ -1,7 +1,7 @@
 // A button for every sound. Not linked from anywhere, and not for search engines.
 import { createSound } from '../sound.js';
 import { SOUNDS } from '../desk.js';
-import { SCENES, act } from './scenes.js';
+import { LINES, SCENES, act } from './scenes.js';
 
 const $ = (id) => document.getElementById(id), value = (id) => +$(id).value, sound = createSound();
 window.sound = sound; // for the check
@@ -10,11 +10,17 @@ let scene = '', from = 0, going = 0, bandFrom = 0, seen = new Set();
 const show = (name) => { scene = name; for (const id in SCENES) pressed($(id), id === name); };
 
 for (const name of Object.keys(SOUNDS)) {
-  if (name === 'horn' || name === 'band') continue;
+  if (name === 'horn' || name === 'band' || name.startsWith('talk-')) continue;
   const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.play = name;
   b.onclick = () => { sound.unlock(); sound.play(name, { loud: value('loud'), side: value('side') }); };
   $('all').append(b);
 }
+for (const line of Object.values(LINES)) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = `${line.who}: ${line.text}`; b.dataset.say = line.who;
+  b.onclick = () => { sound.unlock(); $('by').textContent = sound.say({ ...line, loud: value('loud') }).by ?? 'nobody'; };
+  $('people').append(b);
+}
+$('voice').onchange = () => { sound.unlock(); sound.voice = $('voice').value; };
 let held = null;
 const press = () => { sound.unlock(); held?.stop(); held = sound.play('horn', { hold: true }); }, lift = () => { sound.unlock(); if (held && !held.on && sound.on) sound.play('horn'); held?.stop(); held = null; }; // on a phone the first press is only heard when the finger lifts
 $('horn').onpointerdown = press; for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, lift);
@@ -40,6 +46,7 @@ setInterval(() => {
   }
   const beat = now / 600 % 1; $('beat').textContent = is($('band')) && beat < 0.25 ? '●' : '○'; // the dancers
   if (is($('band'))) { const t = (now - bandFrom) / 30000; if (t >= 1) { pressed($('band'), false); sound.play('band', { loud: 0 }); } else sound.play('band', { loud: 0.04 + 0.96 * Math.sin(Math.PI * t) ** 2, side: -Math.cos(Math.PI * t) * 0.8, beat }); }
+  $('speaks').textContent = sound.speaks ? 'There is a voice on this device' : sound.on && sound.voice === 'speech' ? 'No voice on this device for them' : 'No voice wanted';
   const { voices, nodes } = sound.count;
   $('state').textContent = !sound.on ? 'Muted' : !sound.unlocked ? 'Tap any sound to begin' : `${sound.playing ? 'Playing' : 'Quiet'}: ${voices} sounds, ${nodes} audio parts`;
 }, 33);
