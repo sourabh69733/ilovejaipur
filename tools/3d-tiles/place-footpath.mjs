@@ -43,9 +43,28 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // The biggest first, and then a little chance; none within 13 m of another, 7 m in front of Hawa Mahal
   found.sort((a, b) => b.deep * b.long - a.deep * a.long || a.rank - b.rank);
   const keep = [[81.25, 13.35, 6]], chosen = []; // before Madan ji's table
+  // Trunks: thin, not solid to the camera, leaves over them, and free ground all round
+  const trunk = (u, v) => {
+    let best = null;
+    for (let a = u - 5; a <= u + 5; a += 0.05) for (let b = v - 5; b <= v + 5; b += 0.05) if (room(a, b) < 0.02 && ground.solid(a, b, 3.5) && !ground.solid(a, b, 1.4) && Math.hypot(a - u, b - v) < (best ? best.far : 5)) {
+      if (standing.some(([x, z]) => Math.hypot(b - x, a + z) < 0.9) || [0, 1, 2, 3, 4, 5, 6, 7].filter((k) => room(a + Math.cos(k * 0.785) * 0.8, b + Math.sin(k * 0.785) * 0.8) < 0.3).length > 3) continue;
+      best = { a, b, far: Math.hypot(a - u, b - v) };
+    }
+    return best && [+best.a.toFixed(2), +best.b.toFixed(2), 0.38]; // as thick as they are drawn
+  };
   for (const f of found) if (keep.every(([a, b, r]) => Math.hypot(a - f.u, b - f.v) > r) && chosen.every((g) => Math.hypot(g.u - f.u, g.v - f.v) > 12.5)) chosen.push(f);
   chosen.sort((a, b) => route.wrap(a.s - 506) - route.wrap(b.s - 506)); // in the order a ride comes by
+  // Open ground in the middle of the squares, and before Hawa Mahal, for what needs no wall behind it
+  const wide = [], clear = (u, v, r) => { for (let a = 0; a < 6.28; a += 0.3) for (const q of [r, r * 0.66, r * 0.33, 0]) if (room(u + Math.cos(a) * q, v + Math.sin(a) * q) < 0.28 || inside(u + Math.cos(a) * q, v + Math.sin(a) * q) < 0.6) return false; return true; };
+  if (clear(99.5, -14, 2)) wide.push({ u: 99.5, v: -14, hawa: true });
+  for (const [a, b] of [[1, -1], [1, 1], [-1, 1], [-1, -1]]) { // two or three in each square, where there is most room, and near the way you come
+    const spots = []; for (let u = 12; u < 53; u++) for (let v = 14; v < 44; v++) if (clear(a * u, b * v, 3.2) && chosen.every((g) => Math.hypot(g.u - a * u, g.v - b * v) > 6.5)) spots.push({ u: a * u, v: b * v, rank: Math.abs(route.find(a * u, b * v).off) });
+    spots.sort((p, q) => p.rank - q.rank); const own = []; for (const p of spots) if (own.length < 3 && own.every((q) => Math.hypot(p.u - q.u, p.v - q.v) > 10)) own.push(p); wide.push(...own);
+  }
+  const open = wide.map((p) => ({ u: p.u, v: p.v, h: p.hawa ? Math.PI / 2 : Math.atan2(-p.v, -p.u), deep: 5, long: 5, s: route.wrap(route.find(p.u, p.v).s), trunk: trunk(p.u, p.v), hawa: !!p.hawa })).sort((a, b) => route.wrap(a.s - 506) - route.wrap(b.s - 506));
+  for (const f of chosen) f.trunk = trunk(f.u, f.v);
   const n = (x) => +x.toFixed(3);
-  writeFileSync(fileURLToPath(new URL('../../jaipur-3d-map/footpath/places.js', import.meta.url)), `// Where stalls can stand, in the order a ride comes by. Written by tools/3d-tiles/place-footpath.mjs from the street's own ground.\n// u, v: the middle, h: where it looks, deep and long: the room there is, s: where on the route. ledge: how high the shop's step behind it is, back: metres to it\nexport const PLACES = [\n${chosen.map((f) => `  { u: ${n(f.u)}, v: ${n(f.v)}, h: ${n(f.h)}, deep: ${f.deep}, long: ${f.long}, s: ${n(f.s)}, ledge: ${f.ledge}, back: ${f.back} },`).join('\n')}\n];\n`);
+  writeFileSync(fileURLToPath(new URL('../../jaipur-3d-map/footpath/places.js', import.meta.url)), `// Where stalls can stand, in the order a ride comes by. Written by tools/3d-tiles/place-footpath.mjs from the street's own ground.\n// u, v: the middle, h: where it looks, deep and long: the room there is, s: where on the route. ledge: how high the shop's step behind it is, back: metres to it\nexport const PLACES = [\n${chosen.map((f) => `  { u: ${n(f.u)}, v: ${n(f.v)}, h: ${n(f.h)}, deep: ${f.deep}, long: ${f.long}, s: ${n(f.s)}, ledge: ${f.ledge}, back: ${f.back}, trunk: ${JSON.stringify(f.trunk)} },`).join('\n')}\n];\n// Open ground, where nothing needs a wall behind it. trunk: a tree close by, [u, v, how thick]\nexport const OPEN = [\n${open.map((f) => `  { u: ${n(f.u)}, v: ${n(f.v)}, h: ${n(f.h)}, deep: 5, long: 5, s: ${n(f.s)}, trunk: ${JSON.stringify(f.trunk)}${f.hawa ? ', hawa: true' : ''} },`).join('\n')}\n];\n`);
+  for (const f of open) console.log('open', f.u, f.v, f.s.toFixed(0), JSON.stringify(f.trunk));
   console.log(`${chosen.length} places of ${found.length}`); for (const f of chosen) console.log(f.u, f.v, f.h.toFixed(1), f.deep, f.long, f.s.toFixed(0), f.ledge);
 }

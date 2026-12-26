@@ -8,8 +8,8 @@ import { SHAPES } from './shapes.js';
 const FLOAT = 1015, NEAREST = 1003, ACROSS = 128; // numbers of three's that are not in the bundled part, and how wide the picture is
 const known = new Map(); // each shape once
 function shapeOf(o) {
-  const key = `${o.look} ${o.half}${o.full ? ' full' : ''}`;
-  if (!known.has(key)) { const K = new Kit(); SHAPES[o.look](K, o.half, o); known.set(key, K); }
+  const key = `${o.look} ${o.base} ${o.size}${o.full ? ' full' : ''}${o.red ? ' red' : ''}`;
+  if (!known.has(key)) { const K = new Kit(); SHAPES[o.look](K, o.base, o); if (o.size !== 1) K.p = K.p.map((x) => x * o.size); known.set(key, K); }
   return known.get(key);
 }
 
@@ -25,13 +25,17 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
         vec4 a = texelFetch(uParts, at, 0), b = texelFetch(uParts, at + ivec2(1, 0), 0); float code = floor(paint.w * 255. + .5);
         p = position; n = normal;
         if (code == 5. || code == 6.) p.x += (sin(uClock * 1.9 + a.x * 2. + p.y * 3.) * .09 + .03) * clamp(.6 - p.y, 0., 1.3); // hangs
-        if (code >= 7.) p.y += sin(uClock * 21. + p.x * 4.5) * .10 * smoothstep(-.6, -2., p.x) + sin(uClock * 15. + p.z * 7.) * .012; // streams
-        p *= a.w;
+        if (code == 7. || code == 8.) p.y += sin(uClock * 21. + p.x * 4.5) * .10 * smoothstep(-.6, -2., p.x) + sin(uClock * 15. + p.z * 7.) * .012; // streams
+        if (code == 9. || code == 10.) { // wings: on the back, or beating
+          float z = abs(p.z), w = sign(p.z), b1 = sin(uClock * 27. + part * 2.4) * 1.05 + .2;
+          p = mix(vec3(p.x - z * .5, p.y - z * .14, w * (.055 + z * .05)), vec3(p.x, p.y + sin(b1) * z, w * cos(b1) * z), clamp(a.w - 1., 0., 1.));
+        }
+        p *= min(a.w, 1.);
         float c = cos(b.x), s = sin(b.x); p.xz = vec2(c * p.x + s * p.z, -s * p.x + c * p.z); n.xz = vec2(c * n.x + s * n.z, -s * n.x + c * n.z);
         vec3 k3 = vec3(-cos(b.z), 0., -sin(b.z)); c = cos(b.y); s = sin(b.y); // over a level line, towards b.z
         p = p * c + cross(k3, p) * s + k3 * dot(k3, p) * (1. - c); n = n * c + cross(k3, n) * s + k3 * dot(k3, n) * (1. - c);
         p += a.xyz; vPaint = pow(paint.rgb, vec3(2.2));
-        if (code == 1. || code == 6. || code == 7.) vPaint *= pow(vec3(floor(b.w / 65536.), mod(floor(b.w / 256.), 256.), mod(b.w, 256.)) / 255., vec3(2.2));
+        if (code == 1. || code == 6. || code == 7. || code == 9.) vPaint *= pow(vec3(floor(b.w / 65536.), mod(floor(b.w / 256.), 256.), mod(b.w, 256.)) / 255., vec3(2.2));
         vGlow = code == 2. ? 1.4 : 0.;
       }`)
       .replace('#include <beginnormal_vertex>', 'vec3 placed, objectNormal; put(placed, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = placed;');
@@ -43,7 +47,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
 
   function write(o) {
     const k = o.id * 8, d = picture.image.data;
-    d[k] = o.v; d[k + 1] = o.y; d[k + 2] = -o.u; d[k + 3] = o.hide ? 0 : 1; d[k + 4] = Math.PI / 2 - o.h; d[k + 5] = o.tilt; d[k + 6] = o.axis; d[k + 7] = parseInt((o.dye ?? '#FFFFFF').slice(1), 16);
+    d[k] = o.v; d[k + 1] = o.y; d[k + 2] = -o.u; d[k + 3] = o.hide ? 0 : 1 + (o.flap ?? 0); d[k + 4] = Math.PI / 2 - o.h; d[k + 5] = o.tilt; d[k + 6] = o.axis; d[k + 7] = parseInt((o.dye ?? '#FFFFFF').slice(1), 16);
   }
   function drop() { if (!mesh) return; mesh.removeFromParent(); mesh.geometry.dispose(); picture.dispose(); mesh = null; }
   return {
@@ -72,7 +76,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
         index.needsUpdate = true; mesh.geometry.setDrawRange(0, n); triangles = n / 3; group.visible = n > 0;
       }
       let moved = start; start = false;
-      for (const s of stalls) if (s.awake && s.hit && s.t < 14) { moved = true; for (const o of s.parts) write(o); }
+      for (const s of stalls) if (s.awake && (s.live || (s.hit && s.t < 14))) { moved = true; for (const o of s.parts) write(o); }
       if (moved) picture.needsUpdate = true;
     },
     rest() { group.visible = false; key = ''; triangles = 0; }, dispose() { drop(); material.dispose(); group.removeFromParent(); },

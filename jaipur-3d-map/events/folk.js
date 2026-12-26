@@ -57,14 +57,19 @@ export function createPeople({ shared, phone, calm, most }) {
     else if (a.pose === 'hold') { const left = a.k % 2; set(left ? 2.75 : 0.9, left ? 0.15 : 0.7, left ? 0.9 : 2.75, left ? 0.7 : 0.15); }
     else if (a.pose === 'hail') { set(0.02, 0.16, 1.95 + wave(clock * 5) * 0.2 * k, 0.45); }
   }
+  // Who somebody from the sums is: made up the first time they are asked for
+  function meet(a) {
+    let p = known.get(a);
+    if (!p) { let k = Math.floor(a.seed * 1e6) + 7; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }; for (let n = 0; n < 5; n++) rnd(); p = new Person((LOOKS[a.role] ?? LOOKS.other)(rnd), a.seed); p.seen = clock; known.set(a, p); }
+    return p;
+  }
   return {
     group: folk.group, ready: folk.ready,
     begin(dt) { clock += dt; rows = 0; for (const k of KINDS) for (const l of lists[k]) l.length = 0; },
     // a: somebody from the sums. fine: 0 far off to 2 close by. allowed: says whether this shape may be drawn in detail too
     add(a, dt, fine, allowed) {
       if (rows >= most) return;
-      let p = known.get(a);
-      if (!p) { let k = Math.floor(a.seed * 1e6) + 7; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }; for (let n = 0; n < 5; n++) rnd(); p = new Person((LOOKS[a.role] ?? LOOKS.other)(rnd), a.seed); known.set(a, p); }
+      const p = meet(a);
       p.seen = clock;
       const sits = /sit|steer|hold|ride/.test(a.pose);
       Object.assign(p, { x: a.v, y: a.y, z: -a.u, turn: Math.atan2(Math.sin(a.h), -Math.cos(a.h)), pose: sits ? 'sit' : a.pose === 'cook' ? 'cook' : 'easy' });
@@ -75,6 +80,8 @@ export function createPeople({ shared, phone, calm, most }) {
       if (a.limbs) { folk.table.set(a.limbs, rows * WIDE * 4 + 4); folk.table[rows * WIDE * 4 + 27] = a.sink; } // a dive: legs, arms, the lean, and how far the hips are down
       lists[p.kind][fine && allowed(p.kind) ? fine : 0].push(rows++);
     },
+    // Triangles of somebody that fine. The shapes stand in folk.group in the order they are made in: far ones each with their shadow, then the finer ones
+    cost(a, fine) { const k = KINDS.indexOf(meet(a).kind), n = KINDS.length; return folk.group.children[fine ? (fine + 1) * n + k : k * 2]?.userData.triangles ?? 0; },
     end(rowsUsed = Array.from({ length: rows }, (_, k) => k)) { folk.show(lists, dark, rowsUsed, null); for (const [a, p] of known) if (clock - p.seen > 1) known.delete(a); return folk.triangles; },
     rest() { known.clear(); },
     dispose() { for (const m of folk.group.children) { m.geometry.dispose(); m.dispose(); } for (const m of folk.materials) m.dispose(); },
