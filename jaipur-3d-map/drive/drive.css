@@ -20,6 +20,11 @@
 .goal { background: #F2B92B; color: var(--ink); }
 .goal::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -8px; border: solid transparent; border-width: 10px 8px 0; border-top-color: #F2B92B; }
 .hoot { background: var(--cream); color: var(--maroon); font-size: 15px; }
+.pop { position: absolute; top: max(31%, 214px); left: 50%; margin: 0; transform: translate(-50%, -50%); color: #FFD55E; font: 600 30px/1.1 'Fraunces', Georgia, serif; text-align: center; white-space: nowrap; text-shadow: 0 2px 0 var(--ink), 0 0 12px rgb(42 17 24 / .8); pointer-events: none; animation: pop 1.3s both; }
+.pop.bad { color: #FF7A5C; font-size: 44px; }
+@keyframes pop { 0% { transform: translate(-50%, -20%) scale(.5); opacity: 0; } 14% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; } 26% { transform: translate(-50%, -50%); } 80% { opacity: 1; } 100% { transform: translate(-50%, -90%); opacity: 0; } }
+.tally { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 10px 0; font-size: 15px; line-height: 1.35; }
+.tally dt { font-weight: 600; } .tally dd { margin: 0; }
 .drivecard { position: absolute; left: 50%; bottom: 40px; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 60px); overflow: auto; transform: translateX(-50%); padding: 18px 20px; border-radius: 18px; background: rgb(255 246 233 / .97); box-shadow: 0 4px 20px rgb(42 17 24 / .3); }
 .drivecard h2 { margin: 0 0 8px; font: 600 24px/1.15 'Fraunces', Georgia, serif; color: var(--maroon); outline: none; }
 .drivecard p { margin: 0 0 8px; }
@@ -29,4 +34,6 @@
 @media (max-width: 620px) { .how { left: 130px; right: 12px; bottom: 60px; max-width: none; transform: none; font-size: 15px; } .choice { top: 68px; left: 12px; } .fare { top: 136px; }
   #drive.manual .how { left: 12px; bottom: 158px; width: auto; } #drive.manual :is(.brake, .gas) { width: 88px; } #drive.manual .gas { left: 116px; } }
 @media (max-height: 480px) { .choice { top: 12px; left: 128px; } .fare { width: min(420px, calc(100% - 330px)); padding: 16px 14px 9px; font-size: 15px; } #drive :is(.brake, .gas) { bottom: 30px; width: 88px; height: 80px; } #drive .gas { left: 116px; } .how { bottom: 34px; } #drive.manual .how { left: 216px; bottom: 34px; right: 12px; max-width: none; width: fit-content; transform: none; } .fare { top: 76px; } .drivecard { bottom: 24px; padding: 12px 16px; } }
-@media (prefers-reduced-motion: reduce) { .how { transition: none; } #drive :is(.brake, .gas).on { transform: none; } }
+@media (max-width: 620px) { .pop { top: max(33%, 284px); font-size: 23px; } .pop.bad { font-size: 36px; } }
+@media (max-height: 480px) { .pop { top: 214px; } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } .how { transition: none; } #drive :is(.brake, .gas).on { transform: none; } }
