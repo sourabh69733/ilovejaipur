@@ -9,20 +9,21 @@ import { grown } from './sums.js';
 
 const linear = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 const COATS = ['#E6DECF', '#D9C3A0', '#A8784E', '#F0EBE2', '#B4AEA4'].map(linear), PAINTS = { scooter: ['#2F6FB3', '#B3273A', '#E9E4D8'].map(linear), erickshaw: ['#C8372D', '#2F8F5B', '#2C5FA8'].map(linear) };
-const TRIANGLES = 24500, CALLS = 10; // for the events and the footpath together, on a phone
+const TRIANGLES = 24800, CALLS = 10, SHADES = 80; // for the events and the footpath together, on a phone: never more, whoever is there
 const FAR = 105, BACK = -11; // metres ahead and behind you that are drawn: the camera is 7 m behind you and looks ahead
 
 export function createDrawing({ shared: given, phone = false, calm = false }) {
   const group = new Group(), shared = lent(given), clock = { value: 0 }, skin = createSkin(shared, clock), fine = phone ? 0 : 1;
   const copies = {
     cow: createCopies(makeCow(fine), skin, 3), mare: createCopies(makeMare(fine), skin, 2), monkey: createCopies(makeMonkey(fine), skin, 2), astronaut: createCopies(makeAstronaut(fine), skin, 2), suv: createCopies(makeSuv(fine), skin, 9),
-    scooter: createCopies(makeScooter(fine), skin, 2), erickshaw: createCopies(makeErickshaw(fine), skin, 2), hole: createCopies(makeHole(), skin, 2), drop: createCopies(makeDrop(), skin, 36), carried: createCopies(makeCarried(), skin, 16),
+    scooter: createCopies(makeScooter(fine), skin, 2), erickshaw: createCopies(makeErickshaw(fine), skin, 2), hole: createCopies(makeHole(), skin, 2), drop: createCopies(makeDrop(), skin, 36), carried: createCopies(makeCarried(fine), skin, 16),
   };
-  const shade = createShade(80), people = createPeople({ shared, phone, calm, most: 40 });
+  const shade = createShade(SHADES), people = createPeople({ shared, phone, calm, most: 40 });
   for (const c of [...Object.values(copies), shade]) group.add(c.mesh);
   group.add(people.group);
   group.visible = false;
-  let triangles = 0;
+  let triangles = 0, missing = null;
+  const size = (c) => c.mesh.geometry.index.count / 3, carries = (a) => (a.role === 'band' ? CARRIED[a.plays] : a.role === 'lamp' ? CARRIED.lamp : a.role === 'police' && a.pose === 'halt' ? CARRIED.stop : null);
   const none = [1, 1, 1], under = (a, long, wide, dark = 0.6, y = 0) => shade.add(a, 0.035 + y, [long, wide, dark, 0], [0, 0, 0, 0]);
 
   const DRAW = {
@@ -40,6 +41,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
   return {
     group, copies, people,
     get triangles() { return triangles; },
+    get missing() { return missing; }, // how far off the nearest one is that there were no triangles for, or null
     // guests: others to draw along, so that they cost no calls of their own: { actors, calls: what they draw themselves }
     show(active, me, ahead, dt, guests = null) {
       clock.value += dt * (calm ? 0.5 : 1);
@@ -48,24 +50,38 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
       if (!group.visible) { triangles = 0; return; }
       for (const c of [...Object.values(copies), shade]) c.begin();
       people.begin(dt);
-      const folk = [];
+      const folk = [], things = [];
       for (const e of all) for (const a of e.actors) {
         const on = ahead(a);
         if (on < BACK || on > FAR) continue;
-        if (a.what === 'person') folk.push([Math.abs(on + 5), a, e]); else DRAW[a.what](a, grown(e));
+        if (a.what === 'person') folk.push([Math.abs(on + 5), a, e]); else things.push([Math.abs(on + 5), a, e]);
+      }
+      // Every triangle is counted before it is drawn. What stands in the way comes first, then the people, the nearest first
+      let room = phone ? TRIANGLES - (guests?.triangles ?? 0) - SHADES * 2 : Infinity; missing = null;
+      const nearest = (x, y) => x[0] - y[0], without = (far) => { missing = Math.min(missing ?? Infinity, far); };
+      for (const [far, a, e] of phone ? things.sort(nearest) : things) {
+        const cost = (copies[a.what] ? size(copies[a.what]) : 0) + (a.what === 'mare' ? size(copies.carried) : 0);
+        if (cost > room) { without(far); continue; }
+        room -= cost; DRAW[a.what](a, grown(e));
       }
       // The nearest people in more detail
       let close = phone ? 5 : 9, best = phone ? 0 : 3;
       // On a phone each shape of people in detail is one more draw call: only as many as there is room for
-      const things = Object.values(copies).filter((c) => c.count).length + 1 + (copies.carried.count ? 0 : 1), detailed = new Set(), allowed = (kind) => !phone || detailed.has(kind) || (things + 3 + detailed.size + (guests?.calls ?? 0) < CALLS && !!detailed.add(kind));
-      // and only as fine as there are triangles for. Who is far off stays away first
-      let room = phone ? TRIANGLES - (guests?.triangles ?? 0) - 200 - Object.values(copies).reduce((sum, c) => sum + c.count * c.mesh.geometry.index.count / 3, 0) : Infinity, left = folk.length;
-      for (const [far, a] of folk.sort((x, y) => x[0] - y[0])) {
+      const shapes = Object.values(copies).filter((c) => c.count).length + 1 + (copies.carried.count ? 0 : 1), detailed = new Set(), allowed = (kind) => !phone || detailed.has(kind) || (shapes + 3 + detailed.size + (guests?.calls ?? 0) < CALLS && !!detailed.add(kind));
+      // and only as fine as there are triangles for, with what they carry. Who is far off stays away first
+      folk.sort(nearest);
+      const least = folk.map(([, a]) => (phone ? people.cost(a, 0) + (carries(a) === null ? 0 : size(copies.carried)) : 0)); let rest = least.reduce((sum, n) => sum + n, 0);
+      for (const [k, [far, a]] of folk.entries()) {
         let fineness = best-- > 0 && far < 13 ? 2 : close-- > 0 && far < 26 ? 1 : 0;
-        if (phone) { left--; while (fineness && room - people.cost(a, fineness) < left * people.cost(a, 0)) fineness--; if (room < people.cost(a, 0)) break; room -= people.cost(a, fineness); }
+        if (phone) {
+          const more = (n) => people.cost(a, n) - people.cost(a, 0); rest -= least[k];
+          while (fineness && room - least[k] - more(fineness) < rest) fineness--;
+          if (room < least[k]) { without(far); continue; }
+          room -= least[k] + more(fineness);
+        }
         people.add(a, dt, fineness, allowed);
         if (a.y < 0.3 || a.role === 'groom') { if (a.role !== 'groom' && !/sit|steer|hold/.test(a.pose)) under(a, 0.42, 0.42, 0.5, a.y); }
-        const has = a.role === 'band' ? CARRIED[a.plays] : a.role === 'lamp' ? CARRIED.lamp : a.role === 'police' && a.pose === 'halt' ? CARRIED.stop : null;
+        const has = carries(a);
         if (has !== null) copies.carried.add(a, a.y, [0, 0, 0, 0], [...none, has]);
       }
       triangles = people.end() + shade.end() + Object.values(copies).reduce((sum, c) => sum + c.end(), 0);

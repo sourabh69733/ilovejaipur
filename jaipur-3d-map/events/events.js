@@ -25,7 +25,7 @@ export function createEvents({ route, rnd = Math.random, calm = false, phone = f
     get beat() { return sums.beat; },
     horn() { sums.horn(); }, // you hoot
     start(kind, me) { return sums.start(kind, me); }, kinds: Object.keys(ALL), // for the test page
-    get active() { return sums.active; }, get triangles() { return drawing.triangles; },
+    get active() { return sums.active; }, get triangles() { return drawing.triangles; }, get missing() { return drawing.missing; },
     rest() { sums.rest(); drawing.rest(); },
     dispose() { sums.rest(); drawing.dispose(); },
   };
