@@ -119,7 +119,8 @@ async function counts(b, { check, BASE }, w, h, more) {
   return `${`${w}x${h}`.padEnd(10)}at most ${r.most.triangles} triangles (${r.most.at}), ${r.most.calls} draw calls (${r.most.busiest})`;
 }
 
-if (part === 'page') { const helper = await import('./browser.mjs'); await helper.main(async (b) => { console.log(await PAGES[more[0]](b, helper)); }); }
+if (part === 'page') for (const kind of ['uncaughtException', 'unhandledRejection']) process.on(kind, (error) => { if (error?.code === 'ENOTEMPTY') process.exit(process.exitCode ?? 0); console.error(error); process.exit(1); }); // Chrome still wrote to its folder while it was deleted: nothing to do with the page
+if (part === 'page') { const helper = await import('./browser.mjs'); await helper.main(async (b) => { try { console.log(await PAGES[more[0]](b, helper)); } catch (error) { process.exitCode = 1; throw error; } }); }
 if (part === 'one') { process.stdout.write(JSON.stringify(await rides(more[0], +more[1]))); process.exit(0); }
 let bad = 0, total = 0;
 const node = (args) => new Promise((done) => { const p = spawn(process.execPath, [self, ...args], { stdio: ['ignore', 'pipe', 'inherit'] }); let text = ''; p.stdout.on('data', (d) => { text += d; }); p.on('close', (code) => done({ code, text })); });
