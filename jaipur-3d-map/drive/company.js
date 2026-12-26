@@ -31,11 +31,13 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
 
   const company = {
     names: NAMES,
+    // who: whoever sits in the back from the start, or null if you fetch them first
     begin(who) { rides++; again = {}; if (street) attempt(() => talk.begin(who)); attempt(() => events?.begin({ ride: rides, seconds: 62 })); },
+    board(who) { if (street) attempt(() => talk.board(who)); }, // they get in. What you did on the way to them still counts
 
     /* ---------- lines ---------- */
     // [{ who, name, text, meaning }], or none. Of the street, there is always something to say: if nobody has a line for this very part of it, then one about the whole
-    react(moment, facts = {}) { return street ? attempt(() => { const all = talk.react(moment, facts); if (all.length || facts.quiet || !/^(baraat|cow|pothole|convoy)-/.test(moment)) return all; const who = facts.alone || rnd() < 0.5 ? 'driver' : 'uncles', one = talk.pick(moment.startsWith('convoy') ? 'vip' : moment.split('-')[0], who); return one ? [{ who, ...one }] : []; }, []).map((l) => ({ ...l, name: NAMES[l.who] ?? '' })) : []; },
+    react(moment, facts = {}) { return street ? attempt(() => { const all = talk.react(moment, facts); if (all.length || facts.quiet || !/^(baraat|cow|pothole|convoy)-/.test(moment)) return all; const who = !talk.ride?.passenger || rnd() < 0.5 ? 'driver' : 'uncles', one = talk.pick(moment.startsWith('convoy') ? 'vip' : moment.split('-')[0], who); return one ? [{ who, ...one }] : []; }, []).map((l) => ({ ...l, name: NAMES[l.who] ?? '' })) : []; },
     get clean() { return talk?.mode === 'shareef'; }, set clean(on) { if (talk) talk.mode = on ? 'shareef' : 'full'; },
     voice({ who, text }) { play(`talk-${VOICES[who] ?? 'passenger'}`, { chars: text.length, loud: who === 'others' || who === 'uncles' ? 0.7 : 0.9 }); },
 

@@ -192,11 +192,6 @@ export function createLines({ mode = 'full', rnd = Math.random } = {}) {
 
   function react(moment, facts = {}) {
     if (!r) begin();
-    const { passenger } = r;
-    if (facts.alone) r.passenger = null;
-    try { return answer(moment, facts); } finally { r.passenger = passenger; }
-  }
-  function answer(moment, facts) {
     linesFor('any', 'driver', api.mode); // a wrong mode is noticed here
     let what = CALLED[moment] ?? moment;
     if (what === 'broke') what = facts.what === 'chair' || facts.what === 'barricade' ? facts.what : 'fruit';

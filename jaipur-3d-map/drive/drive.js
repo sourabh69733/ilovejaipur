@@ -77,7 +77,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
     ride = createRide({ route, rnd: Math.random, many, crash, calm: still, aboard: crash && manual });
     wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0];
     sway = createSway({ still });
-    fare = FARES[turnOf++ % FARES.length]; company.begin(fare.who); best = null; fastFor = 0; lastFast = -99; company.said.length = 0; pending = null; spoke = {}; opening = clock + 4.5; note.hidden = false; wish = crash ? createWish(fare.who) : null; meter.hidden = true; rests = false;
+    fare = FARES[turnOf++ % FARES.length]; company.begin(ride.stage === 'ride' ? fare.who : null); best = null; fastFor = 0; lastFast = -99; company.said.length = 0; pending = null; spoke = {}; opening = clock + 4.5; note.hidden = false; wish = crash ? createWish(fare.who) : null; meter.hidden = true; rests = false;
     stage = ''; told = new Set(); lines = []; words.hidden = true; eye.first = true; helped = 0;
     crowd.remove('fare');
     const [a] = route.sides(ride.stops.pickup), [u, v, h] = route.at(ride.stops.pickup, a - 1.75), [x, z] = street.world(u, v);
@@ -115,7 +115,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
     const street = STREET.test(moment), matters = MATTERS[moment] ?? (street ? (moment.includes('-') ? 4.5 : 5) : 1), busy = lines.length > 0 || !words.hidden;
     const quiet = !!facts.quiet || (!ALWAYS.has(moment) && (ride.stage === 'done' || clock < opening || clock - (spoke[moment] ?? -99) < (SELDOM[moment] ?? 0) || (busy ? matters <= lastSaid[1] : false) || clock - lastSaid[0] < (matters > lastSaid[1] ? 0.8 : street ? 2 : 4)));
     if (quiet && street && !facts.quiet) { if (!pending || matters >= pending.matters) pending = { moment, matters, until: clock + 5 }; return; } // counted when it is said
-    const all = company.react(moment, { ...facts, victim: facts.victim?.key ?? facts.victim, quiet, alone: ride.stage === 'pickup' });
+    const all = company.react(moment, { ...facts, victim: facts.victim?.key ?? facts.victim, quiet });
     if (!all.length) return;
     spoke[moment] = clock;
     lastSaid = [clock, matters]; lines = all;
@@ -437,7 +437,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
       // What is said and shown
       if (ride.stage !== stage) {
         stage = ride.stage;
-        if (stage === 'board') { note.hidden = true; told.add('start'); if (crash) react('start'); else tell(fare.start); }
+        if (stage === 'board') { note.hidden = true; told.add('start'); company.board(fare.who); if (crash) react('start'); else tell(fare.start); }
         if (stage === 'ride' && wish && manual) announce(`${fare.name} wants: ${wish.goal}.`);
         if (stage === 'done') finish();
       }
