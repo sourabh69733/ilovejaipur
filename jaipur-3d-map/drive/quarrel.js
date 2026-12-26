@@ -88,8 +88,10 @@ export async function createQuarrel({ group, phone = false, calm = false, shared
     const at = world(shot.at), eye = world(shot.eye);
     let far = 1; // it knows no walls: back from what they look at, as far as there is room
     for (let t = 0.2; t <= 1.001; t += 0.1) if (site.wall(...mix(at, eye, t))) { far = Math.max(0.1, t - 0.15); break; }
-    const from = mix(mix(at, eye, far), camera.position.toArray(), 1 - glide), [u, v] = site.local(from[0], from[2]);
+    const own = camera.position.toArray(), there = mix(at, eye, far); let from = mix(there, own, 1 - glide);
+    const [u, v] = site.local(from[0], from[2]);
     if (from[1] < HIGH && cars.some((o) => Math.hypot(o.u - u, o.v - v) < 1.3)) from[1] = HIGH; // nor any traffic: over it, never in it
+    if (site.wall(...from)) from = site.wall(...there) ? own : there; // and no wall on the way there or back
     camera.position.set(...from); camera.fov += (shot.fov - camera.fov) * glide;
     return mix(to, at, glide);
   }
