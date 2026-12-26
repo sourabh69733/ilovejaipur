@@ -205,7 +205,11 @@ In manual nothing brakes or steers for you, and you can crash. `crash.js` is who
 the crates, fruit, chairs and barricades by the road and how they fly, `wreck.js` the sparks, dents and jolts. People step aside and are never touched. If you
 are held up for more than about half a second, the others give way, and after two seconds more you slip past them. With reduced motion nothing shakes or slows down.
 
-- What the passenger and the other drivers say in a crash: `lines.js`, one list for each moment. Change them freely.
+- What the passenger and the other drivers say in a crash: `lines.js`, a stand-in with few lines.
+- Points, in rupees: `PAY` at the top of `ride.js`. Near misses in a row count more, up to 5 times. Hitting a vehicle ends the row.
+- To join other parts, `createDrive` takes `lines` (`begin(who)`, `react(moment, facts)`), `heard(moment, facts)`, called once for everything
+  that happens, and `outside(dt, me, cars)`, which gives boxes that are on the road just then: `{ u, v, h, long, wide, kind, soft }`. The traffic and
+  automatic wait for them. In manual you stop at a soft one and crash into any other. The moments are listed above `createDrive`.
 - Turn crashing off: `data-crash="off"` on `<html>` in index.html. Manual then brakes at the last moment and pushes away from the kerbs.
 - How rough it is: `WILD` at the top of `ride.js` (speed, pull, grip), `HARD` and `CLOSE` at the top of `crash.js` (from when it is a crash, how near is a near miss).
 
@@ -215,7 +219,7 @@ are held up for more than about half a second, the others give way, and after tw
 - While you drive, `lent.onRoad` tells `real/soft.js` what is on the road, for the dark patches and the lamps.
 - After a change to `ride.js`, `route.js` or the road, run both. They drive badly in ten ways in automatic and eleven in manual (`drivers.mjs`) and check
   that the auto never gets stuck, leaves the road, touches anybody on foot or sways. In automatic it may touch no vehicle either. `check-drive.mjs 20 manual` does only manual,
-  and `off` after it manual without crashes (`drive-rides.mjs 40 "sensible;gas, zigzag" off` in Node). The second does it in Chrome, with the real crowd and the camera:
+  and `off` after it manual without crashes (`drive-rides.mjs 40 "sensible;gas, zigzag" off` in Node). `drive-rides.mjs 14 "in the way"` is only the boxes from outside. The second does it in Chrome, with the real crowd and the camera:
 
 ```bash
 node tools/3d-tiles/drive-rides.mjs
