@@ -41,16 +41,16 @@ export const headlines = {
       ['Bina dent ka auto mila, museum bheja', 'Auto without a dent found, sent to museum'],
       ['Driver ne khulla diya, scientist hairaan', 'Driver gives change, scientists baffled'],
       ['Chai uncle niraash: "Ek bhi takkar nahi"', "Tea uncles let down: 'Not one crash'"],
-      ['Putty wale ka dhandha chaupat', 'Putty seller goes out of business'],
+      ['Do auto mile, dono ne side di', 'Two autos meet, both give way'],
     ],
     full: [
       ['Kisi ne gaali nahi di. Kya chutiyapa hai?', 'Nobody swore. What the fuck is going on?'],
       ['"Bhenchod, kya chalaya!" bola sheher', "'Fuck, what driving!' says the city"],
-      ['Constable khaali haath, gaand jal gayi', 'Constable gets nothing, is fucking jealous'],
+      ['Kuch nahi toota, bhenchod, sab sadme mein', 'Nothing fucking broke, city in shock'],
     ],
     shareef: [
       ['Kisi ne gaali nahi di. Sab theek hai?', 'Nobody swore. Is everything all right?'],
-      ['Constable khaali haath, chai bhi thandi', 'Constable gets nothing, and his tea is cold'],
+      ['Kuch nahi toota, sheher sadme mein', 'Nothing broke, city in shock'],
     ],
   },
   wreck: {
@@ -60,7 +60,7 @@ export const headlines = {
       ['Driver bola: road galat jagah thi', "Driver: 'The road was in the wrong place'"],
       ['Insurance wale ne phone band kiya', 'Insurance man switches off his phone'],
       ['Putty ke daam aasmaan pe', 'Price of putty goes through the roof'],
-      ['Passenger ne zameen ko chooma', 'Passenger kisses the ground'],
+      ['Gyaarah saal mein pehla accident, phir doosra', 'First accident in eleven years, then the second'],
       ['Auto 1, sheher 0', 'Auto 1, City 0'],
     ],
     full: [
