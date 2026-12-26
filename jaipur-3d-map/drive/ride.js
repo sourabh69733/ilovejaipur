@@ -20,7 +20,7 @@ const START = 506, PICKUP = 548, DROP = 1003; // on the route: beside the stand,
 const OUT = 3.8, BACK = 1.8, SIDE = 5; // how quickly it turns to where you steer and back along the road, and the most force to the side
 const COAST = 1.5, BACKWARDS = 1.8, TIGHTEST = 3.4, ASKEW = 1.15; // manual: how it rolls out, how fast it goes back, metres of its smallest turn, and how far across the road it may stand
 export const BAY = { along: 3.5, aside: 1.3 }; // manual: how near to the stop, and to the kerb, you have to stand
-const WILD = { top: 13.5, gain: 4.4, brake: 10, back: 3.2, grip: 6.5 }; // manual with crashes: 49 km/h, and how hard it pulls, brakes and corners
+const WILD = { top: 14.5, gain: 5.5, brake: 10, back: 3.2, grip: 6.5 }; // manual with crashes: 52 km/h, and how hard it pulls, brakes and corners
 const GAIN = 2.6, BRAKE = 6.5, HARD = 9;
 const LEFT = -1.45, RIGHT = 1.5; // the two rows of traffic
 export const KINDS = { // half the length and width, metres a second, and how many of a hundred
@@ -125,7 +125,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     crash?.tumble(dt, !wild || !/pickup|ride/.test(stage));
   }
   const events = [], score = { near: 0, row: 0, best: 0, points: 0, crashes: 0, bumps: 0, broken: {} };
-  let settling = false, idle = 0, against = 0, held_up = 0, shove = 0, lastCrash = -9;
+  let settling = false, idle = 0, against = 0, held_up = 0, shove = 0, slip = 0, from = [0, 0, 0], lastCrash = -9;
   function emit(what, more = {}) { // what happened, for drive.js to show and say
     const now = crash.time;
     if (what === 'near') { score.near++; score.row++; score.best = Math.max(score.best, score.row); more.points = 10 * score.row; more.row = score.row; score.points += more.points; }
@@ -178,10 +178,12 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     me.turning += (rate - me.turning) * Math.min(1, dt * 14);
     me.h += me.turning * dt; me.u += Math.cos(me.h) * v * dt; me.v += Math.sin(me.h) * v * dt;
     crash.slide(dt);
-    if (held_up > 0.9) { held_up = 0; shove = 1.5; } // nobody waits longer than that
+    if (held_up > 0.6) { held_up = 0; shove = 1.5; } // nobody waits longer than that
     shove = Math.max(0, shove - dt);
-    if (shove && asks && Math.abs(me.speed) < 1.2) me.speed = backing ? -1.2 : 1.2;
-    crash.mine(dt, shove > 0, backing);
+    if (hypot(me.u - from[0], me.v - from[1]) > 0.5 || !asks) from = [me.u, me.v, 0]; else if ((from[2] += dt) > 2) { slip = 0.7; from[2] = 0; }
+    slip = Math.max(0, slip - dt);
+    if (shove && asks && Math.abs(me.speed) < 1.8) me.speed = backing ? -1.8 : 1.8;
+    crash.mine(dt, shove > 0, backing, slip > 0);
     crash.spare(people);
     wedged = 0;
     held_up = asks && hypot(me.u - u0, me.v - w0) < 0.6 * dt ? held_up + dt : Math.max(0, held_up - dt * 3);
@@ -299,7 +301,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     if (manual ? me.inBay && Math.abs(me.speed) < 0.12 && !hand.gas && !(hand.brake && me.speed < 0) : to_go < 0.45 && Math.abs(me.speed) < 0.7) { me.speed = 0; waited = 0; stage = stage === 'pickup' ? 'board' : 'leave'; }
   }
   return {
-    me, cars, step, box, events, score, things,
+    me, cars, step, box, events, score, things, get now() { return crash?.time ?? 0; },
     get stage() { return stage; }, get time() { return time; }, get waited() { return waited; }, get said() { return said; }, get steps() { return sums; },
     get rest() { return goal() === null ? 0 : manual ? left() : Math.max(0, left()); }, // metres to go. In manual below 0 when you are past it
     stops: { pickup: PICKUP % L, drop: DROP % L },

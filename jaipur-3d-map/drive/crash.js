@@ -8,8 +8,8 @@
 import { HALF, KERB, shortest } from './route.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
-export const HARD = 5, LIGHT = 1.2, CLOSE = 0.55; // metres a second into something: from here a crash, from here a bump. And how near is a near miss
-const MASS = { scooter: 0.5, scooter2: 0.5, auto: 1, car: 1.8, car2: 1.8, rickshaw: 0.6 }, MINE = 1.1;
+export const HARD = 3.8, LIGHT = 1.2, CLOSE = 0.55; // metres a second into something: from here a crash, from here a bump. And how near is a near miss
+const MASS = { scooter: 0.45, scooter2: 0.45, auto: 0.9, car: 1.35, car2: 1.35, rickshaw: 0.5 }, MINE = 1.1;
 const GRIP = 6.5; // how quickly what is thrown comes to a stop
 
 // Two boxes [u, v, heading, half length, half width]. Nothing if they do not touch, else how deep, the way out from a to b, and where
@@ -55,7 +55,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
     const [nx, ny] = c.n, [au, av] = speedOf(a), [bu, bv] = speedOf(b), fast = (au - bu) * nx + (av - bv) * ny;
     if (fast <= 0.05) return 0;
     const back = fast > HARD ? 0.45 : 0.15, j = (1 + back) * fast / ((held ? 0 : 1 / a.mass) + 1 / b.mass), turn = (o, way) => { const x = c.at[0] - o.u, y = c.at[1] - o.v; return clamp((x * ny - y * nx) * way * j / o.mass / (long(o) ** 2 + 0.6), -3, 3); };
-    const more = fast > HARD ? 1.15 : 1, bump = j / b.mass * more;
+    const more = fast > HARD ? 1.3 : 1, bump = j / b.mass * more;
     if (bump > 0.5 && b !== me && !(b.flee > 0 && fast < HARD)) { throwIt(b, bu + nx * bump, bv + ny * bump, turn(b, 1) * (fast > HARD ? 1.3 : 0.7)); if (fast > LIGHT) b.angry = Math.max(b.angry, fast > HARD ? 1.5 : 0.7); }
     if (!held) { const u = au - nx * j / a.mass, v = av - ny * j / a.mass; if (a === me) give(u, v, turn(a, -1) * 0.6); else if (!(a.flee > 0 && fast < HARD)) throwIt(a, u, v, turn(a, -1)); }
     return fast;
@@ -108,11 +108,12 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
         if (fence(o) || moved) onRoute(o);
       }
     },
-    // You have moved. shove: you have been held up for a while, so everything gives way. Whoever is on foot is in ride.js
-    mine(dt, shove, backing) {
+    // You have moved. shove: you have been held up for a while, so everything gives way. slip: that did not help either, so for a moment nothing is in your way. Whoever is on foot is in ride.js
+    mine(dt, shove, backing, slip) {
+      if (shove) { const off = shortest(me.h - route.at(me.s)[2]), left = shortest((Math.abs(off) > Math.PI / 2 ? Math.PI : 0) - off); if (Math.abs(left) > 0.3) me.h += Math.sign(left) * 1.8 * dt; } // and it turns to where there is room
       for (let n = 0; n < 4; n++) {
         let calmNow = true;
-        for (const o of cars) {
+        if (!slip) for (const o of cars) {
           if (!near(me, o)) continue;
           const c = contact(box(me), box(o));
           if (!c) continue;
@@ -125,7 +126,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
           fence(o); onRoute(o);
           o.near = -1; // no near miss any more
           if (fast > LIGHT && clock - o.hitAt > 0.7) {
-            o.hitAt = clock;
+            o.hitAt = clock; o.hop = fast > HARD ? Math.min(0.55, fast * 0.045 / o.mass ** 0.6) : 0;
             if (fast > HARD) me.stun = Math.min(0.8, 0.3 + fast * 0.035);
             emit(fast > HARD ? 'crash' : 'bump', { o, fast, at: c.at, n: c.n });
           } else if (!n) emit('scrape', { o, at: c.at, n: c.n });
@@ -137,7 +138,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
             if (fast > 2.2) { if (fast > HARD + 1) me.stun = 0.4; emit(fast > HARD + 1 ? 'crash' : 'bump', { fast, at, n: [x, y] }); } else emit('scrape', { at, n: [x, y] });
             // It turns along the edge, whichever way it is nearer to, or where you steer: so you can turn round on a narrow road
             const off = shortest(me.h - h), left = shortest((Math.abs(off) > Math.PI / 2 ? Math.PI : 0) - off);
-            if (Math.sin(off) * side * (backing || me.speed < 0 ? -1 : 1) > 0) me.h += Math.sign(Math.abs(off) > 1 && Math.abs(me.steer) > 0.5 ? me.steer * (backing ? -1 : 1) : left) * Math.min(Math.abs(left) + (Math.abs(off) > 1 ? 1 : 0), 2.6 * dt);
+            if (Math.sin(off) * side * (backing || me.speed < 0 ? -1 : 1) > 0) me.h += Math.sign(Math.abs(off) > 1 && Math.abs(me.steer) > 0.5 ? me.steer * (backing ? -1 : 1) : left) * Math.min(Math.abs(left) + (Math.abs(off) > 1 ? 1 : 0), 3.6 * dt);
             if (Math.abs(me.speed) > 1.5) me.speed -= Math.sign(me.speed) * 2.5 * dt;
           }
         }
