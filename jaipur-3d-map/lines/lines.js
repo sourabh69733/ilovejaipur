@@ -12,7 +12,7 @@
 //   lines.mode = 'shareef';                           // clean from now on
 //
 // facts, all of them optional: victim, whoever was hit or nearly hit, anything that is the same thing the next time, or null if it
-// was a kerb and there is nobody to shout. seconds, how long you have stood since the last 'still'. what, for 'broke': what was knocked over. fare. around, who of 'uncles' and 'constable'
+// was a kerb and there is nobody to shout. quiet: true, if there is no room for a line now: it is counted and nothing is said. seconds, how long you have stood since the last 'still'. what, for 'broke': what was knocked over. fare. around, who of 'uncles' and 'constable'
 // is near enough to speak: leave it out if both are.
 // A moment is one of MOMENTS, or what drive/ and events/ call it: 'near', 'broke', 'convoy', 'cow-horn', 'monkey-fare'...
 //
@@ -162,6 +162,7 @@ export function createLines({ mode = 'full', rnd = Math.random } = {}) {
     if (facts.fare !== undefined) r.fare = facts.fare;
     r.same = 0;
     if (facts.victim !== undefined && facts.victim !== null) { r.same = (victims.get(facts.victim) ?? 0) + 1; victims.set(facts.victim, r.same); }
+    if (facts.quiet) return [];
     const around = [...(facts.around ?? ['uncles', 'constable']), ...(facts.victim === null ? [] : ['others'])];
 
     if (what === 'headline') { const who = r.hits ? 'wreck' : 'clean'; return [{ who, ...pick('headline', who) }]; }
