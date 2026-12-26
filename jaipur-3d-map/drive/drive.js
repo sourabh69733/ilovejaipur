@@ -68,7 +68,7 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
   const SEAT = -0.62, DOOR = 1.15; // metres behind the middle, and to the kerb side
   function begin() {
     ride = createRide({ route, rnd: Math.random, many, crash, calm: still });
-    wreck?.reset(); slow = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0];
+    wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0];
     sway = createSway({ still });
     fare = FARES[turnOf++ % FARES.length];
     stage = ''; told = new Set(); lines = []; words.hidden = true; eye.first = true; helped = 0;
@@ -98,7 +98,7 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
   }
   const tell = (text) => { lines.push(text); };
   /* ---------- what happened (manual, with crashes) ---------- */
-  let slow = 0, popped = 0, lastSaid = [-9, 0], scraped = 0; // slow: for how long everything still runs slowly after a crash. lastSaid: when, and how much it mattered
+  let hold = 0, popped = 0, lastSaid = [-9, 0], scraped = 0; // hold: for how long everything stands still, at the moment of a hit. lastSaid: when, and how much it mattered
   const used = {}, line = (moment) => { const all = LINES[moment], left = used[moment]?.length ? used[moment] : used[moment] = [...all]; return left.splice(Math.floor(Math.random() * left.length), 1)[0]; };
   function react(moment, matters) { // the passenger says something, unless they just did
     if (ride.stage !== 'ride' || clock - lastSaid[0] < (matters > lastSaid[1] ? 0.8 : 4)) return;
@@ -113,8 +113,8 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
       const from = e.at && inMine(e.at[0] - me.u, e.at[1] - me.v), way = e.n && inMine(...e.n);
       if (e.what === 'near') { show(e.row > 1 ? `Close! ${e.row} in a row  +${e.points}` : `Close!  +${e.points}`); react('near', 1); }
       if (e.what === 'scrape' && clock - scraped > 0.09 && Math.abs(me.speed) > 1.5) { scraped = clock; wreck.puff(e.at, 2, false, 2); }
-      if (e.what === 'bump') { wreck.puff(e.at, 7, false, 2.5); wreck.jolt(e.fast, way); react('bump', 2); }
-      if (e.what === 'crash') { wreck.puff(e.at, 26, false, 5); wreck.puff(e.at, 12, true, 3); wreck.jolt(e.fast, way); wreck.dent(from, [-way[0], -way[1]], e.fast); if (!still) slow = 0.2; show('Crash!', true); react('crash', 4); }
+      if (e.what === 'bump') { wreck.puff(e.at, 7, false, 2.5); wreck.jolt(e.fast, way, e.fast > 2.5 ? 0.2 : 0); if (!still && e.fast > 2.5) hold = 0.05; react('bump', 2); }
+      if (e.what === 'crash') { wreck.puff(e.at, 26, false, 5); wreck.puff(e.at, 12, true, 3); wreck.jolt(e.fast, way, 0.5); wreck.dent(from, [-way[0], -way[1]], e.fast); if (!still) hold = 0.09; show('Crash!', true); react('crash', 4); }
       if (e.o && e.fast > (e.what === 'crash' ? 0 : 2.5)) { hooter = { from: e.o, left: 2 }; hoot.textContent = line('angry'); }
       if (e.thing) { wreck.puff(e.at, 5, true, 2.5); wreck.jolt(e.thing.kind === 'barricade' ? 4 : 1.2, [1, 0]); if (e.what === 'fruit') react('fruit', 3); else if (e.thing.kind === 'barricade') wreck.puff(e.at, 8, false, 3); }
       if (e.what === 'wrong' || e.what === 'still') react(e.what, 1);
@@ -241,10 +241,10 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
     const place = (b) => { const [x, z] = street.world(me.u - Math.cos(view) * b - Math.sin(view) * aside, me.v - Math.sin(view) * b + Math.cos(view) * aside); return [x, high, z]; };
     for (let b = 0.4; b <= back; b += 0.3) if (street.wall(...place(b))) { back = Math.max(0.2, b - 0.4); break; } // up to right above it, when it stands with its back to something
     camera.position.set(...place(back));
-    if (wreck) { const [a, b] = wreck.shake, y = camera.position.y + b, [cx, , cz] = place(back - a); if (!street.wall(cx, y, cz)) camera.position.set(cx, y, cz); }
     const lead = 7 + fast * 2, [x, z] = street.world(me.u + Math.cos(view) * lead, me.v + Math.sin(view) * lead);
     camera.fov = (tall ? 66 : 52) + fast * 7;
     camera.lookAt(x, tall ? 0.75 : 1.05, z);
+    if (wreck) { const [roll, pitch, yaw] = wreck.shake; if (roll || pitch || yaw) { camera.rotateY(yaw); camera.rotateX(pitch); camera.rotateZ(roll); } }
     camera.updateMatrixWorld();
   }
 
@@ -339,7 +339,7 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
     // One step. It places the camera last.
     frame(dt) {
       if (gone) return false;
-      if (slow > 0) { slow -= dt; dt *= 0.35; } // a crash takes a moment longer
+      if (hold > 0) { hold -= dt; dt *= 0.02; } // the moment of a hit
       const { me } = ride, was = ride.stage;
       clock += dt;
       const [x0, z0] = street.world(me.u, me.v), people = crowd.within(x0, z0, 22).filter((p) => p !== person).map((p) => street.local(p.x, p.z)), now = hand();

@@ -64,22 +64,22 @@ export function createWreck({ phone, still, group, mine, geometry }) {
   let clock = 0, shake = 0, roll = 0, rolls = 0, pitch = 0, pitches = 0, lift = 0, lifts = 0;
   const wreck = {
     damage, puff, dent,
-    // A jolt: how hard, and from where, ahead and to the right
-    jolt(fast, from) {
+    // A jolt: how hard, from where, ahead and to the right, and how much more the view shakes, 0 to 1
+    jolt(fast, from, more = 0) {
       if (still) return;
       const k = Math.min(fast, 12);
       rolls -= from[1] * k * 0.34; pitches += from[0] * k * 0.22; lifts += k * 0.16;
-      if (fast > 5) shake = Math.max(shake, clamp(fast / 11, 0.4, 1));
+      shake = Math.min(1, shake + more);
     },
     step(dt) {
-      clock += dt; shake = Math.max(0, shake - dt * 2.6);
+      clock += dt; shake = Math.max(0, shake - dt * 1.5);
       const spring = (at, go) => { go += (-at * 190 - go * 9) * dt; return [clamp(at + go * dt, -0.2, 0.2), go]; };
       [roll, rolls] = spring(roll, rolls); [pitch, pitches] = spring(pitch, pitches); [lift, lifts] = spring(lift, lifts);
       for (let k = bits.length - 1; k >= 0; k--) { const b = bits[k]; b.age += dt; if (b.age > b.left) { bits.splice(k, 1); continue; } b.vy -= (b.dust ? 0.6 : 9) * dt; if (b.dust) { b.vx *= Math.exp(-dt * 2); b.vz *= Math.exp(-dt * 2); } b.x += b.vx * dt; b.z += b.vz * dt; b.y = Math.max(0.03, b.y + b.vy * dt); }
     },
     get roll() { return roll; }, get pitch() { return pitch; }, get lift() { return Math.max(0, lift); },
-    // How far the camera is off, metres: it moves, and does not tilt
-    get shake() { const s = shake * shake * 0.16; return [Math.sin(clock * 61) * s, Math.sin(clock * 47 + 1) * s]; },
+    // How far the camera is turned, radians: roll at most 2 degrees, pitch and yaw 1. It never moves, so it is never in a wall
+    get shake() { const s = shake * shake * Math.PI / 180, wave = (a, b) => (Math.sin(clock * a) + Math.sin(clock * b + a)) / 2 * s; return [wave(41, 67) * 2, wave(53, 79), wave(37, 61)]; },
     get busy() { return bits.length > 0; },
     // Everything in sight. things: nothing in automatic. How many triangles
     draw(things, camera, swing = 0) {
