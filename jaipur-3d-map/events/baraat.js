@@ -15,7 +15,7 @@ export const baraat = {
     const make = (role, m, x, more) => person(w, role, s + m, over(s + m, x), 0, { on: m, across: x, dance: Math.floor(rnd() * 4), ...more });
     const guests = GUESTS.map(([m, x], k) => make(k % 3 === 1 ? 'aunt' : 'guest', m, x)), band = BAND.map(([plays, m, x]) => make('band', m, x, { plays })), lamps = LAMPS.map(([m, x]) => make('lamp', m, x, { carries: 'lamp' }));
     const mare = put(route, { what: 'mare', kind: 'baraat', s: s + 4.4, d: 0, turn: 0, y: 0, long: 1.35, wide: 0.55, body: 0.4, pace: PACE, step: 0, on: 4.4, look: 0, seed: rnd() });
-    let side = w.me.d > 0.6 ? -1 : 1, stuck = 0, after = 0, bolts = false; // the mare keeps to the side where you are not
+    let side = w.me.d > 0.6 ? -1 : 1, stuck = 0, after = 0, trail = 0, apart = OPEN, bolts = false; // the mare keeps to the side where you are not
     const hers = (at) => (bolts ? route.sides(at)[0] - EDGE - 1 : route.sides(at)[side < 0 ? 0 : 1] + side * 0.42);
     mare.d = hers(mare.s); put(route, mare);
     const groom = { what: 'person', role: 'groom', pose: 'ride', on: 4.4, s, d: 0, u: 0, v: 0, h: 0, turn: 0, y: 1.02, pace: 0, seed: 0.5, long: 0, wide: 0, body: 0, fled: 0 };
@@ -47,14 +47,17 @@ export const baraat = {
         if (!opened && ahead > 0 && (ahead < 15 || (ahead < 45 && Math.abs(me.speed) < 0.5))) { // also when you stand in the queue behind it
           waited += dt; if (!held && Math.abs(me.speed) < 1.5) { held = true; w.say(lead, 'baraat-wait'); } }
         if (!opened && (hits >= 3 || waited > WAITS || ahead <= 0)) { opened = true; w.say(lead, 'baraat-open'); }
+        if (opened && ahead > -3 && ahead < 45 && Math.abs(me.speed) < 1.6) trail += dt; // you, and all the traffic, crawl along behind them
+        if (trail > 9) apart = near(apart, 5, dt * 2); // so everybody goes to the sides of the road, and the way is free for all
         open = near(open, opened ? 1 : 0, dt / 0.9);
         const [a, b] = route.sides(s + on + 4), to = side > 0 ? clamp(me.d, a + 0.1, b - 1.15) : clamp(me.d, a + 1.15, b - 0.1); // where they let you through: where you are, but not where the mare is
-        middle = opened ? near(middle, to, dt * 0.9) : to;
+        middle = opened ? near(middle, apart > OPEN ? (a + b) / 2 : to, dt * 0.9) : to;
         const beat = w.clock / BEAT * Math.PI, calm = w.calm;
         for (const p of people) {
           const at = s + on + p.on; let d = over(at, p.across);
           const off = d - middle;
-          if (open && Math.abs(off) < OPEN + 0.25) { // aside, to the nearer side with room
+          if (open && apart > OPEN) { const [q, r] = route.sides(at); d = off < 0 ? Math.max(q - EDGE - 0.4 - 0.5 * p.seed, middle - apart) : Math.min(r + EDGE + 0.45, middle + apart); }
+          else if (open && Math.abs(off) < OPEN + 0.25) { // aside, to the nearer side with room
             const [l, r] = wide(at), way = off < 0 ? (middle - OPEN > l - 0.5 ? -1 : 1) : (middle + OPEN < r + 0.3 ? 1 : -1);
             d += (middle + way * (OPEN + 0.25 * ((p.seed * 7) % 1)) - d) * open;
           }
@@ -71,7 +74,7 @@ export const baraat = {
         if (stuck > 1.2) { side = me.d > mare.d ? -1 : me.d < mare.d ? 1 : -side; stuck = -4; } // you will not go round her, so she goes round you
         // Still behind her after a while: he is late, so off she goes, and waits on the pavement farther on
         after = opened && to_her > 0 && to_her < 7 ? after + dt : after;
-        if (after > 7 && !bolts) { bolts = true; w.say(groom, 'baraat-bolts'); }
+        if ((after > 7 || trail > 9) && !bolts) { bolts = true; w.say(groom, 'baraat-bolts'); }
         const run = bolts && mare.on < 34 ? 8 : 0; mare.on += run * dt;
         const was = [mare.s, mare.d], held_ = gapOf(mine(me), mare); mare.s = s + on + mare.on; mare.d = near(mare.d, hers(mare.s), dt * (run ? 2.4 : 1.1)); put(route, mare);
         mare.pace = PACE + run;
