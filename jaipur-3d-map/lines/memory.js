@@ -23,6 +23,7 @@ export const memory = [
   { on: 'crash', at: (r) => r.crashes === 1, both: [['uncles', 'Ek. Likh le.', 'One. Write it down.']] },
   { on: 'crash', at: (r) => r.crashes === 2, both: [['uncles', 'Do. Ek aur, toh chai meri taraf se.', 'Two. One more, and the tea is on me.']] },
   { on: 'crash', sure: true, at: (r) => r.crashes === 3,
+    both: [['uncles', 'Teen! Match ball isko do! Chai sabko!', 'Three! Give this man the match ball! Tea for all!']],
     full: [['uncles', 'Teen, bhenchod! Hat-trick! Sabko chai!', 'Three, fuck! A hat-trick! Tea for everybody!']],
     shareef: [['uncles', 'Teen! Hat-trick! Sabko chai, meri taraf se!', "Three! A hat-trick! Tea for everybody, it's on me!"]] },
   { on: 'crash', at: (r) => r.crashes === 4, both: [['uncles', 'Chaar. Ab mazaak nahi raha. Cheeni dena.', "Four. This isn't funny any more. Pass the sugar."]] },
@@ -38,7 +39,7 @@ export const memory = [
   { on: ['nearMiss', ...HIT], sure: true, at: (r) => r.same === 4, both: [['others', 'Number de apna. Milte hi rehte hain.', 'Give me your number. We keep meeting anyway.']] },
 
   /* ---------- the fruit seller, and the bananas ---------- */
-  { on: 'fruit', sure: true, at: (r) => r.fruit === 1 && r.before.fruit > 0, full: [['seller', 'Tu, bhosdike! Tera photo hai mere thele pe!', 'You, motherfucker! Your picture is up on my cart!']], shareef: [['seller', 'Tu! Tera photo laga hai mere thele pe!', 'You! I have your picture up on my cart!']] },
+  { on: 'fruit', sure: true, at: (r) => r.fruit === 1 && r.before.fruit > 0, both: [['seller', 'Tu! Maine jagah badli thi! Teri wajah se!', 'You! I moved my cart! Because of YOU!']], full: [['seller', 'Tu, bhosdike! Tera photo hai mere thele pe!', 'You, motherfucker! Your picture is up on my cart!']], shareef: [['seller', 'Tu! Tera photo laga hai mere thele pe!', 'You! I have your picture up on my cart!']] },
   { on: 'fruit', sure: true, at: (r) => r.fruit === 2, full: [['seller', 'Abhi lagaya tha, bhenchod! ABHI!', 'I had only just set it up again, fuck! JUST!']], shareef: [['seller', 'Abhi lagaya tha! ABHI!', 'I had only just set it up again! JUST!']], both: [
     ['seller', 'Abhi wapas rakha tha! Santra santra karke!', 'I had just put it all back! Orange by orange!'],
   ] },
