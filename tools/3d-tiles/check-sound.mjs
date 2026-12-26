@@ -1,9 +1,9 @@
 // Listens to the sounds of the ride (jaipur-3d-map/sound/) by numbers, in Chrome: is each one there, not too loud, over when it should
 // be, does nothing pile up in two minutes of riding, what does it cost, and is it silent when it has to be. Numbers cannot tell whether
-// a cow sounds like a cow. For that open jaipur-3d-map/sound/test/ and listen.
+// a cow sounds like a cow, or a spoken line is funny. Nothing is spoken aloud here: every line is made silent first. To hear it open jaipur-3d-map/sound/test/ and listen.
 //
 //   node tools/3d-tiles/check-sound.mjs               everything, the parts at the same time, about half a minute
-//   node tools/3d-tiles/check-sound.mjs sounds        one part only: sounds, ride or page
+//   node tools/3d-tiles/check-sound.mjs sounds        one part only: sounds, ride, page or talk
 //   node tools/3d-tiles/check-sound.mjs sounds cow    only the sounds with "cow" in their name
 //
 // Needs Node 22 and Google Chrome.
@@ -102,6 +102,7 @@ async function ride(b) {
     const o = await b.run(LEVEL(what)); lines.push(`${name.padEnd(22)}${o.heard.toFixed(1)} LUFS, on a phone speaker ${(o.phone - o.heard).toFixed(1)}`);
     check(o.heard > from && o.heard < to, `${name}: ${o.heard.toFixed(1)} LUFS, should be ${from} to ${to}`);
   }
+  const [plain, under] = [await b.run(LEVEL('d.engine(5, 0.4); d.street(18, 1)')), await b.run(LEVEL('d.engine(5, 0.4); d.street(18, 1); d.hush(true)'))]; lines.push(`engine and street under a spoken line: ${(under.heard - plain.heard).toFixed(1)}`); check(Math.abs(under.heard - plain.heard + 4.4) < 1, 'engine and street do not step back for a line');
   // The band and the dancers: they start in the middle of a beat, and later the dancers' clock jumps by a quarter of a second. The cymbals say where the beat is
   const [start, later] = await b.run(`${TOOLS}
     const jump = (t) => t + 0.37 + (t > 9 ? 0.25 : 0), { L } = await record(24, 6, (d, t) => d.play('band', { beat: jump(t) / 0.6 % 1 }), 0.05), high = above(above(L, 7000), 7000), n = RATE / 200, e = Array.from({ length: Math.floor(high.length / n) }, (_, i) => { let s = 0; for (let j = i * n; j < i * n + n; j++) s += high[j] ** 2; return s; });
@@ -127,11 +128,66 @@ async function ride(b) {
   return lines;
 }
 
+// The spoken lines. First with voices that are made up, so that it is the same on every computer, then with those of this one, silently
+const SILENT = 'if (!window.quiet) { window.quiet = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { u.volume = 0; quiet(u); }; }';
+const FAKE = `const { createSound } = await import('${BASE}sound/sound.js'), { NAMES } = await import('${BASE}sound/speech.js'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const V = (name, lang, localService = true) => ({ name, lang, localService, voiceURI: name });
+  const ALL = [V('Google हिन्दी', 'hi-IN', false), V('Google en', 'en-IN', false), V('Grandma', 'en-IN'), V('Lekha', 'hi-IN'), V('Rishi', 'en-IN'), V('Samantha', 'en-US')];
+  window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  function device(list, { takes = 1000, starts = true, error } = {}) { // what it was asked to say, and how it went
+    const said = [], cancels = [], heard = {}; let current = null;
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { said, cancels, get talking() { return !!current; }, getVoices: () => list, addEventListener: (type, f) => { heard[type] = f; }, change(to) { list = to; heard.voiceschanged(); },
+      speak(u) { said.push(u); if (u.text === ' ') return; current = u; if (error) { setTimeout(() => u.onerror?.({ error }), 5); return; } if (!starts) return; setTimeout(() => { if (current === u) u.onstart?.({}); }, 5);
+        for (let t = 300; t < takes; t += 300) setTimeout(() => { if (current === u) u.onboundary?.({ charIndex: t / 300 }); }, t); setTimeout(() => { if (current === u) { current = null; u.onend?.({}); } }, takes); },
+      cancel() { cancels.push(performance.now()); const u = current; current = null; if (u) setTimeout(() => u.onerror?.({ error: 'interrupted' }), 2); } } });
+    return speechSynthesis;
+  }
+  const TEXT = 'Teen, bhenchod! Sabko chai!', DEVA = 'तीन, बहनचोद! सबको चाय!', words = (d) => d.said.filter((u) => u.text !== ' ');`;
+async function talk(b) {
+  const lines = [], t = async (js, what) => check(await b.run(`${FAKE} ${js}`), what);
+  await b.run(SILENT);
+  await t(`const d = device(ALL), s = createSound(); s.say({ who: 'driver', text: TEXT }); await sleep(50); return !d.said.length`, 'it speaks before the first tap');
+  await t(`const d = device(ALL), s = createSound(); s.unlock(); return d.said.length === 1 && d.said[0].volume === 0 && d.said[0].text === ' '`, 'the tap does not open the voice of an iPhone');
+  await t(`const d = device(ALL), s = createSound(); s.unlock(); for (const who of [...NAMES, 'somebody']) for (const devanagari of [undefined, DEVA]) s.say({ who, text: TEXT, devanagari }); s.say({ who: 'tourist', text: 'Hello', lang: 'en' }); await sleep(100);
+    return d.said.every((u) => u.text === ' ' || u.voice.localService && u.voice.name !== 'Grandma')`, 'a network voice, or a joke voice, is used');
+  await t(`for (const list of [ALL.slice(0, 3), ALL.slice(0, 3).map((v) => ({ ...v, localService: undefined })), []]) { const d = device(list), s = createSound(); s.unlock(); if (s.speaks || s.say({ who: 'aunty', text: TEXT, devanagari: DEVA }).on || words(d).length) return false; } return true`, 'without a voice on the device it does not say so, or it speaks');
+  await t(`const d = device([]), s = createSound(); s.unlock(); if (s.speaks) return false; d.change(ALL); return s.speaks && s.say({ who: 'driver', text: TEXT }).on`, 'voices that come late are not noticed');
+  await t(`const d = device(ALL), s = createSound(); s.unlock(); const by = (l) => s.say({ text: TEXT, ...l }).by; return by({ who: 'driver', devanagari: DEVA }) === 'Rishi' && by({ who: 'aunty', devanagari: DEVA }) === 'Lekha' && by({ who: 'aunty' }) === 'Rishi' && by({ who: 'tourist', lang: 'en' }) === 'Samantha'`, 'the wrong voice for a man, a woman or a tourist');
+  await t(`const d = device([V('Lekha', 'hi-IN')]), s = createSound(); s.unlock(); return !s.say({ who: 'driver', text: TEXT }).on && s.say({ who: 'driver', text: TEXT, devanagari: DEVA }).on && words(d).every((u) => u.text === DEVA)`, 'a Hindi voice is given Latin letters');
+  await t(`const d = device(ALL), s = createSound(); s.unlock(); for (const who of NAMES) { s.say({ who, text: TEXT }); await sleep(70); } const all = words(d).map((u) => u.pitch.toFixed(2) + u.rate.toFixed(2)); return all.length === NAMES.length && new Set(all).size === all.length && words(d).every((u) => u.pitch >= 0.5 && u.pitch <= 2 && u.rate >= 0.8 && u.rate <= 1.6)`, 'two people have the same voice, or one that is not possible');
+  await t(`const d = device(ALL), s = createSound(); s.unlock(); const a = s.say({ who: 'driver', text: TEXT }); await sleep(100); const c = s.say({ who: 'uncles', text: TEXT }); const cut = !a.on && d.cancels.length === 1 && c.on; await sleep(200); const going = c.on; await sleep(1000); return cut && going && !c.on && d.cancels.length === 1`, 'a new line does not cut the old one off, or is cut itself');
+  for (const [name, js] of [['rest()', 's.rest()'], ['the mute', 's.set(false)'], ['stop()', 'h.stop()'], ["voice 'off'", "s.voice = 'off'"]]) await t(`const d = device(ALL), s = createSound(); s.unlock(); const h = s.say({ who: 'driver', text: TEXT }); await sleep(60); ${js}; return !d.talking && !h.on && !s.speaking`, `${name} does not silence the line at once`);
+  await t(`const d = device(ALL), s = createSound(); s.unlock(); s.say({ who: 'driver', text: TEXT }); await sleep(100); s.say({ who: 'uncles', text: TEXT }); s.rest(); await sleep(200); return !d.talking && words(d).length === 1`, 'a line that waits for the last one to end is spoken after rest()');
+  await t(`const d = device(ALL), s = createSound(); s.unlock(); s.set(false); return !s.speaks && !s.say({ who: 'driver', text: TEXT }).on && !words(d).length`, 'it speaks while it is muted');
+  await t(`const d = device(ALL, { takes: 9000 }), s = createSound(); s.unlock(); const from = performance.now(), h = s.say({ who: 'driver', text: TEXT }); while (h.on) await sleep(20); const ms = performance.now() - from; return !d.talking && ms > 2350 && ms < 2850`, 'a long line is not cut after about 2.5 s, at a word');
+  await t(`const d = device(ALL, { takes: 2950 }), s = createSound(); s.unlock(); const from = performance.now(), h = s.say({ who: 'driver', text: 'Ab hil mat!' }); while (h.on) await sleep(20); return !d.cancels.length && performance.now() - from > 2900`, 'the last word is cut off');
+  await t(`const d = device(ALL, { takes: 9000 }), s = createSound(); s.unlock(); const from = performance.now(), h = s.say({ who: 'driver', text: 'Ab hil mat!' }); while (h.on) await sleep(20); return d.cancels.length === 1 && performance.now() - from < 3500`, 'a line has no end');
+  await t(`const d = device(ALL, { starts: false }), s = createSound(); s.unlock(); for (let i = 0; i < 3; i++) { const h = s.say({ who: 'driver', text: TEXT }); await sleep(2100); if (h.on) return false; } if (s.speaks) return false; const now = performance.now.bind(performance); performance.now = () => now() + 31000; const later = s.speaks; delete performance.now; return later`, 'a voice that never begins, as on a silent iPhone, is not given up, or for good');
+  await t(`const d = device(ALL, { error: 'synthesis-failed' }), s = createSound(); s.unlock(); s.say({ who: 'driver', text: TEXT }); await sleep(30); return s.say({ who: 'driver', text: TEXT }).by !== 'Rishi'`, 'a broken voice is tried again');
+  await t(`const d = device(ALL), s = createSound({ voice: 'blips' }); s.unlock(); await sleep(300); s.say({ who: 'aunty', text: TEXT }); const old = s.count.voices === 1 && !words(d).length && !s.speaks; s.rest(); s.unlock(); s.voice = 'speech'; await sleep(300); return old && !s.play('talk-aunty', {}).on && s.count.voices === 0`, "the blips do not come with voice 'blips', or come without it");
+  await t(`const vendor = navigator.userAgent, as = (ua) => Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => ua }); as('Mozilla/5.0 (Linux; Android 10; K) Chrome/143.0 Mobile Safari/537.36');
+    const HI = V('Hindi India', 'hi_IN'), EN = V('English India', 'en_IN'), UK = V('English United Kingdom', 'en_GB'), by = (list, l) => { const d = device(list), s = createSound(); s.unlock(); const h = s.say({ text: TEXT, ...l }); return h.on ? h.by + (words(d)[0].text === DEVA ? ' deva' : '') : 'nobody'; };
+    const all = [UK, EN, HI], got = [by(all, { who: 'driver', devanagari: DEVA }), by(all, { who: 'aunty', devanagari: DEVA }), by(all, { who: 'driver' }), by([UK, HI], { who: 'driver' }), by([UK, EN], { who: 'aunty', devanagari: DEVA }), by([UK], { who: 'driver', devanagari: DEVA }), by(all, { who: 'tourist', lang: 'en' })].join(); as(vendor);
+    return got === 'Hindi India deva,Hindi India deva,English India,nobody,English India,nobody,English United Kingdom'`, 'on Android it does not take the Hindi voice for Devanagari, else the Indian English one, else nobody');
+  await t(`const d = device(ALL, { takes: 40 }), s = createSound(); s.unlock(); s.say({ who: 'aunty', text: TEXT, devanagari: DEVA }); await sleep(100); return s.say({ who: 'aunty', text: TEXT, devanagari: DEVA }).by === 'Rishi'`, 'a voice that is over at once, as it is not installed, is asked again');
+  await t(`const d = device([...ALL, V('Aman', 'en-IN'), V('Neel', 'hi-IN'), V('Isha', 'en-IN')]), s = createSound(); s.unlock(); const by = (who, devanagari) => s.say({ who, text: TEXT, devanagari }).by, men = ['driver', 'others', 'constable', 'uncles'];
+    return new Set(men.map((w) => by(w))).size === 2 && new Set(men.map((w) => by(w, DEVA))).size === 3 && by('driver') === by('driver') && by('aunty') === 'Isha' && by('aunty', DEVA) !== by('sabziwali', DEVA)`, 'not every Indian voice of the device is used');
+  await t(`const vendor = navigator.vendor, rate = () => { const d = device(ALL), s = createSound(); s.unlock(); s.say({ who: 'student', text: TEXT }); return words(d)[0].rate; }, chrome = rate(); Object.defineProperty(navigator, 'vendor', { configurable: true, value: 'Apple Computer, Inc.' }); const safari = rate(); Object.defineProperty(navigator, 'vendor', { configurable: true, value: vendor }); return Math.abs((chrome - 1) / (safari - 1) - 3) < 0.01`, 'on an iPhone the lines are three times too quick');
+  // The voices of this computer. Up to three times, as other programs can hold one up
+  await b.go(`${BASE}credits/`); await b.go(PAGE); await b.run(SILENT);
+  const real = await b.run(`const { LINES } = await import('${BASE}sound/test/scenes.js'), sleep = (ms) => new Promise((r) => setTimeout(r, ms)); sound.unlock(); for (let i = 0; i < 20 && !sound.speaks; i++) await sleep(100); if (!sound.speaks) return null; const out = [];
+    for (const l of Object.values(LINES)) { let ms = 9999, by; for (let i = 0; i < 3 && ms > 3000; i++) { const from = performance.now(), h = sound.say(l); by = h.by; while (h.on) await sleep(10); ms = Math.min(ms, performance.now() - from); await sleep(150); } out.push([l.who, by, ms]); } return out;`);
+  if (!real) lines.push('no voice on this computer to try the lines with');
+  else { lines.push(`spoken here: ${real.map(([who, by, ms]) => `${who} by ${by} ${(ms / 1000).toFixed(1)} s`).join(', ')}`); for (const [who, by, ms] of real) check(by && ms > 500 && ms < 3200, `${who}: ${by ?? 'nobody'}, ${(ms / 1000).toFixed(1)} s`); }
+  return lines;
+}
+
 // The test page as a visitor has it: taps, mute, another tab, rest, and the cost while it plays
 async function page(b) {
   await b.size(390, 844, true); await b.go(PAGE); await b.until("document.querySelectorAll('#all button').length > 20", 'the test page');
   await b.run('const A = AudioContext; window.AudioContext = class extends A { constructor(...a) { super(...a); window.ctx = this; } }; window.moves = async () => { if (!window.ctx) return false; const t = ctx.currentTime; await new Promise((r) => setTimeout(r, 300)); return ctx.currentTime > t; };');
   const is = async (js, what) => check(await b.run(`return !!(${js})`), what), playing = (what) => b.until('sound.playing && ctx.state === "running"', what, 3), silent = async (what) => check(!await b.run('return moves()') && await b.run('return sound.count.voices === 0'), what);
+  await b.run(SILENT);
   const press = (id) => click(`#${id}`), noisy = "sound.engine(5, 1); sound.street(18, 1); sound.play('crash');";
   check(await b.run("return document.querySelector('meta[name=robots]').content.includes('noindex')"), 'the test page may be found by search engines');
   check(await b.run('return document.documentElement.scrollWidth <= innerWidth'), 'the test page is wider than a phone');
@@ -172,6 +228,7 @@ await main(async (first) => {
   const run = async (part, i) => { const b = i ? await browser() : first; if (i) { others.push(b); await b.go(PAGE); } try { return await part(b); } catch (e) { check(false, `stopped: ${e.message}`); return []; } };
   if (does('sounds')) for (let i = 0; i < SHARES; i++) jobs.push((b) => sounds(b, names.filter((_, k) => k % SHARES === i)));
   if (does('page')) jobs.push(page);
+  if (does('talk')) jobs.push(talk);
   // The ride measures the processor, so it waits until the crowd of browsers is gone
   const going = jobs.map(run); if (does('ride')) going.splice(does('sounds') ? SHARES : 0, 0, Promise.all(going.slice(0, does('sounds') ? SHARES : 0)).then(() => run(ride, jobs.length)));
   const said = await Promise.all(going);
