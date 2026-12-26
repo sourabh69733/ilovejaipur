@@ -17,7 +17,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
     cow: createCopies(makeCow(fine), skin, 3), mare: createCopies(makeMare(fine), skin, 2), monkey: createCopies(makeMonkey(fine), skin, 2), astronaut: createCopies(makeAstronaut(fine), skin, 2), suv: createCopies(makeSuv(fine), skin, 9),
     scooter: createCopies(makeScooter(fine), skin, 2), erickshaw: createCopies(makeErickshaw(fine), skin, 2), hole: createCopies(makeHole(), skin, 2), drop: createCopies(makeDrop(), skin, 36), carried: createCopies(makeCarried(), skin, 16),
   };
-  const shade = createShade(48), people = createPeople({ shared, phone, calm, most: 32 });
+  const shade = createShade(80), people = createPeople({ shared, phone, calm, most: 40 });
   for (const c of [...Object.values(copies), shade]) group.add(c.mesh);
   group.add(people.group);
   group.visible = false;
@@ -29,6 +29,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
     mare(a, g) { const bob = calm ? 0 : Math.abs(Math.sin(a.step * 3)) * 0.03; copies.mare.add(a, bob, [a.step * 4, Math.sin(clock.value * 0.7) * 0.25, Math.sin(clock.value * 2.6) * 0.12, 0], [...none, 0], g); copies.carried.add(a, bob, [0, 0, 0, 0], [...none, CARRIED.parasol], g); under(a, 1.4, 0.7, 0.62); },
     monkey(a, g) { copies.monkey.add(a, a.y + (a.pace ? Math.abs(Math.sin(a.step * 6)) * 0.08 : 0), [a.step * 7, 0, 0, a.sits], [...none, { fare: 1, snack: 2 }[a.has] ?? 0], g * 1.25); if (a.y < 0.5) under(a, 0.45, 0.32, 0.5, a.y); },
     astronaut(a, g) { copies.astronaut.add(a, a.y, [a.hop * 1.6 * (1 - a.salute), 0, 0, a.salute], [...none, 0], g * 1.06); if (!a.riding) under(a, 0.6, 0.6, 0.55 - a.y * 0.4); },
+    shade(a) { under(a, a.long, a.wide, a.dark); },
     suv(a) { copies.suv.add(a, 0, [a.go / 0.37, 0, a.speed < 4 ? 1 : 0.12, 0], [...none, a.look]); under(a, 2.7, 1.35, 0.75); },
     scooter(a) { copies.scooter.add(a, a.y, [a.go / 0.25, 0, a.speed < 3 ? 1 : 0.1, 0], [...PAINTS.scooter[Math.floor(a.seed * 3)], a.load === 'fridge' ? 0 : 1], 1, a.lean); under(a, 1.4, a.load === 'fridge' ? 0.55 : 0.85, 0.65, a.y); },
     erickshaw(a) { copies.erickshaw.add(a, a.y, [a.go / 0.25, 0, a.brakes ? 1 : 0.1, 0], [...PAINTS.erickshaw[Math.floor(a.seed * 3)], 0]); under(a, 1.75, 0.85, 0.7); },
@@ -38,14 +39,16 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
   return {
     group, copies, people,
     get triangles() { return triangles; },
-    show(active, me, ahead, dt) {
+    // guests: others to draw along, so that they cost no calls of their own: { actors, calls: what they draw themselves }
+    show(active, me, ahead, dt, guests = null) {
       clock.value += dt * (calm ? 0.5 : 1);
-      group.visible = active.length > 0;
+      const all = guests?.actors.length ? [...active, { age: 9, actors: guests.actors }] : active;
+      group.visible = all.length > 0;
       if (!group.visible) { triangles = 0; return; }
       for (const c of [...Object.values(copies), shade]) c.begin();
       people.begin(dt);
       const folk = [];
-      for (const e of active) for (const a of e.actors) {
+      for (const e of all) for (const a of e.actors) {
         const on = ahead(a);
         if (on < BACK || on > FAR) continue;
         if (a.what === 'person') folk.push([Math.abs(on + 5), a, e]); else DRAW[a.what](a, grown(e));
@@ -53,7 +56,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
       // The nearest people in more detail
       let close = phone ? 5 : 9, best = phone ? 0 : 3;
       // On a phone each shape of people in detail is one more draw call: only as many as there is room for
-      const things = Object.values(copies).filter((c) => c.count).length + 1 + (copies.carried.count ? 0 : 1), detailed = new Set(), allowed = (kind) => !phone || detailed.has(kind) || (things + 3 + detailed.size < CALLS && !!detailed.add(kind));
+      const things = Object.values(copies).filter((c) => c.count).length + 1 + (copies.carried.count ? 0 : 1), detailed = new Set(), allowed = (kind) => !phone || detailed.has(kind) || (things + 3 + detailed.size + (guests?.calls ?? 0) < CALLS && !!detailed.add(kind));
       for (const [far, a] of folk.sort((x, y) => x[0] - y[0])) {
         const fineness = best-- > 0 && far < 13 ? 2 : close-- > 0 && far < 26 ? 1 : 0;
         people.add(a, dt, fineness, allowed);

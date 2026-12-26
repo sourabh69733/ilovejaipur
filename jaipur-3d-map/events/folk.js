@@ -1,5 +1,5 @@
 // The people of the events: what they wear and how they move. The shapes and the walking are the map's own (people/).
-import { createFolk } from '../people/draw.js';
+import { createFolk, WIDE } from '../people/draw.js';
 import { Person, dressed, SKINS } from '../people/person.js';
 import { KINDS } from '../people/body.js';
 
@@ -13,6 +13,14 @@ const LOOKS = {
   aunt: (r) => wear(r, { kind: 'sari', top: any(BRIGHT, r), low: any(BRIGHT, r), accent: '#F0C23A', extras: ['bun'], sleeves: false, tall: 0.92 }),
   groom: (r) => wear(r, { kind: 'kurta', top: '#F2E2B4', low: '#EFE3C4', accent: '#C21F3A', extras: ['turban', 'moustache'], tall: 1 }),
   police: (r) => wear(r, { top: '#F4F1EA', low: '#A08456', accent: '#7A2430', extras: ['turban', 'moustache'], tall: 1.03, broad: 1.12 }),
+  // On the footpath (footpath/)
+  uncle: (r) => wear(r, { kind: r() < 0.6 ? 'kurta' : 'shirt', top: any(['#F0EADC', '#E7D9BE', '#C9D3DC', '#B9C4A0', '#D9C49A'], r), low: '#EDE6D6', hair: r() < 0.6 ? '#8E8A86' : '#1A1411', extras: ['moustache', ...(r() < 0.45 ? ['turban'] : [])], accent: any(BRIGHT, r), broad: 1.14 }),
+  chaiwala: (r) => wear(r, { top: '#E8E2D2', low: '#5B5148', sleeves: false, extras: ['moustache'] }),
+  seller: (r) => wear(r, { top: any(['#6C8FB5', '#C4603F', '#8A343C', '#E2A24A'], r), low: '#3A3E47', sleeves: false, extras: r() < 0.6 ? ['moustache'] : [] }),
+  potter: (r) => wear(r, { kind: 'kurta', top: '#F0EADC', low: '#E5DCC8', extras: ['turban', 'moustache'], accent: '#C8372D' }),
+  worker: (r) => wear(r, { top: '#7F8C6A', low: '#51627F', sleeves: false, extras: ['moustache'] }),
+  sabziwali: (r) => wear(r, { kind: 'sari', top: any(BRIGHT, r), low: any(BRIGHT, r), extras: ['bun'], sleeves: false, tall: 0.92 }),
+  bua: (r) => wear(r, { kind: 'sari', top: any(BRIGHT, r), low: any(BRIGHT, r), accent: '#F0C23A', extras: ['bun'], sleeves: false, tall: 0.93 }),
   other: (r) => { const o = dressed(r); return { ...o, kind: { womanKurta: 'sari', womanShirt: 'shirt' }[o.kind] ?? o.kind, extras: o.extras.filter((e) => !/pack|hat|scarf/.test(e)) }; },
 };
 const wave = (t) => Math.sin(t), hits = (t) => Math.max(0, Math.sin(t));
@@ -27,6 +35,7 @@ export function createPeople({ shared, phone, calm, most }) {
   function pose(p, a) {
     const t = a.beat ?? clock * 5, k = calm ? 0.25 : 1, q = p.arms, set = (...v) => v.forEach((x, i) => { q[i] = x; });
     p.up = 0; p.lookTo = 0;
+    if (a.arms) { set(...a.arms); return; } // whoever moves them says how
     if (a.fled > 0 && a.pose !== 'halt') { set(2.5 + wave(clock * 19) * 0.35, 0.4, 2.5 - wave(clock * 19) * 0.35, 0.4); p.up = hits(clock * 13) * 0.14; return; } // out of the way, arms in the air
     switch (a.role) {
       case 'band': if (a.plays === 'horn') { set(1.02, 1.25, 1.05, 1.3); p.nod = -0.16 + wave(t) * 0.05 * k; } else { set(0.62 + hits(t) * 0.35 * k, 1.05, 0.62 + hits(t + Math.PI) * 0.35 * k, 1.05); p.nod = 0.1 * wave(t) * k; } p.up = hits(t) * 0.03 * k; return;
@@ -58,11 +67,12 @@ export function createPeople({ shared, phone, calm, most }) {
       if (!p) { let k = Math.floor(a.seed * 1e6) + 7; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }; for (let n = 0; n < 5; n++) rnd(); p = new Person((LOOKS[a.role] ?? LOOKS.other)(rnd), a.seed); known.set(a, p); }
       p.seen = clock;
       const sits = /sit|steer|hold|ride/.test(a.pose);
-      Object.assign(p, { x: a.v, y: a.y, z: -a.u, turn: Math.atan2(Math.sin(a.h), -Math.cos(a.h)), pose: sits ? 'sit' : 'easy' });
+      Object.assign(p, { x: a.v, y: a.y, z: -a.u, turn: Math.atan2(Math.sin(a.h), -Math.cos(a.h)), pose: sits ? 'sit' : a.pose === 'cook' ? 'cook' : 'easy' });
       const dances = a.role === 'guest' || a.role === 'aunt';
       p.animate(dt, sits ? 0 : Math.max(a.pace, dances && !a.open ? (calm ? 0.1 : 0.75) : 0));
       pose(p, a);
       p.write(folk.table, rows, 0, 0);
+      if (a.limbs) { folk.table.set(a.limbs, rows * WIDE * 4 + 4); folk.table[rows * WIDE * 4 + 27] = a.sink; } // a dive: legs, arms, the lean, and how far the hips are down
       lists[p.kind][fine && allowed(p.kind) ? fine : 0].push(rows++);
     },
     end(rowsUsed = Array.from({ length: rows }, (_, k) => k)) { folk.show(lists, dark, rowsUsed, null); for (const [a, p] of known) if (clock - p.seen > 1) known.delete(a); return folk.triangles; },

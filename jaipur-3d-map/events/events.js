@@ -2,6 +2,7 @@
 // sums.js and one file for each kind, how it looks in draw.js. It draws and stores nothing by itself and needs no pictures.
 import { createSums, ALL } from './sums.js';
 import { createDrawing } from './draw.js';
+import { seenFrom } from './common.js';
 
 // route: drive/route.js. rnd: random numbers. calm: reduced motion. phone: less detail. shared: the map's uniforms (real/look.js), for the night
 // odds: how often the rare one comes, 0 to 1, for tests
@@ -13,8 +14,9 @@ export function createEvents({ route, rnd = Math.random, calm = false, phone = f
     ready: drawing.people.ready,
     // Before each ride. ride: 1 for the first of the visit, more kinds come with each. seconds: about how long it takes, for the pacing
     begin(how) { sums.begin(how); drawing.rest(); }, get fresh() { return sums.fresh; }, // the kind that is new in this ride, or null
-    // One step. me: s, d, u, v, h and speed, as in ride.js. others: the traffic, so that nothing starts on top of it
-    step(dt, me, others) { sums.step(dt, me, others); drawing.show(sums.active, me, (a) => route.ahead(me.s, a.s), dt); },
+    // One step. me: s, d, u, v, h and speed, as in ride.js. others: the traffic, so that nothing starts on top of it.
+    // guests: more people to draw along, in the same draw calls (footpath/footpath.js)
+    step(dt, me, others, guests) { sums.step(dt, me, others); drawing.show(sums.active, me, (a) => (a.s === undefined ? seenFrom(me, a.u, a.v)[0] : route.ahead(me.s, a.s)), dt, guests); },
     get boxes() { return sums.boxes; }, // { u, v, h, long, wide, kind, soft, s, d, speed, wait }
     get said() { return sums.said; }, // { from, moment }
     get heard() { return sums.heard; }, // { name, u, v, loud }
