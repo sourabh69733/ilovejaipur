@@ -71,7 +71,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
 
   /* ---------- a ride ---------- */
   let ride, fare, wish, person, stage, told, gone = false, clock = 0, rested = 0, shown = 0, lines = [];
-  const eye = { back: 6, up: 0, low: 0, first: true }; // up: 0 on the road to 1 off it, where it looks from higher up. low: metres it is lower, under an awning
+  const eye = { back: 6, up: 0, low: 0, gone: 9, first: true }; // up: 0 on the road to 1 off it, where it looks from higher up. low: metres it is lower, under an awning
   const ground = crash ? { room: (u, v) => street.walk.room(...street.world(u, v)), height: (u, v) => street.walk.height(...street.world(u, v)), solid: (u, v, y) => { const [x, z] = street.world(u, v); return street.wall(x, y, z); } } : null; // where you can drive: wherever one can walk
   const shapes = crash ? takeBikes({ meshes: stretch.group.children.filter((m) => /ikes/.test(m.userData.layer ?? '')), standing: stretch.standing }) : null, parked = shapes && createParked({ ground, list: shapes.list, rnd: Math.random, calm: still }); // the parked scooters: they fall
   let sway;
@@ -324,18 +324,23 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
   // Behind and above, higher than any vehicle, so it cannot end up in one. Which way it looks is in sway.js: the horizon stays level.
   function look(dt) {
     const { me } = ride, tall = camera.aspect < 0.8, long = tall ? 6.6 : 5.9, high = tall ? 3.5 : 2.95, fast = still ? 0 : clamp((me.speed - 5) / (FAST - 5), 0, 1), { view, aside } = sway; // it only comes alive above 18 km/h
-    if (eye.first) eye.back = long;
+    if (eye.first) { eye.back = long; eye.gone = 9; }
     eye.first = false;
     eye.back += ((still ? long : long + (me.speed - sway.pull) * 0.12 + fast * 0.5) - eye.back) * (still ? 1 : 1 - Math.exp(-dt * 4));
     eye.up += (clamp(me.away / 1.5, 0, 1) - eye.up) * (1 - Math.exp(-dt * 2.2));
     let back = eye.back + eye.up * 1.3;
-    const place = (b) => { const [x, z] = street.world(me.u - Math.cos(view) * b - Math.sin(view) * aside, me.v - Math.sin(view) * b + Math.cos(view) * aside); return [x, high + eye.up * 1.5 - eye.low + company.lift * 0.4, z]; };
-    if (ground) { // under an awning or a branch: below it, and up again slowly
-      const was = eye.low, most = high + eye.up * 1.5 - 2.15, shut = () => street.wall(...place(0.2)) || street.wall(...place(0.8)) || street.wall(...place(1.4));
-      eye.low = Math.max(0, was - dt * 1.6); while (eye.low < most && shut()) eye.low = Math.min(most, eye.low + 0.2);
-      if (eye.low === most && shut()) eye.low = most - 2.95; // shut in: from right above it all
-    }
-    for (let b = 0.4; ; b = Math.min(b + 0.3, back)) { if (street.wall(...place(b))) { back = Math.max(0.2, b - 0.3); break; } if (b >= back) break; } // up to right above it, when it stands with its back to something
+    const full = high + eye.up * 1.5 + company.lift * 0.4, UNDER = 2.85; // under: below the crown of a tree
+    const place = (b, y = full - eye.low) => { const [x, z] = street.world(me.u - Math.cos(view) * b - Math.sin(view) * aside, me.v - Math.sin(view) * b + Math.cos(view) * aside); return [x, y, z]; };
+    const reach = (y) => { for (let b = 0.2; ; b = Math.min(b + 0.3, back)) { if (street.wall(...place(b, y))) return b - 0.3; if (b >= back) return b; } }; // how far back it can be at that height
+    // Above whatever is in the way, or below it, whichever leaves it further back
+    if (ground) {
+      const over = reach(full), under = over < back - 0.2 ? reach(UNDER) : 0, to = under > over + (eye.low > 0.1 ? -0.5 : 0.5) ? Math.max(0, full - UNDER) : 0;
+      back = Math.min(to ? under : over, eye.gone + dt * 7); eye.low += clamp(to - eye.low, -dt * 1.8, dt * 6);
+      if (back < 0 || street.wall(...place(Math.max(back, 0.2)))) eye.low = to; // no time for that
+      while (back > 0.3 && street.wall(...place(back))) back -= 0.1; // something thin between two looks
+      if (back < 0) { back = 0.2; if (street.wall(...place(back))) eye.low = full - 5.1; } // shut in: from right above it all
+      eye.gone = back; // close at once, and back again little by little
+    } else back = Math.max(0.2, reach(full));
     camera.position.set(...place(back));
     const lead = 7 + fast * 2 - eye.up * 2.2, [x, z] = street.world(me.u + Math.cos(view) * lead, me.v + Math.sin(view) * lead);
     camera.fov = (tall ? 66 : 52) + fast * 7;
