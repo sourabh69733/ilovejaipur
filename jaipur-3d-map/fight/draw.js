@@ -32,7 +32,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
   function outfit(a) { // three shapes in all, shirt, kurta and sari: each is a draw call
     if (a.role === 'you') return YOU;
     if (a.role === 'them') return THEM[a.who];
-    let k = Math.floor(a.seed * 1e6) + 7; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }; for (let n = 0; n < 5; n++) rnd();
+    let k = Math.floor(a.seed * 1e9); const rnd = () => { k = (k + 0x6D2B79F5) | 0; let t = Math.imul(k ^ (k >>> 15), 1 | k); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const hue = () => HUES[Math.floor(rnd() * HUES.length)];
     if (a.role === 'uncle') return { ...UNCLE, accent: hue(), tall: 0.96 + rnd() * 0.06, skin: SKINS[1 + Math.floor(rnd() * 3)] };
     if (a.role === 'aunt') return wear({ kind: 'sari', top: hue(), low: hue(), accent: '#F0C23A', extras: ['bun'], tall: 0.92 + rnd() * 0.05, skin: SKINS[Math.floor(rnd() * 5)] });
@@ -65,7 +65,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
         set(0.75 + wave(clock * 7) * 0.45 * talks * k, 0.75 + wave(clock * 9) * 0.4 * talks * k, mix(1.05, 2.95, f) + shakes, mix(0.9, 0.35, f)); p.nod = wave(clock * 8) * 0.12 * talks * k; p.lean = 0.1 + f * 0.05;
       } else if (state === 'react' && answered.good) { const f = smooth(t / 0.3); set(mix(0.4, 0.05, f), 0.2, mix(1.6, 0.05, f), 0.2); p.nod = 0.5 * f; p.lean = mix(0.1, -0.06, f); } // lost for words
       else if (state === 'react') { const f = smooth((t - 0.02) / 0.13); set(0.3, 0.6, mix(2.95, 0.7, f), 0.2); p.lean = mix(-0.1, 0.3, f) * Math.exp(-Math.max(0, t - 0.35) * 4); } else if (state === 'end' && closing.how === 'slap') {
-        const f = smooth((t - SLAP + 0.13) / 0.15); set(0.5, 0.7, mix(2.5, 1.35, f), 0.25); if (!walks) { p.turn += mix(-0.75, 0.85, f) * (t > SLAP + 0.5 ? Math.exp(-(t - SLAP - 0.5) * 6) : 1); p.lean = 0.1; } if (t > SLAP + 0.7) set(0.1, 1.5, 0.15, 1.5); // hands on hips
+        const f = smooth((t - SLAP + 0.13) / 0.15); set(0.5, 0.7, mix(2.6, 1.72, f), 0.25); if (!walks) { p.turn += mix(-0.75, 0.85, f) * (t > SLAP + 0.5 ? Math.exp(-(t - SLAP - 0.5) * 6) : 1); p.lean = 0.1; } if (t > SLAP + 0.7) set(0.1, 1.5, 1.0 + wave(clock * 8) * 0.12 * k, 1.5); // and shakes it at you once more
       } else if (state === 'end' && closing.how === 'pays') { set(0.1, 0.3, 1.25, 0.35); p.nod = 0.42; p.lean = 0.1; } else if (state === 'end' && closing.how === 'laughs') { set(0.35, 1.3, 0.35, 1.3); p.lean = -0.16; p.nod = -0.25; p.up = up(clock * 12) * 0.03 * k; } else if (state === 'end') { set(0.02, 0.1, 0.02, 0.1); p.nod = 0.55; p.lean = 0.16; }
       return;
     }
@@ -115,7 +115,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
         pose(p, a, bout, scene.clock);
         const row = rows.length; rows.push(row);
         p.write(folk.table, row, 0, 0);
-        lists[p.kind][a.role === 'them' || (!phone && a.role === 'you') ? 2 : phone || a.row === 0 || a.role === 'you' ? 1 : 0].push(row);
+        lists[p.kind][a.role === 'them' || (!phone && a.role === 'you') ? 2 : 1].push(row);
         things.under(a.v, 0, -a.u, 0.44);
         if (a.chappal) { const q = hand(p, 0.76), tip = hand(p, 0.5); things.add('chappal', towards([q[0] + (tip[0] - q[0]) * 0.55, q[1] + (tip[1] - q[1]) * 0.55, q[2] + (tip[2] - q[2]) * 0.55], [tip[0] - q[0], tip[1] - q[1], tip[2] - q[2]], [Math.sin(p.turn), 0.2, Math.cos(p.turn)], 1.15), tint); }
         if (a.role === 'uncle') { const q = hand(p, 0.77); things.add('glass', towards([q[0], q[1] - 0.03, q[2]], [0, 0, 1], [0, 1, 0], 1.25)); }
