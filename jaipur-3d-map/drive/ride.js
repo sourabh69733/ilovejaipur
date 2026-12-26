@@ -20,6 +20,7 @@ const START = 506, SHORT = 680, PICKUP = 548, DROP = 1003; // on the route: besi
 const OUT = 3.8, BACK = 1.8, SIDE = 5; // how quickly it turns to where you steer and back along the road, and the most force to the side
 const RUN = 7; // metres a second: a passenger you drove past
 const COAST = 1.5, BACKWARDS = 1.8, TIGHTEST = 3.4, ASKEW = 1.15; // manual: how it rolls out, how fast it goes back, metres of its smallest turn, and how far across the road it may stand
+const KERB_AT = 0.07; // metres above the road: here a wheel is on the kerb
 export const BAY = { along: 3.5, aside: 1.3, before: 25 }; // manual: the box on the road, and how far before it you may stop as well. With crashes anywhere across the road will do
 const PAY = { near: 10, oncoming: 20, thing: 5, most: 5, row: 5 }; // rupees for a near miss, one coming at you, a thing knocked over. Near misses in a row count twice, three times and so on, up to most. The row ends after so many seconds. A thing keeps it going and does not add to it, or scraping along the kerb would pay best
 const WILD = { top: 14.5, gain: 5.5, brake: 10, back: 3.2, grip: 6.5 }; // manual with crashes: 52 km/h, and how hard it pulls, brakes and corners
@@ -47,8 +48,8 @@ const far = (a, b) => (Math.abs(a.u - b.u) + Math.abs(a.v - b.v) > 9);
 // rnd: random numbers. many: how many vehicles there are on the whole loop
 // crash: whether manual can crash. calm: with reduced motion
 // aboard: the passenger is in it from the start, and it starts nearer to Hawa Mahal, so there is no pick-up and a ride takes about a minute
-export function createRide({ route, rnd, many, crash: crashes = false, calm = false, aboard = false }) {
-  const begins = aboard ? SHORT : START, me = { s: begins, d: 0, u: 0, v: 0, h: 0, speed: 0, steer: 0, turning: 0, force: 0, slowing: 0, braked: false };
+export function createRide({ route, rnd, many, crash: crashes = false, calm = false, aboard = false, ground = null }) {
+  const begins = aboard ? SHORT : START, me = { s: begins, d: 0, u: 0, v: 0, h: 0, speed: 0, steer: 0, turning: 0, force: 0, slowing: 0, braked: false, y: 0, tip: 0, air: false, away: 0 }; // y: metres above the road, tip: nose up, away: metres off the road
   const wheel = weight(), pedal = weight(); // the steering, and the gas in manual
   let manual = false, wild = false, pressed = 0; // pressed: for how long you have held the brake while standing
   let stage = aboard ? 'ride' : 'pickup', time = 0, waited = 0, held = 0, stood = 0, backing = false, shy = 0, wedged = 0, said = [], quiet = 0, sums = 0;
@@ -171,7 +172,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     if (events.length < 40) events.push({ what, ...more });
     if (what === 'crash' && more.o?.pace && !more.o.empty && CARRIES.includes(more.o.kind)) { more.o.empty = true; const fell = things.spill(more.o); if (fell) knocked(fell); }
   }
-  const crash = crashes ? createCrash({ route, me, cars, box, calm, emit }) : null;
+  const crash = crashes ? createCrash({ route, me, cars, box, calm, emit, ground }) : null;
   const things = crashes ? createThings({ route, clear: [begins, PICKUP, DROP % L] }) : null;
   const knocked = (o) => { score.broken[o.name] = (score.broken[o.name] ?? 0) + 1; if (o.kind !== 'fruit' && o.kind !== 'brick') emit(o.kind === 'basket' ? 'fruit' : 'knock', { thing: o, at: [o.u, o.v] }); };
   const say = (o, text) => { if (quiet > 0) return; quiet = 3.2; said.push({ from: o, text }); };
@@ -211,23 +212,66 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     me.pushed = Math.abs(rate - asked) > 0.12 && Math.abs(v) > 0.5; // the kerb steers, not you
     return clamp(rate, -limit, limit);
   }
+  // Up and down with the real ground. The kerb throws you up if you come fast
+  let up = 0, onKerb = false, hopped = -9;
+  function rise(dt) {
+    const c = Math.cos(me.h), e = Math.sin(me.h), at = (x) => clamp(ground.height(me.u + c * x, me.v + e * x), 0, 0.5), front = at(0.95), back = at(-0.85), floor = (front + back) / 2, fast = Math.abs(me.speed), on = Math.max(front, back) > KERB_AT;
+    if (on && !onKerb && !me.air && fast > 1 && crash.time - hopped > 0.5) {
+      hopped = crash.time; emit('kerb', { fast, at: [me.u + c, me.v + e] });
+      if (!calm && fast > 3) { up = Math.min(3.4, 0.7 + fast * 0.24); me.air = true; }
+    }
+    onKerb = on;
+    if (me.air) {
+      up -= 9.8 * gravity * dt; me.y += up * dt; me.tip += (clamp(up * 0.07, -0.16, 0.2) - me.tip) * Math.min(1, dt * 9);
+      if (me.y <= floor && up < 0) { me.air = false; me.y = floor; if (up < -1.6) emit('land', { fast: -up, at: [me.u, me.v] }); up = 0; }
+    } else { me.y += (floor - me.y) * Math.min(1, dt * 22); me.tip += (clamp((front - back) / 1.8, -0.2, 0.2) - me.tip) * Math.min(1, dt * 20); }
+  }
+  // Its nose is against something on the footpath and you still give gas: it goes back a little and turns to where there is room, the least way round
+  let veer = null, pocket = [0, 0, 0]; // pocket: where you are and for how long you have tried to get out of there
+  function wayOut() {
+    const open = (h) => { let m = 0; while (m < 5 && ground.room(me.u + Math.cos(h) * m, me.v + Math.sin(h) * m) > 0.72) m += 0.4; return m; }, h0 = me.h;
+    let best = null, most = 0;
+    for (let k = 1; k <= 7; k++) for (const e of me.steer < 0 ? [-1, 1] : [1, -1]) { const h = h0 + e * k * 0.42, far = open(h) - k * 0.25; if (far > most + 0.6) { most = far; best = h; } }
+    return best;
+  }
+  function backOut(dt) {
+    const turn = shortest(veer.h - me.h);
+    if ((veer.left -= dt) < 0 || Math.abs(turn) < 0.08) { veer = null; return; }
+    me.h += clamp(turn, -2.4 * dt, 2.4 * dt); me.speed = -1.1;
+  }
+  // Back on the road, where nobody is: when you gave the wheel back somewhere off it, or there was no way out. Whether there is room for it
+  function home(people) {
+    for (const x of [0, 3, -3, 6, -6, 9, -9, 12, -12]) {
+      const s = route.wrap(me.s + x), [a, b] = route.sides(s), d = clamp(me.d, a + 0.3, b - KERB - 0.3), [u, v, h] = route.at(s, d), now = [u, v, h, HALF.long + 0.6, HALF.wide + 0.3];
+      if ([...cars, ...others].some((o) => Math.abs(o.u - u) + Math.abs(o.v - v) < 9 + o.long && gapOf(now, box(o)) < 0) || people.some(([p, q]) => Math.hypot(p - u, q - v) < 2.2)) continue;
+      along += route.ahead(me.s, s); Object.assign(me, { s, d, u, v, h, speed: 0, turning: 0, ku: 0, kv: 0, spin: 0, y: 0, tip: 0, away: 0, air: false }); up = 0; onKerb = false; return true;
+    }
+    return false;
+  }
   // Manual with crashes: the wheel and the pedals do what you ask, and what you hit is hit
   function wildly(dt, hand, people) {
     const [u0, w0] = [me.u, me.v], driving = me.stun ? { steer: 0 } : hand, asks = !me.stun && (hand.gas || backing);
     drive(dt, driving, me.speed, WILD.top, -WILD.back);
-    const v = me.speed, rate = clamp(me.stun ? 0 : me.steer * Math.min(1 / (Math.abs(v) < 3.5 ? 2.3 : TIGHTEST), WILD.grip / (v * v || 1)) * v, -Math.abs(v) / 2.2, Math.abs(v) / 2.2);
+    const v = me.speed, rate = clamp(me.stun || me.air ? 0 : me.steer * Math.min(1 / (Math.abs(v) < 3.5 ? 2.3 : TIGHTEST), WILD.grip / (v * v || 1)) * v, -Math.abs(v) / 2.2, Math.abs(v) / 2.2);
     me.turning += (rate - me.turning) * Math.min(1, dt * 14);
     me.h += me.turning * dt; me.u += Math.cos(me.h) * v * dt; me.v += Math.sin(me.h) * v * dt;
     crash.slide(dt);
+    if (ground && held_up > 0.5 && !backing && !cars.some((o) => !far(me, o) && gapOf(box(me), box(o)) < 0.15)) { const h = wayOut(); if (h !== null) { veer = { h, left: 1.4 }; held_up = 0; } }
+    if (veer) { if (!asks || backing) veer = null; else backOut(dt); }
     if (held_up > 0.6) { held_up = 0; shove = 1.5; } // nobody waits longer than that
     shove = Math.max(0, shove - dt);
     if (hypot(me.u - from[0], me.v - from[1]) > 0.5 || !asks) from = [me.u, me.v, 0]; else if ((from[2] += dt) > 2) { slip = 0.7; from[2] = 0; }
     slip = Math.max(0, slip - dt);
-    if (shove && asks && Math.abs(me.speed) < 1.8) me.speed = backing ? -1.8 : 1.8;
+    if (shove && !veer && asks && Math.abs(me.speed) < 1.8) me.speed = backing ? -1.8 : 1.8;
     crash.mine(dt, shove > 0, backing, slip > 0, others);
     crash.spare(people, dt, asks); if (others.length) crash.apart(others); // also what you have just pushed
     wedged = 0;
     held_up = asks && hypot(me.u - u0, me.v - w0) < 0.6 * dt ? held_up + dt : Math.max(0, held_up - dt * 3);
+    if (ground) {
+      rise(dt);
+      if (hypot(me.u - pocket[0], me.v - pocket[1]) > 2 || me.away < 0.5) pocket = [me.u, me.v, 0]; else if (hand.gas || hand.brake) pocket[2] += dt;
+      if (pocket[2] > 2.8 && home(people)) { pocket[2] = 0; emit('home'); } // no way out: back on the road
+    }
     crash.passing((o) => route.driven(me.s, o.s, me.d), others.filter((o) => o.key));
     const movers = [[box(me), Math.cos(me.h) * me.speed + me.ku, Math.sin(me.h) * me.speed + me.kv, true], ...cars.filter((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 45).map((o) => [box(o), o.loose ? o.ku : Math.cos(o.h) * o.speed, o.loose ? o.kv : Math.sin(o.h) * o.speed, false, o.loose])];
     me.speed *= things.step(dt, me, movers, (o) => { things.shake(o); knocked(o); }, gravity);
@@ -238,7 +282,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     }
     idle = Math.abs(me.speed) < 0.3 && stage === 'ride' && left() > 6 ? idle + dt : 0;
     if (idle > 6) { idle = -8; emit('still'); }
-    against = Math.cos(shortest(me.h - route.at(me.s)[2])) < -0.2 && me.speed > 2 || against < 0 ? against + dt : 0;
+    against = Math.cos(shortest(me.h - route.at(me.s)[2])) < -0.2 && me.speed > 2 && me.away < 1 || against < 0 ? against + dt : 0;
     if (against > 1.2) { against = -9; emit('wrong'); }
   }
   // boxes: whatever else is on the road, { u, v, h, long, wide, kind, soft, speed, wait, wheels, key }. soft: alive, so you only stop at it. outside.js makes them
@@ -250,6 +294,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     manual = !!hand.manual; backing &&= manual;
     if (wild && !(manual && crash)) { crash.still(); settling = true; }
     wild = manual && !!crash;
+    if (!wild && me.away > 0.5 && !home(people)) { me.speed = 0; moveCars(dt); return; } // no room there yet
     quiet = Math.max(0, quiet - dt);
     row = more.clear ?? null; gravity = more.gravity ?? 1;
     others = boxes.map((o) => ({ ...o, ...(o.s === undefined && route.find(o.u, o.v)), speed: o.speed ?? 0 }));
@@ -352,14 +397,16 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     if (settling) settling = !crash.settle(dt, others); // it stood across the road when you gave it back
     me.braked = !stops && (person || !!first) && v0 - me.speed > 3 * dt;
     }
-    const at = route.find(me.u, me.v, me.s, 6), [a, b] = route.sides(at.s);
+    let at = route.find(me.u, me.v, me.s, 6), jumped = false;
+    if (wild && ground && Math.abs(at.d) > 4.5) { const best = route.find(me.u, me.v); if (best.off < at.off - 1.5) { at = best; jumped = true; } } // across a square: you are at another part of the way round now
+    const [a, b] = route.sides(at.s);
     if (!wild && (at.d < a - 0.15 || at.d > b + 0.15 - KERB)) { // the last word on the edges
       const s = route.wrap(me.s + (me.speed < 0 ? Math.min : Math.max)(route.ahead(me.s, at.s), me.speed * dt * 0.6)), d = clamp(at.d, a - 0.15, b + 0.15 - KERB); // always on along it, or the inside of a sharp bend would hold you
       const [u, w] = route.at(s, d), back = [u, w, me.h, HALF.long, HALF.wide];
       if (!cars.some((o) => !far(me, o) && gapOf(back, box(o)) < Math.min(0.05, gapOf(now, box(o))))) { me.u = u; me.v = w; at.s = s; at.d = d; }
     }
-    along += route.ahead(me.s, at.s);
-    me.s = route.wrap(at.s); me.d = at.d;
+    if (jumped && goal() !== null) along = goal() - (((goal() - at.s + 40) % L + L) % L - 40); else along += route.ahead(me.s, at.s); // jumped: never a whole round to go when you are there
+    me.s = route.wrap(at.s); me.d = at.d; me.away = wild && ground ? Math.max(0, a - me.d, me.d - b) : 0;
     me.off = shortest(me.h - route.at(me.s)[2]);
     me.force = me.turning * me.speed; // sideways, for how it leans
     
