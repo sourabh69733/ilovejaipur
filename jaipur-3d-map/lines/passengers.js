@@ -5,7 +5,8 @@
 // both: fine for everybody. full: with the swearing. shareef: said instead of those when the clean switch is on.
 // They are all grown-ups. The tourist is at the end and never swears, as nobody has taught them yet.
 
-// Anybody who gets in, once their own lines have run out. A third part, 'not groom', says whom a line does not suit. The aunty
+// Anybody who gets in, once their own lines have run out. A third part, 'not groom', says whom a line does not suit. 'not lost', on
+// anybody's line: not once they have lost what they wanted (wishes.js). The aunty
 // borrows only what is under both: she does not swear, she says, and her own swearing has to stay hers
 export const rider = {
   start: {
@@ -104,7 +105,7 @@ export const rider = {
       ['Itni der mein toh Mahal khud aa jaata.', 'By now the palace could have come to us.', 'not groom'],
     ],
     full: [
-      ['Kabootar ne ande de diye, lavde. Chal!', "The pigeon's laid eggs, dickhead. Go!"],
+      ['Kabootar ne ande de diye, lavde. Chal!', "The pigeon's laid eggs, dickhead. Go!", 'not office'],
     ],
     shareef: [
       ['Kabootar ne ande de diye. Ab mat hilna.', "The pigeon has laid eggs. Don't move now."],
@@ -116,7 +117,7 @@ export const rider = {
       ['Purse gir gaya. Do mod pehle.', 'My purse fell out. Two bends ago.'],
     ],
     full: [
-      ['Gaand mein aag lagi hai kya? Dheere!', 'Is your arse on fire? Slow down!'],
+      ['Gaand mein aag lagi hai kya? Dheere!', 'Is your arse on fire? Slow down!', 'not student'],
       ['Gaal kaan tak pahunch gaye, bhenchod!', 'My cheeks have reached my ears, fuck!'],
     ],
     shareef: [
@@ -225,6 +226,15 @@ export const rider = {
       ['Auto tera, kamar meri, nuksaan mera.', 'Your auto, my back, my loss.'],
     ],
   },
+  dare: { // a gap in the VIP's convoy, and you are in it
+    both: [
+      ['Hum VIP ke beech mein hain. Haath hilao.', "We're in the VIP's convoy. Wave."],
+      ['Peeche wala guard salute kar raha hai.', 'The guard behind us is saluting.'],
+      ['Ab hum bhi zaroori log hain.', 'Now we are important people too.'],
+    ],
+    full: [['Convoy mein ghus gaya, bhenchod! CONVOY!', "You've driven into the convoy, fuck! The CONVOY!"]],
+    shareef: [['Tu convoy mein ghus gaya! CONVOY mein!', "You've driven into the convoy! The CONVOY!"]],
+  },
 };
 
 // An aunty with a jar of her granny's pickle. She does not swear, she says. What is here is mild for her: how it gets worse in
@@ -241,7 +251,7 @@ export const aunty = {
   nearMiss: {
     both: [
       ['Beta, itne paas toh mere pati nahi aate!', "Son, even my husband doesn't come that close!"],
-      ['Achaar hil gaya. Abhi kuch nahi keh rahi.', "The pickle moved. I'm saying nothing. Yet."],
+      ['Achaar hil gaya. Abhi kuch nahi keh rahi.', "The pickle moved. I'm saying nothing. Yet.", 'not lost'],
     ],
     full: [
       ['Haraami, BP ki goli ghar pe hai!', 'My blood pressure pills are at home, you bastard!'],
@@ -254,7 +264,7 @@ export const aunty = {
   },
   bump: {
     both: [
-      ['Kamar gayi. Achaar theek hai.', 'My back is gone. The pickle is fine.'],
+      ['Kamar gayi. Achaar theek hai.', 'My back is gone. The pickle is fine.', 'not lost'],
       ['Kisne sikhaya tujhe? Naam bata uska.', 'Who taught you to drive? Give me his name.'],
     ],
     full: [['Kamar hai meri, saale, speed breaker nahi!', "That's my back, you sod, not a speed bump!"]],
@@ -263,8 +273,8 @@ export const aunty = {
   crash: {
     both: [
       ['Teri mummy ka number de. Abhi ke abhi.', "Give me your mother's number. Right now."],
-      ['Pehle achaar dekh. Phir mujhe.', 'Check the pickle first. Then me.'],
-      ['Achaar bach gaya. Ab tu apni soch.', 'The pickle survived. Now worry about yourself.'],
+      ['Pehle achaar dekh. Phir mujhe.', 'Check the pickle first. Then me.', 'not lost'],
+      ['Achaar bach gaya. Ab tu apni soch.', 'The pickle survived. Now worry about yourself.', 'not lost'],
     ],
     full: [
       ['Kamine, yeh mujhse badla le raha hai kya?', 'You rascal, is this revenge on me for something?'],
@@ -301,7 +311,7 @@ export const aunty = {
   speeding: {
     both: [
       ['Itni jaldi toh bahu bhi nahi bhaagi thi!', "Even my daughter-in-law didn't leave this fast!"],
-      ['Dheere! Achaar ko chakkar aa rahe hain!', 'Slowly! The pickle is feeling dizzy!'],
+      ['Dheere! Achaar ko chakkar aa rahe hain!', 'Slowly! The pickle is feeling dizzy!', 'not lost'],
       ['Baal kaale the jab baithi thi.', 'My hair was black when I got in.'],
     ],
     full: [['Haraami, dheere! Dentures ek hi hain!', 'Slowly, you bastard! I only have one set of teeth!']],
@@ -309,22 +319,22 @@ export const aunty = {
   },
   cow: { both: [['Gaay ko kuch mat bolna. Tu hat.', 'Not one word to the cow. You move.']] },
   baraat: { both: [['Ruk! Khaane mein kya hai, pooch ke aati hoon.', "Stop! I'll just go and ask what's on the menu."]] },
-  vip: { both: [['Mantri ji ko bolo, achaar kharab ho raha hai.', 'Tell the minister my pickle is going off.']] },
+  vip: { both: [['Mantri ji ko bolo, achaar kharab ho raha hai.', 'Tell the minister my pickle is going off.', 'not lost']] },
   pothole: { both: [['Gaddha tha? Kamar ko laga kuan tha.', 'A pothole? My back says it was a well.']] },
   erickshaw: { both: [['Isse tez toh main ghutno pe chal loon.', "I'd be faster on my bad knees."]] },
-  monkey: { both: [['Achaar chhupao. Bandar jaante hain.', 'Hide the pickle. Monkeys know.']] },
+  monkey: { both: [['Achaar chhupao. Bandar jaante hain.', 'Hide the pickle. Monkeys know.', 'not lost']] },
   scooter: { both: [['Iski mummy ko pata hai yeh aise chalata hai?', 'Does his mother know he drives like this?']] },
   haggle: {
     both: [
       ['Itne mein toh dulha mil jaata hai.', 'I could get a groom for that price.'],
-      ['Pachaas. Aur achaar chakha dungi.', 'Fifty. And a taste of the pickle.'],
+      ['Pachaas. Aur achaar chakha dungi.', 'Fifty. And a taste of the pickle.', 'not lost'],
     ],
     full: [['Pehle muh dhoke aa, haramkhor!', 'Go and wash your face first, you crook!']],
   },
   quit: {
     both: [['Utaar mujhe! Aur tera rishta cancel!', 'Let me out! And your marriage match is off!']],
-    full: [['Bhaad mein ja, kamine! Achaar de mera!', 'Go to hell, rascal! And give me my pickle!']],
-    shareef: [['Achaar de mera! Paidal jaungi!', "Give me my pickle! I'm walking!"]],
+    full: [['Bhaad mein ja, kamine! Achaar de mera!', 'Go to hell, rascal! And give me my pickle!', 'not lost']],
+    shareef: [['Achaar de mera! Paidal jaungi!', "Give me my pickle! I'm walking!", 'not lost']],
   },
   arriveGood: {
     both: [
@@ -338,6 +348,7 @@ export const aunty = {
       ['Mohalle mein sabko tera naam bataungi.', "I'll tell the whole neighbourhood your name."],
     ],
   },
+  dare: { both: [['Mantri ji! Achaar loge?', 'Minister! Some pickle?', 'not lost']] },
 };
 
 // An office man, late, on the phone with his boss, who thinks he is at the dentist. The dentist gets worse in memory.js
@@ -345,7 +356,6 @@ export const office = {
   start: {
     both: [
       ['Boss ko bola hai dentist ke paas hoon.', "I told my boss I'm at the dentist."],
-      ['Nau baje meeting thi. Ab saade das hain.', "My meeting was at nine. It's half past ten."],
     ],
   },
   nearMiss: {
@@ -433,6 +443,7 @@ export const office = {
       ['Feedback form bhejunga. Do page ka.', "I'll send you a feedback form. Two pages."],
     ],
   },
+  dare: { both: [['Sir? Minister ke saath hoon. Sach mein.', "Sir? I'm with the minister. No, really."]] },
 };
 
 // A student of 23, in the last year of college for the third time, with 43 rupees
@@ -494,7 +505,6 @@ export const student = {
     both: [
       ['Ruka kyun? Buffering ho raha hai?', 'Why have we stopped? Buffering?'],
     ],
-    full: [['Chal na, jhaatu! Exam chhoot jaayega!', "Move, you useless pube! I'll miss my exam!"]],
     shareef: [['Chal na! Exam nahi, canteen band hogi!', "Move! Not the exam, the canteen's closing!"]],
   },
   speeding: {
@@ -527,6 +537,7 @@ export const student = {
     full: [['Tetaalis rupaye wapas de, bhosdike!', 'Give me back my 43 rupees, motherfucker!']],
     shareef: [['Main zinda hoon. Assignment bhi. Dukh hai.', "I'm alive. So is the assignment. Sad."]],
   },
+  dare: { both: [['Live ja raha hoon! Mummy, main VIP hoon!', "I'm going live! Mum, I'm a VIP!"]] },
 };
 
 // A groom, late for his own wedding, in a rented suit and with second thoughts
@@ -564,8 +575,8 @@ export const groom = {
   },
   crash: {
     both: [
-      ['Yeh ishaara hai? Shaadi na karun?', 'Is this a sign? Should I not get married?'],
-      ['Dulha ready hai. Thoda tuta hua.', 'The groom is ready. Slightly broken.'],
+      ['Yeh ishaara hai? Shaadi na karun?', 'Is this a sign? Should I not get married?', 'not lost'],
+      ['Dulha ready hai. Thoda tuta hua.', 'The groom is ready. Slightly broken.', 'not lost'],
     ],
     full: [
       ['Suhaagraat gayi maa chudane!', 'Well, there goes the fucking wedding night!'],
@@ -579,26 +590,26 @@ export const groom = {
       ['Sasur ko bolunga shagun ke fal hain.', "I'll tell her father it's a gift of fruit."],
       ['Angoor phenk! Varmala toot gayi hai!', 'Throw me the grapes! My garland is torn!'],
     ],
-    full: [['Kela sambhaal ke! Raat ko kaam hai!', "Careful with the banana! It's needed tonight!"]],
+    full: [['Kela sambhaal ke! Raat ko kaam hai!', "Careful with the banana! It's needed tonight!", 'not lost']],
     shareef: [['Sherwani pe papita! Ab design lagta hai.', 'Papaya on my suit! It looks like a design now.']],
   },
   wrongSide: {
-    both: [['Mandap udhar hai! Bacha raha hai kya mujhe?', "The wedding's that way! Are you saving me?"]],
-    full: [['Ulta kahan, bhosdike? Dulhan udhar hai!', "Wrong way, fucker! The bride's over there!"]],
-    shareef: [['Ulta kahan? Dulhan udhar hai!', "Wrong way! The bride's over there!"]],
+    both: [['Mandap udhar hai! Bacha raha hai kya mujhe?', "The wedding's that way! Are you saving me?", 'not lost']],
+    full: [['Ulta kahan, bhosdike? Dulhan udhar hai!', "Wrong way, fucker! The bride's over there!", 'not lost']],
+    shareef: [['Ulta kahan? Dulhan udhar hai!', "Wrong way! The bride's over there!", 'not lost']],
   },
   still: {
     both: [
-      ['Ruk mat! Doosra dulha dhoondh lenge!', "Don't stop! They'll find another groom!"],
+      ['Ruk mat! Doosra dulha dhoondh lenge!', "Don't stop! They'll find another groom!", 'not lost'],
       ['Band wala ghante ke hisaab se leta hai!', 'The band charges by the hour!'],
-      ['Khaana thanda, sasur garam ho raha hai.', "The food's getting cold. Her father's getting hot."],
+      ['Khaana thanda, sasur garam ho raha hai.', "The food's getting cold. Her father's getting hot.", 'not lost'],
     ],
-    full: [['Abhi se mat ruk, bhosdike! Raat baaki hai!', "Don't stop now, fucker! The night's still ahead!"]],
-    shareef: [['Ruk gaya? Bhaagne ka mauka hai kya?', 'We stopped? Is this my chance to run?']],
+    full: [['Abhi se mat ruk, bhosdike! Raat baaki hai!', "Don't stop now, fucker! The night's still ahead!", 'not lost']],
+    shareef: [['Ruk gaya? Bhaagne ka mauka hai kya?', 'We stopped? Is this my chance to run?', 'not lost']],
   },
   speeding: {
     both: [
-      ['Itni jaldi? Shaadi ka soch toh lene de!', 'So fast? Let me at least think it over!'],
+      ['Itni jaldi? Shaadi ka soch toh lene de!', 'So fast? Let me at least think it over!', 'not lost'],
     ],
     full: [['Dheere! Jaldi khatam karna mera kaam hai!', 'Slow down! Finishing too fast is my job!']],
     shareef: [['Sehra udd gaya! Dulha kaun hai ab?', "My veil flew off! So who's the groom now?"]],
@@ -611,33 +622,34 @@ export const groom = {
     ],
     full: [['Meri baraat, aur main auto mein, bhenchod!', "My own wedding party, and I'm in a fucking auto!"]],
   },
-  vip: { both: [['Aaj VIP main hoon! Sehra nahi dikhta?', "Today I'm the VIP! Can't they see the veil?"]] },
+  vip: { both: [['Aaj VIP main hoon! Sehra nahi dikhta?', "Today I'm the VIP! Can't they see the veil?", 'not lost']] },
   pothole: { both: [['Pehle pyaar mein gira, ab gaddhe mein.', 'First I fell in love, now in a pothole.']] },
   erickshaw: { both: [['Yeh bhi shaadi se darr gaya lagta hai.', 'Looks like he got scared of marriage too.']] },
   monkey: { both: [['Sehra mat chhoona! Kiraye ka hai!', "Don't touch the veil! It's rented!"]] },
   scooter: { both: [['Dulhan ke bhai hain. Teeno. Ek scooter pe.', 'Those are her brothers. All three. On one scooter.']] },
   haggle: { both: [
-    ['Jo maange le le! Sasur dega, main nahi.', "Name your price! Her father's paying, not me."],
-    ['Gyaarah rupaye. Shagun samajh le.', 'Eleven rupees. Call it a wedding gift.'],
+    ['Jo maange le le! Sasur dega, main nahi.', "Name your price! Her father's paying, not me.", 'not lost'],
+    ['Gyaarah rupaye. Shagun samajh le.', 'Eleven rupees. Call it a wedding gift.', 'not lost'],
   ] },
   quit: {
-    both: [['Bas! Baraat paidal le jaunga!', "Enough! I'll walk to my own wedding!"]],
+    both: [['Bas! Baraat paidal le jaunga!', "Enough! I'll walk to my own wedding!", 'not lost']],
     full: [['Rok, bhenchod! Mujhe kunwara nahi marna!', "Stop, fuck! I'm not dying a virgin!"]],
     shareef: [['Rok, bhai! Mujhe kunwara nahi marna!', 'Stop, brother! I refuse to die a bachelor!']],
   },
   arriveGood: {
     both: [
-      ['Pehle bachche ka naam Auto rakhunga!', "I'm naming my first child Auto!"],
+      ['Pehle bachche ka naam Auto rakhunga!', "I'm naming my first child Auto!", 'not lost'],
     ],
-    shareef: [['Tu bhi aa! Paneer khatam hone se pehle!', 'Come in too! Before the paneer runs out!']],
+    shareef: [['Tu bhi aa! Paneer khatam hone se pehle!', 'Come in too! Before the paneer runs out!', 'not lost']],
   },
   arriveBad: {
     both: [
-      ['Shaadi baad mein. Pehle plaster.', 'Wedding later. Plaster cast first.'],
+      ['Shaadi baad mein. Pehle plaster.', 'Wedding later. Plaster cast first.', 'not lost'],
     ],
-    full: [['Dulhan se pehle tune le li, bhosdike!', 'You screwed me before my bride could, fucker!']],
+    full: [['Dulhan se pehle tune le li, bhosdike!', 'You screwed me before my bride could, fucker!', 'not lost']],
     shareef: [['Photo side se lena. Doosri side se.', 'Take my picture from the side. No, the other side.']],
   },
+  dare: { both: [['Itni badi baraat! Sab mere liye!', 'Such a big wedding procession! All for me!']] },
 };
 
 // A tourist, polite, delighted and lost. Under the line stands what they really think
@@ -734,5 +746,10 @@ export const tourist = {
     ['Is the palace spinning, or is it me?', "It's me."],
     ['Is the ground always this nice?', 'I kissed it.'],
     ['Do I tip you or forgive you?', "I'll need a day for both."],
+  ] },
+  dare: { both: [
+    ['Are we the minister now?', 'People are throwing flowers.'],
+    ['Everyone is waving at us! At last!', 'I waved back. It felt natural.'],
+    ['The men with guns are smiling at me.', 'One of them is not smiling.'],
   ] },
 };
