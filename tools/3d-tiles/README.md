@@ -199,15 +199,23 @@ leans and where the camera looks, `fares.js` is the passengers and what they say
 in `real/lanes.js`.
 
 A ride starts in automatic: it drives, you steer. The switch at the top changes to manual, also during a ride: gas, brake and wheel are yours, and holding
-the brake once you stand goes back. It lasts until the page is closed and is stored nowhere. In manual it still brakes at the last moment for people and
-vehicles and pushes away from the kerbs, and you stop in the box painted on the road (`BAY` in `ride.js`). Left alone for a while, it rests until you touch something.
+the brake once you stand goes back. It lasts until the page is closed and is stored nowhere. You stop in the box painted on the road (`BAY` in `ride.js`). Left alone for a while, it rests until you touch something.
+
+In manual nothing brakes or steers for you, and you can crash. `crash.js` is who is pushed and thrown where (boxes that push each other, no physics engine), `things.js`
+the crates, fruit, chairs and barricades by the road and how they fly, `wreck.js` the sparks, dents and jolts. People step aside and are never touched. If you
+are held up for more than about half a second, the others give way, and after two seconds more you slip past them. With reduced motion nothing shakes or slows down.
+
+- What the passenger and the other drivers say in a crash: `lines.js`, one list for each moment. Change them freely.
+- Turn crashing off: `data-crash="off"` on `<html>` in index.html. Manual then brakes at the last moment and pushes away from the kerbs.
+- How rough it is: `WILD` at the top of `ride.js` (speed, pull, grip), `HARD` and `CLOSE` at the top of `crash.js` (from when it is a crash, how near is a near miss).
 
 - Turn it off: `data-drive="off"` on `<html>` in index.html. The parked auto goes too.
 - Speed: `CRUISE` and `FAST` at the top of `ride.js`, in metres a second. How much traffic: `many` at the top of `createDrive`.
 - Phones draw the nearest vehicles up to a number of triangles, `left` in `draw`. Held sideways a busy ride comes to about 196,000 in all. The limit is 200,000.
 - While you drive, `lent.onRoad` tells `real/soft.js` what is on the road, for the dark patches and the lamps.
-- After a change to `ride.js`, `route.js` or the road, run both. They drive badly in ten ways in automatic and ten in manual (`drivers.mjs`) and check
-  that the auto never gets stuck, leaves the road, touches anybody or sways. `check-drive.mjs 20 manual` does only manual. The second does it in Chrome, with the real crowd and the camera:
+- After a change to `ride.js`, `route.js` or the road, run both. They drive badly in ten ways in automatic and eleven in manual (`drivers.mjs`) and check
+  that the auto never gets stuck, leaves the road, touches anybody on foot or sways. In automatic it may touch no vehicle either. `check-drive.mjs 20 manual` does only manual,
+  and `off` after it manual without crashes (`drive-rides.mjs 40 "sensible;gas, zigzag" off` in Node). The second does it in Chrome, with the real crowd and the camera:
 
 ```bash
 node tools/3d-tiles/drive-rides.mjs
