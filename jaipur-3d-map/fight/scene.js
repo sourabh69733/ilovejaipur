@@ -67,7 +67,7 @@ export function createScene({ rnd = Math.random, calm = false, people = 14, free
       if (answered.good) { them.back = true; them.fast = 1.5; them.goal = point(APART + 0.3 * bout.won, 0); you.goal = point(-APART + 0.12 * bout.won, 0); } else { them.throws = true; you.back = true; you.goal = point(-APART - 0.1 * bout.lost, 0); }
     }
     if (state === 'end') {
-      if (closing.how === 'slap') { them.chappal = true; them.back = false; them.fast = 4.2; them.goal = beside(0.8); you.face = Math.atan2(stage.r[1], stage.r[0]); them.face = you.face + Math.PI; } else {
+      if (closing.how === 'slap') { them.chappal = true; them.back = false; them.fast = 4.2; them.goal = beside(0.95); you.face = Math.atan2(stage.r[1], stage.r[0]); them.face = you.face + Math.PI; } else {
         them.chappal = false;
         if (closing.how === 'pays') { them.fast = 2; them.back = false; them.goal = beside(0.85); you.face = Math.atan2(stage.r[1], stage.r[0]); them.face = you.face + Math.PI; notes([...point(0.1, 0), 1.2], point(-0.5, 0.1), calm ? 3 : 7); }
         if (closing.how === 'leaves') { them.wait = 0.7; them.fast = 1.7; them.back = false; them.goal = point(APART + 0.7, -1.6); notes([...point(2.4, 0.4), 1.8], point(-0.3, 0.2), calm ? 3 : 8); }
@@ -126,7 +126,7 @@ export function createScene({ rnd = Math.random, calm = false, people = 14, free
     view(aspect, bout) {
       if (!stage) return null;
       const tall = aspect < 0.8, near = calm ? 0 : smooth((bout.round - 1 + smooth(bout.time)) / 3) * 0.35, slap = bout.state === 'end' && !calm && bout.closing.how === 'slap' && bout.time > SLAP ? Math.exp(-(bout.time - SLAP) * 7) * Math.sin(bout.time * 60) * 0.05 : 0;
-      const aside = bout.state === 'end' && !calm && /slap|pays/.test(bout.closing.how) ? smooth(bout.time / 0.4) * (bout.closing.how === 'slap' ? -0.45 : -0.1) : 0; // the two side by side in the middle
+      const aside = bout.state === 'end' && !calm && /slap|pays/.test(bout.closing.how) ? smooth(bout.time / 0.4) * (bout.closing.how === 'slap' ? -0.58 : -0.1) : 0; // the two side by side in the middle
       const eye = tall ? [-3.9 + near, 1.2, 2.1] : [-3.5 + near, 1.25, 1.8], at = tall ? [1.2, aside, 0.85 + slap] : [1.1, 0.1 + aside, 1.2 + slap];
       return { eye: [...point(eye[0], eye[1]), eye[2]], at: [...point(at[0], at[1]), at[2]], fov: tall ? 56 : 40 };
     },

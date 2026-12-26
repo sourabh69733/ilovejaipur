@@ -51,7 +51,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
       else if (state === 'react' && answered.good) { const f = smooth(t / 0.16); set(mix(0.3, 0.75, f), 1.0, mix(0.3, 1.75, f) + wave(t * 16) * 0.1 * k, 0.25); p.nod = -0.18; p.lean = -0.05; } else if (state === 'react') { // the chappal comes at your head
         const hit = calm ? 0 : smooth((t - FLY.from - FLY.for) / 0.05) * Math.exp(-Math.max(0, t - FLY.from - FLY.for) * 6); set(1.6, 2.1, 1.6, 2.1); p.nod = -0.75 * hit + 0.12; p.lean = -0.3 * hit;
       } else if (state === 'end' && closing.how === 'slap') {
-        const on = t - SLAP; if (on < 0) { set(1.3, 2.0, 1.3, 2.0); p.lean = -0.12 * smooth(t / 0.5); } else { set(0.3, 0.3, 0.9, 2.45); p.nod = 0.35; if (!calm) { p.turn += (1 - (1 - clamp(on / 0.75, 0, 1)) ** 2) * Math.PI * 4; p.up = up(on * 4.2) * 0.22 * clamp(1 - on / 0.75, 0, 1); p.lean = wave(on * 9) * 0.22 * Math.exp(-on * 2); if (on < 0.7) set(1.5, 0.3, 1.5, 0.3); } } // twice round on the spot, then a hand on the cheek
+        const on = t - SLAP; if (on < 0) { set(1.3, 2.0, 1.3, 2.0); p.lean = -0.12 * smooth(t / 0.5); } else { set(0.3, 0.3, 0.9, 2.45); p.nod = 0.35; if (!calm) { p.turn += (1 - (1 - clamp(on / 0.75, 0, 1)) ** 2) * Math.PI * 4; p.up = up(on * 4.2) * 0.22 * clamp(1 - on / 0.75, 0, 1); p.lean = wave(on * 9) * 0.22 * Math.exp(-on * 2); if (on < 0.6) set(0.7, 0.3, 0.7, 0.3); } } // twice round on the spot, then a hand on the cheek
       } else if (state === 'end') { set(2.75 + wave(s) * 0.15 * k, 0.3, 2.75 - wave(s) * 0.15 * k, 0.3); p.up = up(clock * 7) * 0.09 * k; p.nod = -0.15; }
       return;
     }
@@ -65,7 +65,7 @@ export function createDrawing({ shared: given, phone = false, calm = false }) {
         set(0.75 + wave(clock * 7) * 0.45 * talks * k, 0.75 + wave(clock * 9) * 0.4 * talks * k, mix(1.05, 2.95, f) + shakes, mix(0.9, 0.35, f)); p.nod = wave(clock * 8) * 0.12 * talks * k; p.lean = 0.1 + f * 0.05;
       } else if (state === 'react' && answered.good) { const f = smooth(t / 0.3); set(mix(0.4, 0.05, f), 0.2, mix(1.6, 0.05, f), 0.2); p.nod = 0.5 * f; p.lean = mix(0.1, -0.06, f); } // lost for words
       else if (state === 'react') { const f = smooth((t - 0.02) / 0.13); set(0.3, 0.6, mix(2.95, 0.7, f), 0.2); p.lean = mix(-0.1, 0.3, f) * Math.exp(-Math.max(0, t - 0.35) * 4); } else if (state === 'end' && closing.how === 'slap') {
-        const f = smooth((t - SLAP + 0.13) / 0.15); set(0.5, 0.7, mix(2.6, 1.72, f), 0.25); if (!walks) { p.turn += mix(-0.75, 0.85, f) * (t > SLAP + 0.5 ? Math.exp(-(t - SLAP - 0.5) * 6) : 1); p.lean = 0.1; } if (t > SLAP + 0.7) set(0.1, 1.5, 1.0 + wave(clock * 8) * 0.12 * k, 1.5); // and shakes it at you once more
+        const f = smooth((t - SLAP + 0.13) / 0.15); set(0.5, 0.7, mix(2.6, 1.72, f), 0.25); if (!walks) { p.turn += mix(-0.75, 0.85, f) * (t > SLAP + 0.08 ? Math.exp(-(t - SLAP - 0.08) * 9) : 1); p.lean = 0.1; } if (t > SLAP + 0.08) { const b = smooth((t - SLAP - 0.08) / 0.2); set(mix(0.5, 0.1, b), mix(0.7, 1.5, b), mix(1.72, 1.0, b) + wave(clock * 8) * 0.12 * k * b, mix(0.25, 1.9, b)); } // and shakes it at you once more
       } else if (state === 'end' && closing.how === 'pays') { set(0.1, 0.3, 1.25, 0.35); p.nod = 0.42; p.lean = 0.1; } else if (state === 'end' && closing.how === 'laughs') { set(0.35, 1.3, 0.35, 1.3); p.lean = -0.16; p.nod = -0.25; p.up = up(clock * 12) * 0.03 * k; } else if (state === 'end') { set(0.02, 0.1, 0.02, 0.1); p.nod = 0.55; p.lean = 0.16; }
       return;
     }
