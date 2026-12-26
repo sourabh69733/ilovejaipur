@@ -62,9 +62,11 @@ export function walk(w, p, s, d, speed, dt, face = null) {
   const x = w.route.ahead(p.s, s), y = d - p.d, far = hypot(x, y), go = Math.min(far, speed * dt), was = [p.s, p.d], gap = gapTo(w.me, p.u, p.v);
   p.pace = far > 0.04 ? speed : 0;
   if (far > 0.004) {
-    p.s += x / far * go; p.d += y / far * go; put(w.route, p);
-    const now = gapTo(w.me, p.u, p.v);
-    if (now < 0.45 && now < gap) { [p.s, p.d] = was; put(w.route, p); p.pace = 0; }
+    for (const [i, j] of [[1, 1], [1, 0], [0, 1], [0, 0]]) { // straight there, or only along the road or across it, or a step back from you
+      p.s = was[0] + x / far * go * i; p.d = was[1] + y / far * go * j; put(w.route, p);
+      const now = gapTo(w.me, p.u, p.v);
+      if (i + j === 0) { p.pace = 0; if (gap < 0.45) { const [a, b] = w.route.sides(p.s); p.d = clamp(p.d + (Math.sign(p.d - w.me.d) || 1) * 0.8 * dt, a - EDGE - 1.6, b + EDGE + 0.6); put(w.route, p); } } else if (now >= 0.45 || now >= gap - 1e-9) break;
+    }
   }
   const to = face ?? (far > 0.15 ? Math.atan2(y, x) : p.turn);
   p.turn += shortest(to - p.turn) * Math.min(1, dt * 8);
