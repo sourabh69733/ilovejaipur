@@ -17,3 +17,10 @@ wrangler.jsonc
 
 # Scripts that make the 3D map's data. Not part of the site.
 /tools
+
+# Test pages of parts of the 3D ride
+/jaipur-3d-map/sound/test
+/jaipur-3d-map/*/index.html
+/jaipur-3d-map/*/test.js
+/jaipur-3d-map/*/test.css
+/jaipur-3d-map/*/stand-in.js
