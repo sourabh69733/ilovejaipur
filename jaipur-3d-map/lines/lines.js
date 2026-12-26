@@ -1,6 +1,6 @@
 // Who says what on a ride, and what they remember of it. The writing is in passengers.js, driver.js, street.js and painted.js,
 // what each passenger wants in wishes.js, what depends on the ride so far in memory.js, two people talking in exchanges.js, and
-// the lines a native speaker has to look at in unsure.js. tools/3d-tiles/check-lines.mjs checks them all.
+// the lines a native speaker has to look at in unsure.js, and the women's lines in Devanagari, for the voice, in devanagari.js. tools/3d-tiles/check-lines.mjs checks them all.
 //
 //   const lines = createLines({ mode: 'full', rnd }); // one for the whole visit: the next ride has new lines, and they remember you
 //   lines.begin();                                    // a ride: counts from nothing, and nobody is in the back yet
@@ -8,6 +8,7 @@
 //   lines.board('aunty');                             // she gets in. Then 'start'. What you did on the way to her still counts
 //   lines.begin('aunty');                             // the two at once, for a ride that begins with her in the back
 //   lines.react('crash', { victim: car });            // [{ who, text, meaning, horn }], one or two, or none: nobody speaks
+//                                                     // and devanagari, the same line in that script, if a woman says it
 //   lines.react('wish');                              // what they want from this ride. Then 'good' and 'bad', and 'won' or 'lost'
 //   lines.react('arriveBad', { fare: 180 });          // the end: what it came to, the fare, and the last word. Three
 //   lines.ride                                        // the counts: hits, crashes, bumps, near, fruit, stalls, cows, swears, stood
@@ -37,7 +38,9 @@ import { memory, ending } from './memory.js';
 import { wishes } from './wishes.js';
 import { exchanges } from './exchanges.js';
 import { footpath, OWNERS } from './footpath.js';
+import { devanagari, WOMEN } from './devanagari.js';
 
+export { WOMEN }; // whose lines have a spelling in Devanagari as well
 export { OWNERS }; // the people of the footpath: { potter: 'Potter', ... }, who they are in an answer and what to call them
 
 export const COMMON = ['start', 'nearMiss', 'bump', 'crash', 'fruit', 'wrongSide', 'still', 'speeding', 'arriveGood', 'arriveBad', 'headline'];
@@ -113,6 +116,8 @@ export function filled(text, r, words) {
   const s = text.replace(/{(\w+)}/g, (_, k) => (words && k !== 'fare' && NUMBERS[r[k]]) || String(r[k]));
   return s[0].toUpperCase() + s.slice(1);
 }
+// What a woman says, for a Hindi voice, with the numbers as figures. Nothing for the others
+const inHindi = (who, written, r) => (WOMEN.includes(who) && Object.hasOwn(devanagari, written) ? { devanagari: r ? filled(devanagari[written], r, false) : devanagari[written] } : {});
 // The ways of saying a rule or an exchange, each a list of [who, line, meaning]
 export const waysOf = (group, mode) => [...(group[mode] ?? []), ...(group.both ?? [])].map((way) => (Array.isArray(way[0]) ? way : [way]));
 
@@ -151,7 +156,7 @@ export function createLines({ mode = 'full', rnd = Math.random } = {}) {
     const line = any(strong.length && rnd() < STRONG ? strong : fresh), { text, meaning, horn } = line;
     said.add(line); now.add(line);
     count(who, text);
-    return { text, meaning, horn: horn && [...horn] };
+    return { text, meaning, horn: horn && [...horn], ...inHindi(who, text) };
   }
 
   // The ways in which these people can say it: 'passenger' is not the tourist, and a passenger who is not here says nothing
@@ -165,7 +170,7 @@ export function createLines({ mode = 'full', rnd = Math.random } = {}) {
       const who = role === 'passenger' ? r.passenger : role, line = read([filled(marked, counts, true), filled(meaning, counts, false)]);
       count(who, line.text);
       lastWho = who;
-      return { who, text: line.text, meaning: line.meaning, horn: line.horn };
+      return { who, text: line.text, meaning: line.meaning, horn: line.horn, ...inHindi(who, marked.replace(/[[\]]/g, ''), counts) };
     });
   }
 
