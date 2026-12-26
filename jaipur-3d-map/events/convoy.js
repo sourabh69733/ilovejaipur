@@ -1,6 +1,6 @@
 // A VIP comes through. A whistle, a constable with his arm up, everybody stands, and far too many white cars pass. The last is empty.
 // One of the drivers is asleep, so there is a gap: steer into it and you are through, and that has a price. An ambulance comes behind.
-import { clamp, near, put, person, dodge, walk, boxOf, gapOf, mine, HALF, EDGE, PASS } from './common.js';
+import { clamp, near, put, person, dodge, stuck, clearOff, walk, boxOf, gapOf, mine, HALF, EDGE, PASS } from './common.js';
 
 const CARS = 7, SLEEPS = 3, HOLE = 48, GAP = 7.3, FAST = 16, LONG = 2.3, WIDE = 0.92, BLOCKED = 7.4; // GAP: from one car to the next, HOLE: before the one that sleeps. BLOCKED: the longest you stand
 
@@ -43,7 +43,7 @@ export const convoy = {
           if (from === null) { from = me.d; line = at + 2.6; w.say(police, 'convoy-gap'); }
           if ((me.d - from) * side > 0.3 && route.ahead(me.s, line) < HALF.long + 4) { over = true; cut = clock; w.say(police, 'convoy-cut'); w.hear('horn', cars[SLEEPS], 1); }
         }
-        if (!dodge(w, police, dt)) walk(w, police, at + on, over ? a - EDGE - 0.7 : side > 0 ? a + 0.5 : b - 0.5, over ? 1.6 : 3, dt, over ? null : Math.PI);
+        if (over && stuck(w, police.s)) clearOff(w, police, police.d > me.d ? 1 : -1, dt); else if (!dodge(w, police, dt)) walk(w, police, at + on, over ? a - EDGE - 0.7 : side > 0 ? a + 0.5 : b - 0.5, over ? 1.6 : 3, dt, over ? null : Math.PI);
         if (over && !police.pace && Math.abs(police.d - a + EDGE + 0.7) > 0.3) on = Math.min(6, on + 2 * dt); // you are between him and the kerb: on along the road first
         police.pose = over && !(cut && clock - cut < 2.5) ? (Math.abs(police.pace) > 0.1 ? 'easy' : 'wave') : 'halt';
         if (cars[0].go === 0 && route.ahead(me.s, cars[0].s) < -9) { const [l, r] = route.sides(me.s); if (side > 0 && r + EDGE - 2 * WIDE - 0.1 - PASS < me.d && l - EDGE + 2 * WIDE + 0.1 + PASS < me.d) side = -1; } // on whichever side of you there is room

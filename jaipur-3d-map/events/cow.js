@@ -1,5 +1,5 @@
 // A cow in the lane. It never moves for you: you go round it, or you wait until it feels like leaving.
-import { clamp, near, put, careful, boxOf, shortest, EDGE, PASS } from './common.js';
+import { clamp, near, put, careful, stuck, boxOf, shortest, EDGE, PASS } from './common.js';
 
 const LONG = 1.25, WIDE = 0.52, PACE = 1.15; // its box, a hand's width larger than the cow, and metres a second
 const across = (turn) => LONG * Math.abs(Math.sin(turn)) + WIDE * Math.abs(Math.cos(turn));
@@ -18,7 +18,7 @@ export const cow = {
       boxes: () => [boxOf(me, 'cow', true)],
       horn() { if (route.ahead(w.me.s, me.s) < 25 && state === 'stays') { me.look = 0; horns = 2.5; w.say(me, 'cow-horn'); } },
       step(dt) {
-        const ahead = route.ahead(w.me.s, me.s), waits = ahead > 0 && ahead < 14;
+        const ahead = route.ahead(w.me.s, me.s), waits = (ahead > 0 && ahead < 14) || stuck(w, me.s);
         me.chew += dt; horns = Math.max(0, horns - dt); me.pace = 0;
         // It looks at you, slowly. After a hoot it looks the other way
         const du = w.me.u - me.u, dv = w.me.v - me.v, to = Math.abs(ahead) < 20 ? clamp(shortest(Math.atan2(dv, du) - me.h), -1.1, 1.1) * (horns ? -0.8 : 1) : 0;
@@ -34,6 +34,7 @@ export const cow = {
         const turned = Math.abs(shortest(want - me.turn)) < 0.5, go = rest ? 0 : turned ? PACE : 0.35;
         const moved = (go || Math.abs(shortest(want - me.turn)) > 0.02) && (careful(w, me, (o) => { o.turn += clamp(shortest(want - o.turn), -2.2 * dt, 2.2 * dt); o.s += Math.cos(o.turn) * go * dt; o.d = near(o.d, goal, Math.abs(Math.sin(o.turn)) * go * dt); }, 0.15)
           || careful(w, me, (o) => { o.s += PACE * 1.7 * dt; o.d = near(o.d, goal, 0.7 * dt); }, 0.15)); // you stand too close for it to turn: on and aside first
+        if (rest && way > 0 && stuck(w, me.s, 6)) way = -1; // by the divider it still takes half a lane: over to the footpath
         me.pace = moved ? Math.max(go, 0.5) : 0; me.step += me.pace * dt;
       },
     };

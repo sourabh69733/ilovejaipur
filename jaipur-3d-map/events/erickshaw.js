@@ -1,5 +1,5 @@
 // An e-rickshaw that dawdles in the middle, stops dead for a passenger, talks about the fare, and dawdles on.
-import { clamp, near, put, person, dodge, walk, careful, boxOf, EDGE, HALF, PASS } from './common.js';
+import { clamp, near, put, person, dodge, walk, careful, stuck, boxOf, EDGE, HALF, PASS } from './common.js';
 
 const LONG = 1.42, WIDE = 0.56, ON = 13; // ON: metres it goes before it stops
 
@@ -27,7 +27,7 @@ export const erickshaw = {
         if (state === 'goes' && (clock < 0.1 || held > 1.2)) { side = me.d > it.d ? -1 : 1; if (held > 1.2) { clock = 1; held = -1.5; } }
         if (state === 'dawdles' && (left < 0.6 || (ahead > 0 && ahead < 11))) { state = 'stands'; clock = 0; w.say(it, 'erickshaw-stop'); w.hear('horn', it, 0.6); }
         if (state === 'stands') { to = 0; if (aboard ? clock > 1 : clock > 4.6) { state = 'goes'; clock = 0; w.say(it, 'erickshaw-go'); } }
-        if (state === 'goes') to = clock < 3.5 ? 7 : Math.abs(it.d - kerb()) < 0.15 ? 0 : 3.5; // on, and then to the side, so you get by
+        if (state === 'goes') to = clock < 3.5 ? 7 : Math.abs(it.d - kerb()) < 0.15 ? (stuck(w, it.s) ? 5 : 0) : 3.5; // on, and then to the side, so you get by
         it.brakes = to < it.speed - 0.1 || state === 'stands' ? 1 : 0;
         it.speed += clamp(to - it.speed, (state === 'stands' ? -11 : -4) * dt, 3 * dt);
         const goal = state === 'goes' && clock > 1.6 ? kerb() : it.d, was = it.d;

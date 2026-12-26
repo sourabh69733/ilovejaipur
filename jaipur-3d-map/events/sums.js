@@ -22,7 +22,7 @@ export function createSums({ route, rnd, calm = false, keep = STOPS, only = null
   const known = Object.keys(KINDS).filter((k) => !only || only.includes(k));
   let names = known, seconds = 80, fresh = null, rare = false;
   let active = [], bag = [], last = '', clock = 0, next = 0, waiting = null, tries = 0, boxes = null;
-  const w = { route, rnd, calm, me: null, others: [], clock: 0, lift: 0, said: [], heard: [], say(from, moment) { w.said.push({ from, moment }); }, hear(name, from, loud) { if (loud > 0.02) w.heard.push({ name, u: from.u, v: from.v, loud }); } };
+  const w = { route, rnd, calm, me: null, others: [], clock: 0, lift: 0, stood: 0, said: [], /* stood: for how long you have been standing, so there may be a queue: see stuck() in common.js */ heard: [], say(from, moment) { w.said.push({ from, moment }); }, hear(name, from, loud) { if (loud > 0.02) w.heard.push({ name, u: from.u, v: from.v, loud }); } };
   const gap = () => 4.2 + seconds * (0.1 + rnd() * 0.033); // 12 to 15 s in a ride of 80 s, 9 to 11 in one of 50
   const shuffled = (list) => { const l = [...list]; for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; } return l; };
 
@@ -62,7 +62,7 @@ export function createSums({ route, rnd, calm = false, keep = STOPS, only = null
     return null;
   }
   const notice = (e) => { e.seen = true; last = e.kind; w.say(e.first, e.kind); if (e.kind === 'cow') w.hear('moo', e.first, 0.6); next = clock + (e.kind === 'convoy' ? Math.max(13, gap()) : gap()); /* the convoy, its gap and the ambulance take their time */ waiting = null; tries = 0; };
-  function rest() { active = []; boxes = null; bag = []; last = ''; clock = next = w.clock = w.lift = 0; waiting = null; w.said = []; w.heard = []; }
+  function rest() { active = []; boxes = null; bag = []; last = ''; clock = next = w.clock = w.lift = w.stood = 0; waiting = null; w.said = []; w.heard = []; }
 
   // Before each ride. ride: 1 for the first one of the visit. seconds: about how long it will take
   function begin({ ride = Infinity, seconds: long = 80 } = {}) {
@@ -85,7 +85,7 @@ export function createSums({ route, rnd, calm = false, keep = STOPS, only = null
     // others: the traffic, with s, so that nothing starts on top of it
     step(dt, me, others = []) {
       boxes = null; w.me = me; w.others = others; w.said = []; w.heard = [];
-      clock += dt; w.clock = clock;
+      clock += dt; w.clock = clock; w.stood = Math.abs(me.speed) < 0.4 ? w.stood + dt : Math.max(0, w.stood - dt);
       if (!next) next = seconds * (0.05 + rnd() * 0.03);
       if (rare && clock > seconds * 0.3 && active.length < 2 && !active.some((e) => /baraat|pothole|monkey/.test(e.kind)) && start('cab')) rare = false; // in between, and never next to one with the same faces
       let soon = active.find((e) => !e.seen);
