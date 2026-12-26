@@ -103,11 +103,11 @@ export function createCrowd({ shared, phone, outfit }) {
     // A vehicle comes: out of its line in good time, off the road, or to the side they are on
     const x0 = p.x, z0 = p.z;
     let clear = false;
-    if (p.far < 70) for (const [x, z, dx, dz, l, w] of cars) {
+    if (p.far < 70) for (const [x, z, dx, dz, l, w, far = 10] of cars) {
       const ox = p.x - x, oz = p.z - z;
       if (Math.abs(ox) + Math.abs(oz) > 16) continue;
       const on = ox * dx + oz * dz, off = oz * dx - ox * dz, room = w + 0.55 - Math.abs(off);
-      if (on < -l - 0.6 || on > l + 10) continue;
+      if (on < -l - 0.6 || on > l + far) continue;
       const gap = w + 0.12 - Math.abs(off); // it touches them: aside at once
       if (gap > 0 && on > -l && on < l + 0.3) { const e = off > 0 ? gap : -gap; p.x -= dz * e; p.z += dx * e; }
       if (room > 0) { const { walk } = place, road = (e) => !!walk?.road?.(...walk.local(p.x - dz * e * 2, p.z + dx * e * 2)), a = road(1), way = a !== road(-1) ? (a ? -1 : 1) : off > 0 ? 1 : -1, k = 1.3 + room * 1.5; wx = -dz * way * k; wz = dx * way * k; p.startled = 0.4; clear = true; } else if (room > -1.2 && (-wx * dz + wz * dx) * Math.sign(off) < 0) { const c = -wx * dz + wz * dx; wx += dz * c; wz -= dx * c; } // not towards it
@@ -145,6 +145,12 @@ export function createCrowd({ shared, phone, outfit }) {
     if (place.walk && (p.walks || p.lane || p.startled || Math.hypot(p.vx, p.vz) > 0.02)) { // walls: slide along them
       const [sx, sz] = slide(place.walk, p.x, p.z, nx, nz), off = Math.hypot(sx - nx, sz - nz);
       if (off > 0.001 && off < 3) { p.vx = (sx - p.x) / dt; p.vz = (sz - p.z) / dt; const v = Math.hypot(p.vx, p.vz); if (v > 1.6) { p.vx *= 1.6 / v; p.vz *= 1.6 / v; } nx = sx; nz = sz; }
+    }
+    for (const [x, z, dx, dz, l, w] of p.far < 70 ? cars : []) { // whoever walked on into its side: out again, the short way
+      const ox = nx - x, oz = nz - z, on = ox * dx + oz * dz, off = oz * dx - ox * dz, a = l + 0.27 - Math.abs(on), b = w + 0.27 - Math.abs(off);
+      if (a <= 0 || b <= 0) continue;
+      const e = a < b ? [dx * a * Math.sign(on || 1), dz * a * Math.sign(on || 1)] : [-dz * b * Math.sign(off || 1), dx * b * Math.sign(off || 1)];
+      [nx, nz] = place.walk ? slide(place.walk, nx, nz, nx + e[0], nz + e[1]) : [nx + e[0], nz + e[1]];
     }
     p.x = nx; p.z = nz;
     if (place.walk?.floor && (p.vx || p.vz)) p.y += (place.walk.floor(nx, nz) - p.y) * Math.min(1, dt * 12); // up and down kerbs
@@ -186,7 +192,7 @@ export function createCrowd({ shared, phone, outfit }) {
       return true;
     },
     turnAt(id, metres) { const place = places.get(id); place.turn = metres; for (const p of place.list) if (p.lane) { const [x0, z0, x1, z1] = p.lane, l = Math.hypot(x1 - x0, z1 - z0), s = ((p.x - x0) * (x1 - x0) + (p.z - z0) * (z1 - z0)) / l; if (s < metres) { p.x += (x1 - x0) / l * (metres - s); p.z += (z1 - z0) / l * (metres - s); } } }, // strollers turn so far from the start of their line, and a little more before its end
-    set cars(list) { cars = list; }, // what drives there, to step aside for: [x, z, dx, dz, half length, half width] each. dx, dz: where it is going
+    set cars(list) { cars = list; }, // what drives there, to step aside for: [x, z, dx, dz, half length, half width, metres ahead: 10] each. dx, dz: where it is going
     // You bump into somebody: they give way for the most part, you a little
     bump(x, z) {
       for (const p of near) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < SIZE * 2 && d > 0.001) { const k = (SIZE * 2 - d) * 0.35 / d; x += dx * k; z += dz * k; } }

@@ -405,7 +405,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
     for (const [name, f] of [['pointermove', drag], ['pointerup', lift], ['pointercancel', lift], ['blur', let_go]]) removeEventListener(name, f);
     removeEventListener('keydown', keydown, true); removeEventListener('keyup', keyup, true);
     box.hidden = true; box.replaceChildren();
-    crowd.me.space = null;
+    crowd.me.space = null; crowd.cars = [];
     crowd.remove('fare');
     const out = ride.stage === 'done' ? street.STANDS.hawa : kerb();
     group.removeFromParent();
@@ -433,7 +433,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
     leave,
     begin,
     focus: () => (box.querySelector('h2') ?? brake).focus({ preventScroll: true }),
-    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get manual() { return manual; }, choose, get hand() { return hand(); }, get sway() { return sway; }, get wreck() { return wreck; }, route, company,
+    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get manual() { return manual; }, choose, get hand() { return hand(); }, get sway() { return sway; }, get wreck() { return wreck; }, route, company, ground: parked?.ground ?? ground,
     // For a postcard: you across the road from Hawa Mahal, where the auto has stopped
     get you() { const { u, v } = street.STANDS.hawa, [x, z] = street.world(u, v); return { x, y: street.floor(x, z), z }; },
     get turn() { return street.STANDS.hawa.turn; },
@@ -457,6 +457,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
       passenger(dt);
       lean(Math.min(dt, 0.035));
       const [x, z] = street.world(me.u, me.v);
+      { const go = me.speed < 0 ? -1 : 1, [x1, z1] = street.world(me.u + Math.cos(me.h) * go, me.v + Math.sin(me.h) * go), l = Math.hypot(x1 - x, z1 - z); crowd.cars = ground && manual ? [[x, z, (x1 - x) / l, (z1 - z) / l, HALF.long, HALF.wide, Math.min(15, Math.abs(me.speed) * 1.4)]] : []; } // they jump out of your way
       if (rested < 45) nav.carry(x, z, worldTurn(me.h)); // it asks for another frame each time, so not at rest
       look(dt);
       draw();
