@@ -95,7 +95,7 @@ async function hands(b, w, h) {
   await b.run(point('pointerdown', 1, ...gas) + point('pointerdown', 2, x, y) + point('pointermove', 2, x + 120, y)); await b.until('jaipur.places.drive().ride.me.speed > 1 && jaipur.places.drive().ride.me.steer > 0.4 && Math.abs(jaipur.places.drive().ride.me.off) > 0.02', `${at}gas under one thumb and the wheel under the other`, 5);
   await b.run(point('pointermove', 1, ...brake)); await wait(1200); // slides to the brake
   check((await me()).v < 0.1, `${at}the thumb slid from Gas to Brake and it still goes`);
-  await wait(1200); check((await me()).v < -0.5, `${at}Brake held while it stands does not go back`);
+  await b.until('jaipur.places.drive().ride.me.speed < -0.5', `${at}Brake held while it stands does not go back`, 4); // not at one moment: it may just have backed into the kerb
   await b.run(point('pointerup', 1, ...brake) + point('pointerup', 2, x, y)); await wait(900);
   check(Math.abs((await me()).v) < 0.05, `${at}it goes on after both thumbs are up`);
   // Space brakes and does not go back
