@@ -211,6 +211,15 @@ are held up for more than about half a second, the others give way, and after tw
 - `company.js` joins what people say (`../lines/`), what you hear (`../sound/`) and what happens on the street (`../events/`). Each has its own check:
   `check-lines.mjs`, `check-sound.mjs`, `check-events.mjs`. If one of them fails, the ride goes on without it.
 - Who gets to speak: `MATTERS`, `STREET` and `SELDOM` in `drive.js`. The street comes before crashes, and bumps speak at most every 14 seconds. `check-drive.mjs 20 lines` checks it.
+- The small map (`../minimap/`) is the first thing in `#drive`, so that what lies beside it makes room. `company.chart()` gives it where you are, where to, and the
+  cows, processions, convoys and potholes of `../events/`. Its roads and roofs are read from what is loaded when the ride starts. `check-minimap.mjs` checks it alone.
+- After a hard crash with a vehicle its driver gets out (`../fight/`, joined in `quarrel.js`): once a ride, not in its first 8 seconds, and only once the two of you stand.
+  While `fight.holds` the ride is not stepped, so the clock and the wish wait, nothing of the ride is on the screen, the street events are not drawn, and Escape leaves
+  the fight, not the ride. What it brings or costs goes on the fare. If it throws, it is dropped and the ride goes on. `check-drive.mjs 20 fight` wins one, loses one,
+  drives off from one and breaks one. `check-fight.mjs` checks the fight alone.
+- Levels: `levels.js`, only sums. The rupees of all rides of a visit are the points, a rank is never lost, and each rank opens a passenger, a kind of street event and
+  somebody who fights back. The card at the end shows the rank and how far the next is. Nothing is stored: `VISIT` in `levels.js` is the one place that would change.
+  `drive-rides.mjs 12 levels` adds it up in Node.
 - Gaali is on, with a note at every start. The button beside it, "Shareef mode", gives clean lines (`company.clean`).
 - Sound begins with the first tap and has a button beside Leave. An iPhone on silent plays nothing.
 - Points, in rupees: `PAY` at the top of `ride.js`. Near misses in a row count more, up to 5 times. Hitting a vehicle ends the row.
