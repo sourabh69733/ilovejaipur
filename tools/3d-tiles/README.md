@@ -198,18 +198,22 @@ the way round (772 m: the Hawa Mahal road, Badi Chaupar, Johari Bazaar and back)
 leans and where the camera looks, `fares.js` is the passengers and what they say, `drive.js` is what you see and do. The lanes of the usual traffic are
 in `real/lanes.js`.
 
-A ride starts in automatic: it drives, you steer. The switch at the top changes to manual, also during a ride: gas, brake and wheel are yours, and holding
-the brake once you stand goes back. It lasts until the page is closed and is stored nowhere. You stop in the box painted on the road (`BAY` in `ride.js`). Left alone for a while, it rests until you touch something.
+A ride starts in manual: gas, brake and wheel are yours, and holding the brake once you stand goes back. The switch at the top changes to automatic, also during
+a ride: it drives, you steer. It lasts until the page is closed and is stored nowhere. You stop in the box painted on the road (`BAY` in `ride.js`). Drive past
+it and you stop anywhere: the passenger runs after you. Left alone for a while, it rests until you touch something.
 
 In manual nothing brakes or steers for you, and you can crash. `crash.js` is who is pushed and thrown where (boxes that push each other, no physics engine), `things.js`
-the crates, fruit, chairs and barricades by the road and how they fly, `wreck.js` the sparks, dents and jolts. People step aside and are never touched. If you
+the four places where the road is dug up, the loads that fall off vehicles and how things fly, `wreck.js` the sparks, dents and jolts. People step aside and are never touched. If you
 are held up for more than about half a second, the others give way, and after two seconds more you slip past them. With reduced motion nothing shakes or slows down.
 
-- What the passenger and the other drivers say in a crash: `lines.js`, a stand-in with few lines.
+- What each passenger wants, and when it is won or lost: `wishes.js`. `check-wishes.mjs` drives all five as a careful, a quick and a wild driver.
+- `company.js` joins what people say (`../lines/`), what you hear (`../sound/`) and what happens on the street (`../events/`). Each has its own check:
+  `check-lines.mjs`, `check-sound.mjs`, `check-events.mjs`. If one of them fails, the ride goes on without it.
+- Gaali is on, with a note at every start. The button beside it, "Shareef mode", gives clean lines (`company.clean`).
+- Sound begins with the first tap and has a button beside Leave. An iPhone on silent plays nothing.
 - Points, in rupees: `PAY` at the top of `ride.js`. Near misses in a row count more, up to 5 times. Hitting a vehicle ends the row.
-- To join other parts, `createDrive` takes `lines` (`begin(who)`, `react(moment, facts)`), `heard(moment, facts)`, called once for everything
-  that happens, and `outside(dt, me, cars)`, which gives boxes that are on the road just then: `{ u, v, h, long, wide, kind, soft }`. The traffic and
-  automatic wait for them. In manual you stop at a soft one and crash into any other. The moments are listed above `createDrive`.
+- Something new on the road: give `ride.step()` its boxes, `{ u, v, h, long, wide, kind, soft, wait, wheels, key }`, as `outside.js` does for `events/`. The traffic
+  and automatic go round them, or wait. In manual you stop at a soft one and crash into any other.
 - Turn crashing off: `data-crash="off"` on `<html>` in index.html. Manual then brakes at the last moment and pushes away from the kerbs.
 - How rough it is: `WILD` at the top of `ride.js` (speed, pull, grip), `HARD` and `CLOSE` at the top of `crash.js` (from when it is a crash, how near is a near miss).
 
@@ -219,7 +223,7 @@ are held up for more than about half a second, the others give way, and after tw
 - While you drive, `lent.onRoad` tells `real/soft.js` what is on the road, for the dark patches and the lamps.
 - After a change to `ride.js`, `route.js` or the road, run both. They drive badly in ten ways in automatic and eleven in manual (`drivers.mjs`) and check
   that the auto never gets stuck, leaves the road, touches anybody on foot or sways. In automatic it may touch no vehicle either. `check-drive.mjs 20 manual` does only manual,
-  and `off` after it manual without crashes (`drive-rides.mjs 40 "sensible;gas, zigzag" off` in Node). `drive-rides.mjs 14 "in the way"` is only the boxes from outside. The second does it in Chrome, with the real crowd and the camera:
+  and `off` after it manual without crashes (`drive-rides.mjs 40 "sensible;gas, zigzag" off` in Node). `drive-rides.mjs 14 "in the way"` is only the boxes from outside, `events` the real street events. The second does it in Chrome, with the real crowd and the camera:
 
 ```bash
 node tools/3d-tiles/drive-rides.mjs
