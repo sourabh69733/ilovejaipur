@@ -168,10 +168,11 @@ for (let seed = 1; seed <= 40; seed++) {
   expect('the fruit seller does not know you the second time', until(lines, 'broke', { what: 'orange' }, /^Abhi/));
   expect('a chair is not fruit', until(lines, 'broke', { what: 'chair' }, /kursi/) && lines.ride.fruit === 2);
   expect('nobody notices how long you stand', until(lines, 'still', { seconds: 13 }, /yahin rehta/));
+  expect('quiet is not quiet', !lines.react('bump', { quiet: true }).length && lines.ride.bumps === 2);
   const { crashes, bumps, near, fruit, hits } = lines.ride;
-  expect(`it counts wrongly: ${JSON.stringify(lines.ride)}`, crashes === 3 && bumps === 1 && near === 1 && fruit === 2 && hits === 6);
+  expect(`it counts wrongly: ${JSON.stringify(lines.ride)}`, crashes === 3 && bumps === 2 && near === 1 && fruit === 2 && hits === 7);
   const end = lines.react('arriveBad', { fare: 180 });
-  expect('the end is not the sum, the fare and a last word', end.length === 3 && /^Chhe takkar/.test(end[0].text) && /180/.test(end[1].text) && end[2].who === 'office');
+  expect('the end is not the sum, the fare and a last word', end.length === 3 && /^Saat takkar/.test(end[0].text) && /180/.test(end[1].text) && end[2].who === 'office');
   expect('the headline does not know that you crashed', lines.react('headline')[0].who === 'wreck');
   lines.begin('office');
   expect('a new ride does not begin at nothing', lines.ride.hits === 0 && lines.ride.swears === 0);
