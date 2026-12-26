@@ -107,6 +107,13 @@ export const others = {
     full: [['Brake light bhi bech di, bhosdike?', 'Did you sell your brake light too, motherfucker?']],
   },
   dare: { both: [['Auto wale mantri ji zindabad!', 'Long live the Minister of Autos!']] },
+  ambulance: { both: [['Ambulance samose ke peeche phansi hai!', 'The ambulance is stuck behind a samosa trip!']] },
+  'ambulance-through': { both: [['Auto ne side di! Photo lo!', 'An auto gave way! Take a photo!']] },
+  'ambulance-held': {
+    both: [['Siren tere liye baj raha hai! Hat!', 'That siren is for YOU! Move!']],
+    full: [['Ambulance hai, madarchod! HAT!', "It's an ambulance, motherfucker! MOVE!"]],
+    shareef: [['Ambulance hai! Sharam kar! HAT!', "It's an ambulance! Shame on you! MOVE!"]],
+  },
 };
 
 // The man whose cart it is. What he says the second time is in memory.js
@@ -214,6 +221,12 @@ export const constable = {
     full: [['Nikal, bhosdike! Meri naukri jaayegi!', "Get out, motherfucker! I'll lose my job!"]],
     shareef: [['Nikal wahan se! Meri naukri jaayegi!', "Get out of there! I'll lose my job!"]],
   },
+  ambulance: { both: [['VIP rukega! ...Yeh maine kya bol diya.', 'The VIP will wait! ...What have I just said.']] },
+  'ambulance-through': { both: [['Challan nahi. Aaj salaam.', 'No fine. Today, a salute.']] },
+  'ambulance-held': {
+    full: [['Iski rishwat nahi chalegi, bhosdike.', 'No bribe gets you out of this, motherfucker.']],
+    shareef: [['Iski rishwat nahi chalegi.', 'No bribe gets you out of this one.']],
+  },
 };
 
 export const uncles = {
@@ -286,4 +299,6 @@ export const uncles = {
   monkey: { both: [['Bandar ne achha chalaya hota.', 'The monkey would have driven better.']] },
   erickshaw: { both: [['Shart laga, ab ulta jaayega.', "Bet you he'll go backwards next."]] },
   dare: { both: [['Isko vote dunga main.', "He's got my vote."]] },
+  'ambulance-through': { both: [['Mantri ruka, ambulance gayi. Sahi hai.', "The minister waited, the ambulance didn't. Good."]] },
+  'ambulance-held': { both: [['Takkar pe number dete hain. Is pe nahi.', 'We give marks for crashes. Not for this.']] },
 };
