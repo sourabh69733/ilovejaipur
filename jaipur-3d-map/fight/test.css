@@ -1,0 +1,14 @@
+/* The test page of the fight */
+@font-face { font-family: 'Fraunces'; font-weight: 400 700; font-display: swap; src: url('../../fonts/fraunces-latin.woff2') format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 400 700; font-display: swap; src: url('../../fonts/dm-sans-latin.woff2') format('woff2'); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; overflow: hidden; background: #C9D3DA; color: #2A1118; font: 16px/1.4 'DM Sans', system-ui, sans-serif; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#menu { position: fixed; left: 50%; bottom: 16px; width: min(480px, calc(100% - 20px)); max-height: calc(100% - 32px); overflow: auto; transform: translateX(-50%); padding: 16px 18px; border-radius: 20px; background: rgb(255 246 233 / .96); }
+#menu h1 { margin: 0; font: 600 24px/1.2 'Fraunces', Georgia, serif; color: #4B1727; }
+#menu p { margin: 6px 0; } #last:empty { display: none; } #last { font-weight: 700; }
+#kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+#menu button { min-height: 48px; padding: 0 14px; border: 0; border-radius: 16px; background: #4B1727; color: #FFF6E9; font: 600 16px/1.2 'DM Sans', system-ui, sans-serif; cursor: pointer; }
+#menu #clean { background: #F1DDBF; color: #2A1118; } #menu #clean[aria-pressed=true] { background: #2F6B4A; color: #FFF6E9; }
+button:focus-visible { outline: 3px solid #F2B92B; outline-offset: 2px; }
