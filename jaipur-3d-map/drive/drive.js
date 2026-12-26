@@ -23,7 +23,7 @@ let turnOf = 0, way = null, manual = null; // whose turn it is to ride, the way 
 // crash: whether you can hit things in manual. traffic: how busy the hour is, 0 to 1. wake(): draw again after a rest. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
 // hour(): 0 to 24, for the sound of the street. What people say, what you hear, what happens on the street, the small map and the fight come through company.js
 // ground(): the shapes of the map around you, for the small map. What you earn over the rides is in levels.js
-export async function createDrive({ crash = false, hour = () => 12, ground: shapes = null, box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
+export async function createDrive({ crash = false, hour = () => 12, sound = null, ground: shapes = null, box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
   if (!style.isConnected) document.head.append(style);
   await styled;
   manual ??= crash;
@@ -31,7 +31,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
   const worldTurn = (h) => { const [x, z] = street.world(Math.cos(h), Math.sin(h)), [x0, z0] = street.world(0, 0); return Math.atan2(-(x - x0), -(z - z0)) * 180 / Math.PI; };
   const facing = (h) => (worldTurn(h) + 180) * Math.PI / 180; // for somebody on foot
   lent.group.add(group);
-  const company = await createCompany({ street: crash, route, group, phone, calm: still, hour, busy: clamp(traffic, 0, 1), keep: createRide({ route, rnd: Math.random, many: 0 }).keep, site: street, ground: shapes, fights: (kind) => levels.fights(kind), bikes: { meshes: stretch.group.children.filter((m) => /ikes/.test(m.userData.layer ?? '')), standing: stretch.standing } }), fight = company.fight;
+  const company = await createCompany({ sound, street: crash, route, group, phone, calm: still, hour, busy: clamp(traffic, 0, 1), keep: createRide({ route, rnd: Math.random, many: 0 }).keep, site: street, ground: shapes, fights: (kind) => levels.fights(kind), bikes: { meshes: stretch.group.children.filter((m) => /ikes/.test(m.userData.layer ?? '')), standing: stretch.standing } }), fight = company.fight;
 
   /* ---------- what is drawn ---------- */
   const matrix = new Matrix4(), ONE = new Matrix4(), fleet = {};
@@ -313,6 +313,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
   const let_go = () => { keys.clear(); thumb = foot = honking = null; pedals(); hooting(false); };
   const stir = () => { if (rested > 0 && ride.stage !== 'done') { rested = 0; wake(); } }; // it wakes up when you touch something
   const press = (e) => {
+    company.unlock(); // also as the finger comes down: who holds Gas from the start lifts it much later
     if (e.button > 0 || ride.stage === 'done' || fight.holds) return; // during a fight its own buttons are all there is
     stir();
     if (e.target === brake || e.target === gas) { foot = { id: e.pointerId, on: e.target === gas ? 'gas' : 'brake' }; pedals(); e.preventDefault(); return; }

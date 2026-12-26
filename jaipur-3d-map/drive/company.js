@@ -22,8 +22,8 @@ let talk = null, sound = null, rides = 0, drives = 0; // for the whole visit: th
 // street: whether there are events, lines and fights, or only the sound and the map. group: the street's own frame. hour(): 0 to 24. busy: how much traffic, 0 to 1. keep: where somebody gets in and out
 // site: the street itself (world, local, wall, walk). ground(): the shapes for the small map, { city, streets, stretch }. fights(kind): whether the driver of such a vehicle gets out yet
 // bikes: the parked scooters of the street, { meshes, standing }
-export async function createCompany({ street, route, group, phone, calm, hour, busy, keep, site, ground, fights, bikes }) {
-  sound ??= createSound();
+export async function createCompany({ street, route, group, phone, calm, hour, busy, keep, site, ground, fights, bikes, sound: given }) {
+  sound ??= given ?? createSound(); // given: the page has it already, unlocked by the tap that began the ride
   if (street) talk ??= createLines();
   let events = null, failed = false, me = null, last = {}, honk = null, again = {}, clock = 0;
   const attempt = (f, other) => { try { return f(); } catch (error) { if (!failed) console.error(error); failed = true; return other; } };

@@ -270,6 +270,7 @@ async function create({ tapped, watch, params, onFail }) {
         $('#fly').hidden = !on || !KITES || current?.id !== 'jal-mahal';
         $('#meet').hidden = !on || !TALKS || current?.id !== 'hawa-mahal';
         $('#ride').hidden = !on || !DRIVES || current?.id !== 'hawa-mahal';
+        if (!$('#ride').hidden) tuneIn();
         $('.bottom').scrollLeft = 0;
         for (const [way, walk, zoom, arrow, sign] of [['in', 'Walk forward', 'Zoom in', '↑', '+'], ['out', 'Walk back', 'Zoom out', '↓', '−']]) { const b = `[data-do=${way}]`; name(b, on ? walk : zoom); $(b).textContent = on ? arrow : sign; }
         say();
@@ -573,9 +574,12 @@ async function create({ tapped, watch, params, onFail }) {
   $('#talkto').addEventListener('click', () => marks.close && use(marks.close));
   $('#map').addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'e' && marks?.close && !nav.locked && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); use(marks.close); } });
   /* ---------- driving an auto ---------- */
-  let drive = null;
+  let drive = null, sound = null, tuning = null;
+  // The sound of the ride, there before you tap: an iPhone lets it play only if it begins in the tap itself, so nothing may be waited for
+  function tuneIn() { tuning ??= code('./sound/sound.js').then(({ createSound }) => { sound = createSound(); }).catch(() => { tuning = null; }); }
   async function goDrive() { // from beside it, or from the bar and the card
     if (!DRIVES || drive || talk || game || carding || calling) return;
+    sound?.unlock(); // before the first await
     calling = true;
     const button = document.activeElement, layer = pending = steps.layer(() => drive?.leave());
     try {
@@ -592,7 +596,7 @@ async function create({ tapped, watch, params, onFail }) {
       nav.lock(true);
       $('#map').classList.add('playing');
       drive = await createDrive({
-        crash: CRASHES, ground: () => ({ city: city.children, streets: streets.children, stretch: stretch.group.children }), box: $('#drive'), stretch, street, camera, canvas, nav, crowd, phone, touch: () => $('#map').classList.contains('touch'), traffic: life.traffic, hour: () => life.hour, reduced, announce, wake: () => { lastMove = performance.now(); invalidate(); },
+        crash: CRASHES, sound, ground: () => ({ city: city.children, streets: streets.children, stretch: stretch.group.children }), box: $('#drive'), stretch, street, camera, canvas, nav, crowd, phone, touch: () => $('#map').classList.contains('touch'), traffic: life.traffic, hour: () => life.hour, reduced, announce, wake: () => { lastMove = performance.now(); invalidate(); },
         onCard: () => postcard(),
         onLeave(at) {
           drive = null;
