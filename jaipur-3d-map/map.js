@@ -152,6 +152,7 @@ async function create({ tapped, watch, params, onFail }) {
   let open; // the street can be ready, or fail, before the rest of this function has run
   const opened = new Promise((done) => { open = done; }), later = (f) => (...a) => opened.then(() => f(...a));
   const DRIVES = real && document.documentElement.dataset.drive !== 'off' && !HIDDEN.has('hawa-mahal');
+  const CRASHES = document.documentElement.dataset.crash !== 'off';
   const LIVELY = real && document.documentElement.dataset.street !== 'off' && !HIDDEN.has('hawa-mahal');
   const TALKS = real && document.documentElement.dataset.talk !== 'off' && !HIDDEN.has('hawa-mahal');
   const stretch = real && !HIDDEN.has('hawa-mahal') ? builder.createStretch({ renderer, phone, onReady: later(stretchReady), onPhoto: later(() => { shadowStale = true; invalidate(); }), onError: later(streetFailed) }) : null;
@@ -591,7 +592,7 @@ async function create({ tapped, watch, params, onFail }) {
       nav.lock(true);
       $('#map').classList.add('playing');
       drive = await createDrive({
-        box: $('#drive'), stretch, street, camera, canvas, nav, crowd, phone, touch: () => $('#map').classList.contains('touch'), traffic: life.traffic, reduced, announce, wake: () => { lastMove = performance.now(); invalidate(); },
+        crash: CRASHES, box: $('#drive'), stretch, street, camera, canvas, nav, crowd, phone, touch: () => $('#map').classList.contains('touch'), traffic: life.traffic, reduced, announce, wake: () => { lastMove = performance.now(); invalidate(); },
         onCard: () => postcard(),
         onLeave(at) {
           drive = null;
