@@ -1,0 +1,27 @@
+// Where stalls can stand, in the order a ride comes by. Written by tools/3d-tiles/place-footpath.mjs from the street's own ground.
+// u, v: the middle, h: where it looks, deep and long: the room there is, s: where on the route. ledge: how high the shop's step behind it is, back: metres to it
+export const PLACES = [
+  { u: 109.5, v: 12.5, h: -1.571, deep: 2.3, long: 4.2, s: 506.004, ledge: 0, back: 1.25 },
+  { u: 96, v: 14.5, h: -1.571, deep: 1.5, long: 3.4, s: 519.507, ledge: 0, back: 0.85 },
+  { u: 60, v: 15.25, h: -1.571, deep: 2.3, long: 4.2, s: 555.63, ledge: 0, back: 1.25 },
+  { u: -24, v: 44.5, h: -1.571, deep: 2.3, long: 4.2, s: 634.284, ledge: 0, back: 1.25 },
+  { u: -40, v: 38.25, h: 1.571, deep: 1.4, long: 2.6, s: 644.898, ledge: 0, back: 0.8 },
+  { u: -55, v: 11.25, h: -1.571, deep: 2.3, long: 4.2, s: 685.037, ledge: 0.35, back: 1.25 },
+  { u: -65, v: -16.5, h: 1.571, deep: 1.2, long: 2.6, s: 63.893, ledge: 0, back: 0.7 },
+  { u: -53.5, v: -21.75, h: 0, deep: 2.3, long: 4.2, s: 75.519, ledge: 0, back: 1.25 },
+  { u: 53.5, v: -23.75, h: 3.142, deep: 2.3, long: 4.2, s: 193.779, ledge: 0, back: 1.25 },
+  { u: 54, v: -38, h: 3.142, deep: 1.2, long: 2.6, s: 194.173, ledge: 0.35, back: 0.7 },
+  { u: 67, v: -20, h: 1.571, deep: 2.3, long: 4.2, s: 207.37, ledge: 0.8, back: 1.25 },
+  { u: 86.5, v: -15.5, h: 1.571, deep: 2.3, long: 4.2, s: 226.931, ledge: 0, back: 1.25 },
+  { u: 99.5, v: -21.5, h: 1.571, deep: 2.3, long: 4.2, s: 239.967, ledge: 0, back: 1.25 },
+  { u: 111.5, v: -15.5, h: 1.571, deep: 2.3, long: 4.2, s: 251.948, ledge: 0, back: 1.25 },
+  { u: 123.5, v: -19.5, h: 1.571, deep: 2.3, long: 4.2, s: 263.95, ledge: 0.8, back: 1.25 },
+  { u: 140.5, v: -19.5, h: 1.571, deep: 2.3, long: 4.2, s: 280.958, ledge: 0.8, back: 1.25 },
+  { u: 153, v: -19.25, h: 1.571, deep: 2.3, long: 4.2, s: 293.535, ledge: 0, back: 1.25 },
+  { u: 166, v: -19.25, h: 1.571, deep: 2.3, long: 4.2, s: 306.588, ledge: 0, back: 1.25 },
+  { u: 188.5, v: -19, h: 1.571, deep: 2.3, long: 4.2, s: 329.019, ledge: 0.8, back: 1.25 },
+  { u: 205.5, v: -18.75, h: 1.571, deep: 2.3, long: 4.2, s: 345.839, ledge: 0, back: 1.25 },
+  { u: 218, v: -19, h: 1.571, deep: 1.9, long: 3, s: 358.138, ledge: 0.8, back: 1.05 },
+  { u: 234, v: -18.5, h: 1.571, deep: 2.3, long: 4.2, s: 371.611, ledge: 0.8, back: 1.25 },
+  { u: 203.5, v: 9.75, h: -1.571, deep: 2.3, long: 4.2, s: 412.069, ledge: 0, back: 1.25 },
+];
