@@ -6,9 +6,8 @@ import { createRide, KINDS, FAST, BAY } from './ride.js';
 import { createSway } from './sway.js';
 import { createWreck } from './wreck.js';
 import FARES from './fares.js';
-import { createCompany } from './company.js';
+import { createCompany, STALLS } from './company.js';
 import { createParked } from './parked.js';
-import { takeBikes } from '../footpath/bike-shapes.js';
 import { createWish, TIP } from './wishes.js';
 import { levels, LEVELS } from './levels.js';
 
@@ -31,7 +30,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
   const worldTurn = (h) => { const [x, z] = street.world(Math.cos(h), Math.sin(h)), [x0, z0] = street.world(0, 0); return Math.atan2(-(x - x0), -(z - z0)) * 180 / Math.PI; };
   const facing = (h) => (worldTurn(h) + 180) * Math.PI / 180; // for somebody on foot
   lent.group.add(group);
-  const company = await createCompany({ street: crash, route, group, phone, calm: still, hour, busy: clamp(traffic, 0, 1), keep: createRide({ route, rnd: Math.random, many: 0 }).keep, site: street, ground: shapes, fights: (kind) => levels.fights(kind) }), fight = company.fight;
+  const company = await createCompany({ street: crash, route, group, phone, calm: still, hour, busy: clamp(traffic, 0, 1), keep: createRide({ route, rnd: Math.random, many: 0 }).keep, site: street, ground: shapes, fights: (kind) => levels.fights(kind), bikes: { meshes: stretch.group.children.filter((m) => /ikes/.test(m.userData.layer ?? '')), standing: stretch.standing } }), fight = company.fight;
 
   /* ---------- what is drawn ---------- */
   const matrix = new Matrix4(), ONE = new Matrix4(), fleet = {};
@@ -75,14 +74,13 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
   /* ---------- a ride ---------- */
   let ride, fare, wish, person, stage, told, gone = false, clock = 0, rested = 0, shown = 0, lines = [];
   const eye = { back: 6, up: 0, low: 0, gone: 9, first: true }; // up: 0 on the road to 1 off it, where it looks from higher up. low: metres it is lower, under an awning
-  const ground = crash ? { room: (u, v) => street.walk.room(...street.world(u, v)), height: (u, v) => street.walk.height(...street.world(u, v)), solid: (u, v, y) => { const [x, z] = street.world(u, v); return street.wall(x, y, z); } } : null; // where you can drive: wherever one can walk
-  const scooters = crash ? takeBikes({ meshes: stretch.group.children.filter((m) => /ikes/.test(m.userData.layer ?? '')), standing: stretch.standing }) : null, parked = scooters && createParked({ ground, list: scooters.list, rnd: Math.random, calm: still }); // the parked scooters: they fall
+  const ground = crash ? { room: (u, v) => street.walk.bare(...street.world(u, v)), height: (u, v) => street.walk.height(...street.world(u, v)), solid: (u, v, y) => { const [x, z] = street.world(u, v); return street.wall(x, y, z); } } : null; // where you can drive: wherever one can walk
+  const open = company.footpath ? createParked({ ground, list: company.footpath.bikes.bikes }) : ground; // the parked scooters are no wall: they fall
   let sway;
   const SEAT = -0.62, DOOR = 1.15; // metres behind the middle, and to the kerb side
   function begin() {
-    ride = createRide({ route, rnd: Math.random, many, crash, calm: still, aboard: crash && manual, ground: parked?.ground ?? ground });
-    parked?.bikes.reset(); scooters?.reset();
-    wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0];
+    ride = createRide({ route, rnd: Math.random, many, crash, calm: still, aboard: crash && manual, ground: open });
+    wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0]; run = null;
     sway = createSway({ still });
     { const open = crash ? FARES.filter((f) => levels.rides(f.who)) : FARES; fare = open[turnOf++ % open.length]; } // who gets in yet
     company.begin(ride.stage === 'ride' ? fare.who : null, crash ? levels.level : undefined); best = fought = null; fighting = false; box.classList.remove('fighting'); fastFor = 0; lastFast = -99; company.said.length = 0; pending = null; spoke = {}; opening = clock + 4.5; note.hidden = false; wish = crash ? createWish(fare.who) : null; meter.hidden = true; rests = false;
@@ -117,12 +115,12 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
   let best = null, fastFor = 0, lastFast = -99, rests = false, fought = null, fighting = false; // best: the line of the ride for the card at the end. fought: how the fight went, if there was one. fighting: whether one is on the screen
   let pending = null, spoke = {}, opening = 0; // pending: about the street, and somebody is still speaking: in a moment. spoke: when a small thing last had a line. opening: until when only the note about the jokes is there
   const MATTERS = { 'convoy-gap': 9, won: 6, lost: 6, crash: 4, wish: 4, start: 4, broke: 3, bump: 1.5 }, ALWAYS = new Set(['convoy-gap', 'won', 'lost', 'wish', 'start']); // always: whatever else is being said
-  const STREET = /^(cow|baraat|convoy|pothole|scooter|erickshaw|monkey|ambulance)/, SELDOM = { bump: 14, near: 9, speeding: 20, still: 8 }; // what happens on the street comes before crashes and bumps. seldom: seconds until such a thing has a line again
+  const STREET = /^(cow|baraat|convoy|pothole|scooter|erickshaw|monkey|ambulance|footpath)/, ASIDE = /^footpath-(dive|hang|fist|sari|last-pot|chappal|hen|uncle|scooter)$/, SELDOM = { bump: 14, near: 9, speeding: 20, still: 8, 'footpath-dive': 12, 'footpath-fist': 12, 'footpath-scooter': 9 }; // what happens on the street comes before crashes and bumps. seldom: seconds until such a thing has a line again
   // The one place for everything that happens. Whoever wants to speak does, unless somebody just did
   function react(moment, facts = {}) {
-    const street = STREET.test(moment), matters = MATTERS[moment] ?? (street ? (moment.includes('-') ? 4.5 : 5) : 1), busy = lines.length > 0 || !words.hidden;
+    const street = STREET.test(moment) && !ASIDE.test(moment), matters = MATTERS[moment] ?? (street ? (moment.includes('-') ? 4.5 : 5) : 1), busy = lines.length > 0 || !words.hidden;
     const quiet = !!facts.quiet || (!ALWAYS.has(moment) && (ride.stage === 'done' || clock < opening || clock - (spoke[moment] ?? -99) < (SELDOM[moment] ?? 0) || (busy ? matters <= lastSaid[1] : false) || clock - lastSaid[0] < (matters > lastSaid[1] ? 0.8 : street ? 2 : 4)));
-    if (quiet && street && !facts.quiet) { if (!pending || matters >= pending.matters) pending = { moment, matters, until: clock + 5 }; return; } // counted when it is said
+    if (quiet && street && !facts.quiet) { const last = pending; if (!pending || matters >= pending.matters) pending = { moment, matters, until: clock + 5 }; else unsaid({ moment }); if (last && last !== pending) unsaid(last); return; } // counted when it is said
     const all = company.react(moment, { ...facts, victim: facts.victim?.key ?? facts.victim, quiet });
     if (!all.length) return;
     spoke[moment] = clock;
@@ -130,6 +128,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
     if (matters > 1 && !/start|wish|convoy/.test(moment) && matters >= (best?.matters ?? 0)) best = { ...all[0], matters };
     next();
   }
+  const unsaid = ({ moment }) => { if (/^footpath/.test(moment)) company.react(moment, { quiet: true }); }; // a stall nobody had time for still counts
   // The next line in the box: who says it, what, and what it means
   function next() {
     const l = lines.shift(); words.hidden = !l; if (!l) return;
@@ -159,19 +158,24 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
       if (e.what === 'still') react('still', { ...facts, seconds: 6 });
     }
   }
-  // Into the parked scooters, and one takes the next one down
-  let clanged = 0;
-  function toppled(dt) {
-    const { me } = ride, { bikes } = parked; bikes.step(dt, me); me.speed *= bikes.left;
-    if (bikes.moving.length) scooters.move(bikes.moving);
-    if (bikes.left < 1) wreck.jolt(Math.abs(me.speed) * 0.4, [1, 0.3], 0.2);
-    for (const { u, v } of bikes.costs) wreck.puff([u, v], 4, true, 2);
-    if (bikes.heard.length && clock - clanged > 0.12) { clanged = clock; const { u, v } = bikes.heard[0]; company.hear('steel', { side: clamp(((v - me.v) * Math.cos(me.h) - (u - me.u) * Math.sin(me.h)) / 9, -0.9, 0.9) }); }
+  // What went down on the footpath since the last frame (footpath/): a stall is a hit like any other, a scooter a smaller one
+  let run = null; // { name, sum, until }: what is on the screen about it, while more of it falls
+  function smashed() {
+    const { me } = ride, all = company.broke.splice(0), fast = Math.abs(me.speed), { broken } = ride.score, hit = company.hits.splice(0), fell = all.filter((c) => c.kind === 'scooter');
+    for (const kind of hit) {
+      const name = STALLS[kind]; broken[name] = (broken[name] ?? 0) + 1; run = { name, sum: 0, until: clock + 3 };
+      wreck.puff([me.u + Math.cos(me.h) * HALF.long, me.v + Math.sin(me.h) * HALF.long], 14, true, 3); wreck.jolt(Math.min(9, fast) * 0.7, [1, 0.3], 0.4); if (!still) hold = 0.05;
+      if (ride.stage === 'ride' && told.has('wish')) wish?.happened('bump', fast);
+    }
+    if (fell.length) { broken.scooter = (broken.scooter ?? 0) + fell.length; wreck.jolt(fast * 0.4, [1, 0.3], 0.2); if (!run || clock > run.until) run = { name: 'scooters', sum: 0, until: clock + 3 }; }
+    for (const { u, v } of all.slice(0, 6)) wreck.puff([u, v], 4, true, 2);
+    if (!all.length && !hit.length) return;
+    if (run && clock < run.until) { run.sum += all.reduce((n, c) => n + c.cost, 0); const text = `${run.name[0].toUpperCase()}${run.name.slice(1)}!${run.sum ? ` ₹${run.sum}` : ''}`; if (hit.length || fell.length) show(text, true); else { pop.textContent = text; popped = Math.max(popped, 0.8); } }
   }
   // What people say about the street, and about how fast you go
   function around(dt, now) {
     for (const { moment } of company.said.splice(0)) react(moment);
-    if (pending && clock > pending.until) pending = null; else if (pending && words.hidden && clock - lastSaid[0] > 2) { const { moment } = pending; pending = null; react(moment); }
+    if (pending && clock > pending.until) { unsaid(pending); pending = null; } else if (pending && words.hidden && clock - lastSaid[0] > 2) { const { moment } = pending; pending = null; react(moment); }
     if (!note.hidden && ride.stage !== 'pickup' && clock > opening) note.hidden = true;
     const { me } = ride;
     fastFor = me.speed > 11 && ride.stage === 'ride' ? fastFor + dt : 0;
@@ -195,12 +199,12 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
     bar.style.transform = `scaleX(${wish.value.toFixed(3)})`;
   }
   const rupees = (n, sign = false) => `${n < 0 ? '-' : sign ? '+' : ''}₹${Math.abs(n)}`;
-  const MANY = { mango: 'mangoes', tomato: 'tomatoes' }, some = (n, one) => `${n} ${n === 1 ? one : MANY[one] ?? `${one}s`}`;
+  const MANY = { mango: 'mangoes', tomato: 'tomatoes', 'stack of crates': 'stacks of crates' }, some = (n, one) => `${n} ${n === 1 ? one : MANY[one] ?? `${one}s`}`;
   // For the card at the end: near misses, crashes and what is broken
   function tally() {
     const { near, best: row, points, crashes, bumps, broken } = ride.score, { dents, bar, roof } = wreck?.damage ?? {};
-    if (!near && !crashes && !bumps && !Object.keys(broken).length && !fought) return [];
-    const rows = [['Earned', rupees(METER + points)], ...(fought ? [['The fight', fought.left ? `drove off from ${fought.name}` : `${fought.won ? 'won against' : 'lost to'} ${fought.name}, ${rupees(fought.rupees, true)}`]] : []), ['Near misses', near ? `${near}${row > 1 ? `, best row ${row}` : ''}` : 'none'], ['Crashes', `${crashes || 'none'}${bumps ? ` and ${some(bumps, 'bump')}` : ''}`], ['Knocked over', Object.entries(broken).map(([name, n]) => some(n, name)).join(', ') || 'nothing'], ['Your auto', roof ? 'roof loose, back bar hanging, many dents' : bar ? 'back bar hanging, dents' : dents ? 'a dent' : 'not a scratch']];
+    if (!near && !crashes && !bumps && !Object.keys(broken).length && !fought && !company.bill) return [];
+    const rows = [['Earned', rupees(METER + points)], ...(fought ? [['The fight', fought.left ? `drove off from ${fought.name}` : `${fought.won ? 'won against' : 'lost to'} ${fought.name}, ${rupees(fought.rupees, true)}`]] : []), ['Near misses', near ? `${near}${row > 1 ? `, best row ${row}` : ''}` : 'none'], ['Crashes', `${crashes || 'none'}${bumps ? ` and ${some(bumps, 'bump')}` : ''}`], ...(company.bill ? [['Damage', `${rupees(company.bill)}, and they all know your number`]] : []), ['Knocked over', Object.entries(broken).map(([name, n]) => some(n, name)).join(', ') || 'nothing'], ['Your auto', roof ? 'roof loose, back bar hanging, many dents' : bar ? 'back bar hanging, dents' : dents ? 'a dent' : 'not a scratch']];
     return [make('dl', { className: 'tally' }, ...rows.flatMap(([a, b]) => [make('dt', { textContent: a }), make('dd', { textContent: b })]))];
   }
   // The passenger: at the kerb, getting in, on the back seat, getting out
@@ -254,7 +258,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
     let_go();
     { const r = fight.take(); if (r) settle(r); }
     for (const mood of wish?.news.splice(0) ?? []) { if (mood === 'won') ride.score.points += TIP; if (manual) company.react(mood, { quiet: true }); }
-    const end = company.react(ride.score.crashes ? 'arriveBad' : 'arriveGood', { fare: METER + ride.score.points }).at(-1) ?? { text: fare.end, name: fare.name }, [sign] = company.react('headline');
+    const end = company.react(ride.score.crashes || company.bill ? 'arriveBad' : 'arriveGood', { fare: METER + ride.score.points }).at(-1) ?? { text: fare.end, name: fare.name }, [sign] = company.react('headline');
     const quote = (l) => make('p', { className: 'quote' }, make('b', { textContent: `${l.name}: ` }), make('span', { textContent: l.text, lang: l.meaning ? 'hi-Latn' : 'en' }), ...(l.meaning ? [make('i', { textContent: l.meaning })] : []));
     const gain = crash ? levels.earn(METER + ride.score.points) : null, grade = gain ? [rank(gain)] : []; // the rupees of this ride go on the level
     company.over(); company.hear(wish?.state === 'won' ? 'tip' : 'coins'); company.voice(end); lines = []; words.hidden = true; box.classList.remove('fighting');
@@ -433,7 +437,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
     group.removeFromParent();
     for (const m of Object.values(fleet)) m.dispose();
     bay.geometry.dispose(); bay.material.dispose();
-    wreck?.dispose(); scooters?.reset();
+    wreck?.dispose();
     for (const m of pieces) { if (!wreck || m !== pieces[0]) m.geometry.deleteAttribute('position'); m.dispose(); m.geometry.dispose(); }
     company.leave();
     lent.back();
@@ -455,7 +459,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
     leave,
     begin,
     focus: () => (box.querySelector('h2') ?? brake).focus({ preventScroll: true }),
-    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get manual() { return manual; }, choose, get hand() { return hand(); }, get sway() { return sway; }, get wreck() { return wreck; }, route, company, levels, ground: parked?.ground ?? ground,
+    get ride() { return ride; }, get person() { return person; }, get many() { return many; }, get manual() { return manual; }, choose, get hand() { return hand(); }, get sway() { return sway; }, get wreck() { return wreck; }, route, company, levels, ground: open,
     // For a postcard: you across the road from Hawa Mahal, where the auto has stopped
     get you() { const { u, v } = street.STANDS.hawa, [x, z] = street.world(u, v); return { x, y: street.floor(x, z), z }; },
     get turn() { return street.STANDS.hawa.turn; },
@@ -472,8 +476,8 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
       // Nothing moves any more a while after the ride, or when you stand and do nothing in manual
       const idle = manual && Math.abs(me.speed) < 0.01 && !now.gas && !now.brake && !now.halt && !now.steer && !thumb && /pickup|ride/.test(was);
       rested = (was === 'done' || idle) && !held && !fight.due ? rested + dt : 0;
-      if (!held && clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) { const step = Math.min(left, 0.026); const { boxes, more } = was === 'done' ? { boxes: [], more: {} } : company.step(step, me, ride.cars); ride.step(step, now, people, boxes, more); if (parked && manual) toppled(step); }
-      if (wreck) happened();
+      if (!held && clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) { const step = Math.min(left, 0.026); const { boxes, more } = was === 'done' ? { boxes: [], more: {} } : company.step(step, me, ride.cars, sway.view); ride.step(step, now, people, boxes, more); }
+      if (wreck) { smashed(); happened(); }
       company.fighting(dt, me, ride.stage);
       if (fight.holds !== fighting) { // it begins: nothing of the ride is on the screen. It ends, maybe by a key between two frames: the bill stays a moment, so nobody talks over it
         fighting = fight.holds; box.classList.toggle('fighting', fighting); hooting(false); // what you hold stays held: gas kept down through it drives on
