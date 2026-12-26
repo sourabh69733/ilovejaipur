@@ -122,10 +122,11 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
         [, o.s, o.d] = best[0] > was - 0.004 ? best : [0, s, d]; place(o);
       }
     }
-    crash?.tumble(dt, !wild || !/pickup|ride/.test(stage));
+    if (wild) rough = true; else if (rough && crash.quiet) rough = false; // in automatic the traffic is left alone, once it has sorted itself out
+    if (rough) crash.tumble(dt, !wild || !/pickup|ride/.test(stage));
   }
   const events = [], score = { near: 0, row: 0, best: 0, points: 0, crashes: 0, bumps: 0, broken: {} };
-  let settling = false, idle = 0, against = 0, held_up = 0, shove = 0, slip = 0, from = [0, 0, 0], lastCrash = -9;
+  let settling = false, rough = false, idle = 0, against = 0, held_up = 0, shove = 0, slip = 0, from = [0, 0, 0], lastCrash = -9;
   function emit(what, more = {}) { // what happened, for drive.js to show and say
     const now = crash.time;
     if (what === 'near') { score.near++; score.row++; score.best = Math.max(score.best, score.row); more.points = 10 * score.row; more.row = score.row; score.points += more.points; }

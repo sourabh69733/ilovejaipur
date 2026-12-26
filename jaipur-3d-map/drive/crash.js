@@ -82,7 +82,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
     // The vehicles that were hit: they slide, push others, and stand. safe: you are not driving in manual, so you are not moved
     tumble(dt, safe) {
       clock += dt;
-      if ((looked += dt) > 0.25) { looked = 0; for (const [i, o] of cars.entries()) for (let j = i + 1; j < cars.length; j++) if (near(o, cars[j]) && !(o.soft && cars[j].soft) && contact(box(o), box(cars[j]))) o.soft = cars[j].soft = 2; }
+      if (!safe && (looked += dt) > 0.25) { looked = 0; for (const [i, o] of cars.entries()) for (let j = i + 1; j < cars.length; j++) if (near(o, cars[j]) && !(o.soft && cars[j].soft) && contact(box(o), box(cars[j]))) o.soft = cars[j].soft = 2; }
       for (const o of cars) {
         o.flee = Math.max(0, o.flee - dt); o.pushed = Math.max(0, (o.pushed ?? 0) - dt / 2);
         if (o.loose) {
@@ -108,6 +108,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
         if (fence(o) || moved) onRoute(o);
       }
     },
+    get quiet() { return !cars.some((o) => o.loose || o.shaken || o.soft); }, // everybody drives on as before
     // You have moved. shove: you have been held up for a while, so everything gives way. slip: that did not help either, so for a moment nothing is in your way. Whoever is on foot is in ride.js
     mine(dt, shove, backing, slip) {
       if (shove) { const off = shortest(me.h - route.at(me.s)[2]), left = shortest((Math.abs(off) > Math.PI / 2 ? Math.PI : 0) - off); if (Math.abs(left) > 0.3) me.h += Math.sign(left) * 1.8 * dt; } // and it turns to where there is room
