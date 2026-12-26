@@ -4,7 +4,7 @@
 // another or off the road, that nobody on foot is touched, and that you can still get there. With off as the last word it drives
 // manual as it is with data-crash="off", which touches nothing.
 // Then it steers it as people do and measures how much it sways.
-//   node tools/3d-tiles/drive-rides.mjs [rides of each kind, 40 if left out] [only these: names with a ; between them, sway for the steering]
+//   node tools/3d-tiles/drive-rides.mjs [rides of each kind, 40 if left out] [only these: names with a ; between them, sway for the steering, in the way for what comes from outside]
 // The kinds do not depend on each other, so a long run goes faster as several of these at the same time.
 // The same rides in a browser, with the real crowd, the camera and the walls: node tools/3d-tiles/check-drive.mjs
 import { createRoute, shortest, HALF } from '../../jaipur-3d-map/drive/route.js';
@@ -82,6 +82,34 @@ for (const name of names) {
   const mid = (l) => l.sort((x, y) => x - y)[Math.floor(l.length / 2)];
   console.log(`${name.padEnd(18)}${`${mid(times).toFixed(0)} (${times[0].toFixed(0)}-${times.at(-1).toFixed(0)})`.padEnd(13)}${mid(speeds).toFixed(0).padEnd(6)}${(brakes / many).toFixed(1).padEnd(15)}${`${least.toFixed(2)} m`.padEnd(11)}${`${still.toFixed(1)} s`.padEnd(14)}${wild ? sum.map((n) => (n / many).toFixed(1)).join(', ') : ''}${[...problems.values()].map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
   bad += problems.size;
+}
+
+/* ---------- something else on the road: boxes from outside ---------- */
+// A cow and a procession, which are only stopped at, and a cart that is hit. Each comes when you are near and there is room, and goes after a while
+if (CRASHES && (!only || only.includes('in the way'))) {
+  const THINGS = [{ at: 640, kind: 'cow', d: -1.2, turn: 1.2, long: 1.1, wide: 0.4, soft: true }, { at: 720, kind: 'baraat', d: 0, turn: 0, long: 4, wide: 2.6, soft: true }, { at: 860, kind: 'cart', d: 1, turn: 0.3, long: 1, wide: 0.6, soft: false }, { at: 960, kind: 'cow', d: 0.6, turn: 1.6, long: 1.1, wide: 0.4, soft: true }];
+  console.log(`\n${'in the way of'.padEnd(18)}seconds  stopped at  crashed into`);
+  for (const [name, f] of Object.entries({ ...DRIVERS, ...MANUAL }).filter(([n]) => ['hands off', 'zigzag', 'sensible', 'gas, no steering', 'gas, zigzag'].includes(n))) {
+    const problems = new Map(), times = []; let stopped = 0, hit = 0;
+    for (let seed = 1; seed <= many; seed++) {
+      let k = seed * 7919, t = 0; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; }, wrong = (what) => { if (!problems.has(what)) problems.set(what, `${what} (seed ${seed}, at ${ride.me.s.toFixed(0)} m)`); };
+      const ride = createRide({ route, rnd, many: [20, 40, 56][seed % 3], crash: true }), { me, cars } = ride, left = THINGS.map((o) => { const s = route.wrap(o.at), [u, v, h] = route.at(s, o.d); return { ...o, u, v, h: h + o.turn, s, until: null, deep: 0 }; }), mind = {}, manual = !!MANUAL[name], dt = 1 / 60;
+      while (ride.stage !== 'done' && t < 600) {
+        for (const o of left) if (o.until === null && Math.abs(route.ahead(me.s, o.s)) < 45 && route.ahead(me.s, o.s) > 12 && cars.every((q) => gapOf(ride.box(q), ride.box(o)) > 4)) o.until = t + 14;
+        const now = left.filter((o) => o.until > t);
+        ride.step(dt, manual ? { manual: true, ...f(t, rnd, ride, mind) } : f(t, rnd, ride), [], now.map(({ u, v, h, long, wide, kind, soft }) => ({ u, v, h, long, wide, kind, soft })));
+        for (const e of ride.events.splice(0)) { if (e.what === 'stopped') stopped++; if (e.o?.kind === 'cart') hit++; }
+        t += dt;
+        for (const o of now) {
+          const g = gapOf(ride.box(me), ride.box(o)); if (g < (manual ? -0.15 : 0)) wrong(`you are in the ${o.kind}`);
+          o.deep = cars.some((q) => gapOf(ride.box(q), ride.box(o)) < -0.15) ? o.deep + dt : 0; if (o.deep > (o.soft ? 0.5 : 2)) wrong(`a vehicle is in the ${o.kind}`);
+        }
+      }
+      if (ride.stage !== 'done') wrong('does not get there'); times.push(t);
+    }
+    bad += problems.size;
+    console.log(`${name.padEnd(18)}${times.sort((a, b) => a - b)[many >> 1].toFixed(0).padEnd(9)}${(stopped / many).toFixed(1).padEnd(12)}${(hit / many).toFixed(1)}${[...problems.values()].map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
+  }
 }
 
 /* ---------- how much it sways, 60 frames a second ---------- */
