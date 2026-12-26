@@ -7,7 +7,7 @@ export const manualDrivers = (route) => {
   const sensible = (ride, { pass = 0, to = null } = {}) => {
     const { me } = ride, at = me.s + 3 + me.speed * 0.7, [a, b] = route.sides(at), near = ride.rest < 30 && !pass;
     if (Math.cos(me.off ?? 0) < 0.2) return { steer: me.off > 0 ? -1 : 1, gas: me.speed < 3 }; // thrown round: turn back first
-    if (ride.rest < -2.6 && ride.rest > -26 && !pass) return { steer: me.speed > 0.05 ? 0 : clamp((me.off ?? 0) * 3, -1, 1), brake: true }; // past it: straight back
+    if (ride.late && !pass) return { steer: clamp((me.off ?? 0) * -2, -1, 1), halt: true }; // past it: anywhere will do
     const { back = 0, still = 0 } = again.get(ride) ?? {};
     if (!pass && back) { again.set(ride, { back: ride.rest > 9 || still > 700 ? 0 : 1, still: still + 1 }); return { steer: clamp((me.off ?? 0) * 3, -1, 1), brake: true }; }
     if (!pass && Math.abs(me.speed) < 0.1 && Math.abs(ride.rest) < 5 && !me.inBay) again.set(ride, { back: still > 60 ? 1 : 0, still: still > 60 ? 0 : still + 1 });
@@ -29,10 +29,10 @@ export const manualDrivers = (route) => {
   const drivers = {
     sensible: (t, r, ride) => sensible(ride),
     'stands in the way': (t, r, ride) => { const { me } = ride; return ride.stage === 'ride' && t > 40 && t < 62 ? { steer: 0, halt: true } : sensible(ride, { to: 0.1 }); },
-    'drives past both': (t, r, ride, mind) => { // a little past the first one, then on round; past the second one, then back
+    'drives past both': (t, r, ride, mind) => { // far past the first one, so that somebody has to run, and a little past the second
       const k = ride.stage === 'pickup' ? 'one' : 'two';
       if (ride.rest < 12 && ride.rest > 0) mind[k] ??= 'past';
-      if (mind[k] === 'past' && (k === 'one' ? ride.rest > 60 : ride.rest < -9)) mind[k] = 'done';
+      if (mind[k] === 'past' && ride.rest < (k === 'one' ? -70 : -9)) mind[k] = 'done';
       return sensible(ride, { pass: mind[k] !== 'done' && (mind[k] === 'past' || ride.rest < 40) ? 1 : 0 });
     },
   };
