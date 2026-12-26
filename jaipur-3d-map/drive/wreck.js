@@ -68,7 +68,7 @@ export function createWreck({ phone, still, group, mine, geometry }) {
     jolt(fast, from) {
       if (still) return;
       const k = Math.min(fast, 12);
-      rolls -= from[1] * k * 0.16; pitches += from[0] * k * 0.11; lifts += k * 0.09;
+      rolls -= from[1] * k * 0.34; pitches += from[0] * k * 0.22; lifts += k * 0.16;
       if (fast > 5) shake = Math.max(shake, clamp(fast / 11, 0.4, 1));
     },
     step(dt) {
