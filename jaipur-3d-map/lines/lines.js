@@ -1,34 +1,49 @@
-// Picks what somebody says on a ride. The writing is in passengers.js, driver.js, street.js and painted.js, the lines a native
-// speaker has to look at in unsure.js, and tools/3d-tiles/check-lines.mjs checks them all.
+// Who says what on a ride, and what they remember of it. The writing is in passengers.js, driver.js, street.js and painted.js,
+// what depends on the ride so far in memory.js, two people talking in exchanges.js, and the lines a native speaker has to look at
+// in unsure.js. tools/3d-tiles/check-lines.mjs checks them all.
 //
-//   const lines = createLines({ mode: 'full', rnd });
-//   lines.pick('nearMiss', 'aunty')  // { text, meaning, horn }, or null if they have nothing to say to that
-//   lines.pick('headline', 'wreck')  // or 'clean'
-//   lines.pick('any', 'slogans')     // a slogan goes with any moment
-//   lines.mode = 'shareef';          // clean from now on
+//   const lines = createLines({ mode: 'full', rnd }); // one for the whole visit: the next ride has new lines, and they remember you
+//   lines.begin('aunty');                             // a ride: counts from nothing
+//   lines.react('crash', { victim: car });            // [{ who, text, meaning, horn }], one or two, or none: nobody speaks
+//   lines.react('arriveBad', { fare: 180 });          // the end: what it came to, the fare, and the last word. Three
+//   lines.ride                                        // the counts: hits, crashes, bumps, near, fruit, cows, swears, stood
+//   lines.pick('nearMiss', 'aunty')                   // one line of one person, { text, meaning, horn }, or null
+//   lines.pick('headline', 'wreck')                   // or 'clean'. And pick('any', 'slogans')
+//   lines.mode = 'shareef';                           // clean from now on
+//
+// facts, all of them optional: victim, whoever was hit or nearly hit, anything that is the same thing the next time, or null if it
+// was a kerb and there is nobody to shout. seconds, how long you have stood since the last 'still'. what, for 'broke': what was knocked over. fare. around, who of 'uncles' and 'constable'
+// is near enough to speak: leave it out if both are.
+// A moment is one of MOMENTS, or what drive/ and events/ call it: 'near', 'broke', 'convoy', 'cow-horn', 'monkey-fare'...
 //
 // horn is [from, to] in the text, to not included: text.slice(from, to) is the word a horn may land on. Or null.
-// One createLines for the whole visit: then the next ride has new lines too. Nothing is said twice until a group runs out.
 import { rider, aunty, office, student, groom, tourist } from './passengers.js';
 import { driver } from './driver.js';
 import { others, seller, constable, uncles } from './street.js';
 import { slogans, headlines } from './painted.js';
+import { memory, ending } from './memory.js';
+import { exchanges } from './exchanges.js';
 
 export const COMMON = ['start', 'nearMiss', 'bump', 'crash', 'fruit', 'wrongSide', 'still', 'speeding', 'arriveGood', 'arriveBad', 'headline'];
-export const RARE = ['cow', 'baraat', 'vip', 'pothole', 'erickshaw', 'haggle', 'quit'];
+export const RARE = ['cow', 'baraat', 'vip', 'pothole', 'erickshaw', 'monkey', 'scooter', 'haggle', 'quit'];
 export const MOMENTS = [...COMMON, ...RARE];
 export const PASSENGERS = ['aunty', 'office', 'student', 'groom', 'tourist'];
 
-// Whose lines they use, the first ones first. The tourist has only their own
+// Whose lines they use, the first ones first. The tourist has only their own, and the aunty borrows nothing with swearing in it
+const clean = (voice) => Object.fromEntries(Object.entries(voice).map(([moment, { both }]) => [moment, { both }]));
 export const WHO = {
-  aunty: [aunty, rider], office: [office, rider], student: [student, rider], groom: [groom, rider], tourist: [tourist],
+  aunty: [aunty, clean(rider)], office: [office, rider], student: [student, rider], groom: [groom, rider], tourist: [tourist],
   driver: [driver], others: [others], seller: [seller], constable: [constable], uncles: [uncles], slogans: [slogans],
   clean: [{ headline: headlines.clean }], wreck: [{ headline: headlines.wreck }],
 };
 
-function read([marked, meaning]) {
+// Swearing, in Hindi: to count it
+export const SWEARS = /bhenchod|madarchod|chuti(?:ya|ye)|bhosdi\w*|la[uv]d[aeu]\w*|\blod[eua]\b|gaand|jhaatu|chud\w*|\bchod\b|hara+m\w*|\bsaal[ae]\b|kamin[ea]|kutte ke|\bghanta\b|\bphat(?:i|\s)|\bpel diya/gi;
+export const swearsIn = (text) => text.match(SWEARS)?.length ?? 0;
+
+function read([marked, meaning, not = '']) {
   const from = marked.indexOf('['), to = marked.indexOf(']') - 1;
-  return { text: marked.replace(/[[\]]/g, ''), meaning, horn: from < 0 ? null : [from, to] };
+  return { text: marked.replace(/[[\]]/g, ''), meaning, horn: from < 0 ? null : [from, to], not: not.split(' ') };
 }
 const ready = new Map(); // a group as it is written, and its lines as they are said
 function lines(group, mode) {
@@ -42,26 +57,135 @@ export function linesFor(moment, who, mode = 'full') {
   if (!Object.hasOwn(WHO, who)) throw new Error(`Nobody is called ${who}`);
   if (moment !== 'any' && !MOMENTS.includes(moment)) throw new Error(`No moment is called ${moment}`);
   if (mode !== 'full' && mode !== 'shareef') throw new Error(`No mode is called ${mode}`);
-  return WHO[who].map((voice) => voice[moment] ?? voice.any).filter(Boolean).map((group) => lines(group, mode)).filter((list) => list.length);
+  return WHO[who].map((voice) => voice[moment] ?? voice.any).filter(Boolean).map((group) => lines(group, mode).filter((l) => !l.not.includes(who))).filter((list) => list.length);
 }
 
+/* ---------- the ride ---------- */
+const CALLED = { near: 'nearMiss', convoy: 'vip', 'erickshaw-stop': 'erickshaw' }; // what drive/ and events/ call it
+const COUNTS = { crash: 'crashes', bump: 'bumps', nearMiss: 'near', fruit: 'fruit', cow: 'cows' };
+// Who speaks if nobody remembers anything: more often the ones who are here twice
+const TALKERS = {
+  start: ['passenger', 'passenger', 'driver'], nearMiss: ['passenger', 'passenger', 'driver', 'others', 'others', 'uncles', 'constable'], bump: ['passenger', 'passenger', 'others', 'others', 'driver'],
+  crash: ['passenger', 'passenger', 'others', 'others', 'driver', 'uncles', 'constable'], fruit: ['seller', 'seller', 'passenger', 'driver', 'uncles', 'constable'], wrongSide: ['passenger', 'others', 'driver', 'constable', 'uncles'],
+  still: ['passenger', 'others', 'driver', 'uncles', 'constable'], speeding: ['passenger', 'passenger', 'driver', 'others', 'uncles', 'constable'], cow: ['passenger', 'driver', 'uncles', 'constable'], baraat: ['passenger', 'driver', 'others', 'uncles'],
+  vip: ['constable', 'passenger', 'driver', 'others', 'uncles'], pothole: ['passenger', 'driver', 'others', 'uncles'], erickshaw: ['passenger', 'driver', 'others'], monkey: ['passenger', 'driver', 'uncles'], scooter: ['passenger', 'driver', 'constable'],
+  haggle: ['passenger', 'driver'], quit: ['passenger'],
+};
+const NUMBERS = 'zero ek do teen chaar paanch chhe saat aath nau das gyaarah baarah terah chaudah pandrah solah satrah atharah unnees bees'.split(' ');
+const REMEMBER = 0.7, TALK = 0.4, STRONG = 0.85; // how often something remembered is said, and if not, how often two people talk. And how often a line with swearing goes first, if there is one
+
+// {hits} and the like: a word in the line, a figure in the English and for the fare
+export function filled(text, r, words) {
+  const s = text.replace(/{(\w+)}/g, (_, k) => (words && k !== 'fare' && NUMBERS[r[k]]) || String(r[k]));
+  return s[0].toUpperCase() + s.slice(1);
+}
+// The ways of saying a rule or an exchange, each a list of [who, line, meaning]
+export const waysOf = (group, mode) => [...(group[mode] ?? []), ...(group.both ?? [])].map((way) => (Array.isArray(way[0]) ? way : [way]));
+
 export function createLines({ mode = 'full', rnd = Math.random } = {}) {
-  const said = new Set();
-  return {
-    mode,
-    pick(moment, who) {
-      const lists = linesFor(moment, who, this.mode);
-      if (!lists.length) return null;
-      let fresh = lists.map((list) => list.filter((l) => !said.has(l))).find((list) => list.length);
-      if (!fresh) { // all said: from the start again, but not with the one they said last
-        const all = lists.flat(), last = [...said].findLast((l) => all.includes(l));
-        for (const l of all) said.delete(l);
-        fresh = lists[0].filter((l) => l !== last);
-        if (!fresh.length) fresh = lists[0];
+  const said = new Set(), times = new Map(), met = {}, before = { fruit: 0, crashes: 0 }; // said, times: in the whole visit. before: on the rides before this one
+  let r = null, done = new Set(), victims = new Map(), lastSteps = '', lastWho = '';
+  const any = (list) => list[Math.floor(rnd() * list.length)];
+  const count = (who, text) => { if (!r || ['slogans', 'clean', 'wreck', 'tourist'].includes(who)) return; const n = swearsIn(text); r.swears += n; if (n && who === r.passenger) r.swore += n; };
+
+  function begin(passenger = null) {
+    if (passenger !== null && !PASSENGERS.includes(passenger)) throw new Error(`No passenger is called ${passenger}`);
+    if (r) { before.fruit += r.fruit; before.crashes += r.crashes; }
+    if (passenger) met[passenger] = (met[passenger] ?? 0) + 1;
+    r = { passenger, met: met[passenger] ?? 0, before, hits: 0, crashes: 0, bumps: 0, near: 0, fruit: 0, cows: 0, stood: 0, same: 0, swears: 0, swore: 0, told: 0, fare: 200, shareef: false };
+    done = new Set(); victims = new Map(); lastSteps = lastWho = '';
+  }
+
+  function pick(moment, who) {
+    const lists = linesFor(moment, who, api.mode);
+    if (!lists.length) return null;
+    let fresh = lists.map((list) => list.filter((l) => !said.has(l))).find((list) => list.length);
+    if (!fresh) { // all said: from the start again, but not with the one they said last
+      const all = lists.flat(), last = [...said].findLast((l) => all.includes(l));
+      for (const l of all) said.delete(l);
+      fresh = lists[0].filter((l) => l !== last);
+      if (!fresh.length) fresh = lists[0];
+    }
+    const strong = api.mode === 'full' ? fresh.filter((l) => swearsIn(l.text)) : [];
+    const line = any(strong.length && rnd() < STRONG ? strong : fresh), { text, meaning, horn } = line;
+    said.add(line);
+    count(who, text);
+    return { text, meaning, horn: horn && [...horn] };
+  }
+
+  // The ways in which these people can say it: 'passenger' is not the tourist, and a passenger who is not here says nothing
+  const here = (who, around) => (who === 'passenger' ? !!r.passenger && r.passenger !== 'tourist' : PASSENGERS.includes(who) ? who === r.passenger : !['uncles', 'constable', 'others'].includes(who) || around.includes(who));
+  const ways = (group, around) => waysOf(group, api.mode).filter((way) => way.every(([who, text]) => here(who, around) && !(who === 'passenger' && r.passenger === 'aunty' && swearsIn(text)))); // her swearing is her own
+  function say(list) { // the one that was said least
+    const least = Math.min(...list.map((way) => times.get(way[0][1]) ?? 0)), way = any(list.filter((w) => (times.get(w[0][1]) ?? 0) === least));
+    times.set(way[0][1], least + 1);
+    const now = { ...r }; // the counts from before these are said
+    return way.map(([role, marked, meaning]) => {
+      const who = role === 'passenger' ? r.passenger : role, line = read([filled(marked, now, true), filled(meaning, now, false)]);
+      count(who, line.text);
+      lastWho = who;
+      return { who, text: line.text, meaning: line.meaning, horn: line.horn };
+    });
+  }
+
+  // What somebody remembers: first what is sure, then any of the others
+  function remembered(moment, around) {
+    const open = [], stories = new Set();
+    for (const rule of memory) {
+      if (done.has(rule) || !(rule.on === moment || Array.isArray(rule.on) && rule.on.includes(moment)) || rule.with && rule.with !== r.passenger || rule.steps && (stories.has(rule.steps) || rule.steps === lastSteps)) continue;
+      if (rule.at && !rule.at(r)) continue;
+      const list = ways(rule, around);
+      if (!list.length) continue;
+      if (rule.steps) stories.add(rule.steps);
+      open.push({ rule, list });
+      if (rule.steps === r.passenger) open.push({ rule, list }); // the story of whoever is in the back is the one to follow
+    }
+    const sure = open.find((o) => o.rule.sure), plain = !MOMENTS.includes(moment); // 'cow-horn': there is nothing else to say
+    const one = sure ?? (open.length && (plain || rnd() < REMEMBER) ? any(open) : null);
+    if (!one) return null;
+    done.add(one.rule);
+    lastSteps = one.rule.steps ?? '';
+    if (lastSteps && lastSteps === r.passenger) r.told++;
+    return say(one.list);
+  }
+
+  function react(moment, facts = {}) {
+    if (!r) begin();
+    linesFor('any', 'driver', api.mode); // a wrong mode is noticed here
+    let what = CALLED[moment] ?? moment;
+    if (what === 'broke') what = facts.what === 'chair' || facts.what === 'barricade' ? facts.what : 'fruit';
+    if (!MOMENTS.includes(what) && !memory.some((m) => m.on === what) && !/^(cow|baraat|convoy|pothole|scooter|erickshaw|monkey)-/.test(what)) throw new Error(`No moment is called ${moment}`);
+    r.shareef = api.mode === 'shareef';
+    if (COUNTS[what]) r[COUNTS[what]]++;
+    r.hits = r.crashes + r.bumps + r.fruit;
+    if (what === 'still') r.stood += facts.seconds ?? 0;
+    if (facts.fare !== undefined) r.fare = facts.fare;
+    r.same = 0;
+    if (facts.victim !== undefined && facts.victim !== null) { r.same = (victims.get(facts.victim) ?? 0) + 1; victims.set(facts.victim, r.same); }
+    const around = [...(facts.around ?? ['uncles', 'constable']), ...(facts.victim === null ? [] : ['others'])];
+
+    if (what === 'headline') { const who = r.hits ? 'wreck' : 'clean'; return [{ who, ...pick('headline', who) }]; }
+    if (what === 'arriveGood' || what === 'arriveBad') {
+      const now = { ...r }, lines = [];
+      for (const part of ['sum', 'fare', 'last']) {
+        const list = ending.filter((e) => e.part === part && (!e.with || e.with === r.passenger) && e.at(now)).flatMap((e) => ways(e, around));
+        if (list.length) lines.push(...say(list));
       }
-      const line = fresh[Math.floor(rnd() * fresh.length)];
-      said.add(line);
-      return { ...line };
-    },
-  };
+      return lines;
+    }
+    const memoryOf = remembered(what, around);
+    if (memoryOf) return memoryOf;
+    lastSteps = '';
+    if (!MOMENTS.includes(what)) return [];
+    const talk = exchanges[what] ? ways(exchanges[what], around).filter((way) => !times.has(way[0][1])) : [];
+    if (talk.length && rnd() < TALK) return say(talk);
+    const able = TALKERS[what].filter((who) => (who === 'passenger' ? r.passenger : here(who, around))).map((who) => (who === 'passenger' ? r.passenger : who)).filter((who) => linesFor(what, who, api.mode).length);
+    if (!able.length) return [];
+    const fresh = able.filter((who) => linesFor(what, who, api.mode).flat().some((l) => !said.has(l))), from = fresh.length ? fresh : able, others = from.filter((who) => who !== lastWho); // somebody with something new to say, and not the last one again
+    lastWho = any(others.length ? others : from);
+    return [{ who: lastWho, ...pick(what, lastWho) }];
+  }
+
+  const api = { mode, begin, react, pick, get ride() { if (!r) return null; const { passenger, hits, crashes, bumps, near, fruit, cows, swears, swore, stood } = r; return { passenger, hits, crashes, bumps, near, fruit, cows, swears, swore, stood }; } };
+  return api;
 }
