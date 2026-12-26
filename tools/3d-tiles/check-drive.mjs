@@ -1,18 +1,22 @@
 // Drives the auto by Hawa Mahal in Chrome, on the real street with the real crowd, badly, and checks every step:
 // it touches no vehicle and no person, stays on the road, never gets stuck, and the camera is never inside anything.
+// In manual it crashes: there it checks that nobody on foot is touched, that you are never held up for more than 3 seconds and that
+// you can still get there.
 // It also steers with a thumb and with the keys, as people do, and measures how much the auto and the view sway.
 //
 //   node tools/3d-tiles/check-drive.mjs          20 rides, about two minutes
 //   node tools/3d-tiles/check-drive.mjs 60       as many as you like
 //   node tools/3d-tiles/check-drive.mjs 20 manual    only the rides in manual, for while you work
+//   node tools/3d-tiles/check-drive.mjs 20 manual off   manual with data-crash="off", which touches nothing
 //   node tools/3d-tiles/check-drive.mjs 20 sway      one part only: sway, phone or laptop. The three can run at the same time
 //
 // Needs Node 22 and Google Chrome. The rides run as fast as they can be worked out. drive-rides.mjs is the same without a browser.
-import { check, wait, main, open, walk, BASE } from './browser.mjs';
+import { site, check, wait, main, open, walk, BASE } from './browser.mjs';
 import { swings } from './swings.mjs';
 import { manualDrivers } from './drivers.mjs';
 
-const rides = +(process.argv[2] ?? 20), asked = process.argv.slice(3), only = asked.includes('manual'), parts = asked.filter((a) => a !== 'manual'), does = (part) => !parts.length || parts.includes(part);
+const rides = +(process.argv[2] ?? 20), asked = process.argv.slice(3), only = asked.includes('manual'), parts = asked.filter((a) => a !== 'manual' && a !== 'off'), does = (part) => !parts.length || parts.includes(part);
+if (asked.includes('off')) site.switches.crash = 'off';
 const DRIVE = `
   const { gapOf } = await import('${BASE}drive/ride.js'), D = jaipur.places.drive(), S = jaipur.nav.street, { crowd } = jaipur.places, cam = jaipur.camera;
   const MANUAL = MANUALLY && (${manualDrivers})(D.route), mind = {};
@@ -24,10 +28,10 @@ const DRIVE = `
   const send = (type, key) => dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
   let down = [];
   const keys = (now) => { for (const k of down) if (!now.includes(k)) send('keyup', k); for (const k of now) if (!down.includes(k)) send('keydown', k); down = now; };
-  const name = Object.keys(DRIVERS)[NUMBER % Object.keys(DRIVERS).length], dt = [1 / 60, 1 / 30, 0.045][NUMBER % 3], rnd = Math.random, stops = (h) => (MANUAL ? h.brake || h.halt || !h.gas : h.includes('s')), out = { name, wrong: {}, near: 9, person: 9, still: 0, cars: 0 };
+  const name = Object.keys(DRIVERS)[NUMBER % Object.keys(DRIVERS).length], dt = [1 / 60, 1 / 30, 0.045][NUMBER % 3], rnd = Math.random, stops = (h) => (MANUAL ? h.brake || h.halt || !h.gas : h.includes('s')), out = { name, wrong: {}, near: 9, person: 9, still: 0, cars: 0, held: 0 }, WILD = !!MANUAL && document.documentElement.dataset.crash !== 'off';
   if (D.ride.stage === 'done') D.begin();
   D.choose(!!MANUAL);
-  let t = 0, stopped = 0, mark = [0, 0];
+  let t = 0, stopped = 0, mark = [0, 0], held = [0, 0, 0];
   const wrong = (what, more = '') => { out.wrong[what] ??= what + ' at ' + D.ride.me.s.toFixed(0) + ' m after ' + t.toFixed(0) + ' s ' + more; };
   let owed = 0;
   const pressed = (h) => { // the wheel by tapping keys, as it is on a keyboard
@@ -39,20 +43,22 @@ const DRIVE = `
     const { ride } = D, hand = DRIVERS[name](t, rnd, ride, mind); keys(MANUAL ? pressed(hand) : hand);
     D.frame(dt); crowd.move(dt, { camera: cam, y: 0, sun: null }); t += dt;
     const { me } = ride, box = ride.box(me), [x, z] = S.world(me.u, me.v), moving = Math.abs(me.speed) > 0.05;
-    for (const o of ride.cars) if (Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 9) { const g = gapOf(box, ride.box(o)); out.near = Math.min(out.near, g); if (g < 0) wrong('touches a ' + o.kind); }
+    for (const o of ride.cars) if (Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 9) { const g = gapOf(box, ride.box(o)); out.near = Math.min(out.near, g); if (g < 0 && !WILD) wrong('touches a ' + o.kind); }
     for (const p of crowd.within(x, z, 5)) { if (p === D.person) continue; const [u, v] = S.local(p.x, p.z), g = gapOf(box, [u, v, me.h, 0.2, 0.2]); if (moving) out.person = Math.min(out.person, g); if (g < 0) wrong('touches somebody', p.pose + (p.lane ? ' strolling' : '')); }
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const [cx, cz] = S.world(me.u + Math.cos(me.h) * 1.32 * a - Math.sin(me.h) * 0.7 * b, me.v + Math.sin(me.h) * 1.32 * a + Math.cos(me.h) * 0.7 * b); if (S.walk.room(cx, cz) < 0.02) wrong('runs into something'); if (S.floor(cx, cz) > 0.12) wrong('is up on a kerb'); }
     const c = cam.position; if (S.wall(c.x, c.y, c.z)) wrong('camera inside something');
     for (const o of ride.cars) { const [u, v] = S.local(c.x, c.z); if (c.y < 2.1 && Math.hypot(o.u - u, o.v - v) < 1) wrong('camera inside a vehicle'); }
     stopped = Math.abs(me.speed) < 0.3 && !stops(hand) && /pickup|ride/.test(ride.stage) ? stopped + dt : 0;
     if (stopped > out.still) { out.still = stopped; if (stopped > 6) out.stuck = JSON.stringify({ s: me.s, d: me.d, off: me.off, cars: ride.cars.map((o) => [o.kind, D.route.ahead(me.s, o.s), o.d, o.speed].map((q) => (q.toFixed ? +q.toFixed(2) : q))).filter((o) => Math.abs(o[1]) < 9), people: crowd.within(x, z, 9).map((p) => { const q = D.route.find(...S.local(p.x, p.z), me.s, 20); return [+D.route.ahead(me.s, q.s).toFixed(1), +q.d.toFixed(1), p.pose, !!p.lane, !!p.fixed]; }) }); }
+    if (!(hand.gas || hand.brake) || D.manual !== !!MANUAL || !/pickup|ride/.test(ride.stage) || Math.hypot(me.u - held[0], me.v - held[1]) > 0.5) held = [me.u, me.v, t]; else out.held = Math.max(out.held, t - held[2]);
+    if (WILD && out.held > 3.2) wrong('held up for more than 3 seconds');
     if (stops(hand) || !/pickup|ride/.test(ride.stage) || Math.abs(D.route.ahead(mark[0], me.s)) > 2) mark = [me.s, t];
-    if (t - mark[1] > 8) wrong('gets no further');
+    if (t - mark[1] > (WILD ? 20 : 8)) wrong('gets no further');
     out.cars = ride.cars.length;
   }
   keys([]);
   if (D.ride.stage !== 'done') wrong('does not get there');
-  out.time = D.ride.time; out.all = t;
+  out.time = D.ride.time; out.all = t; if (WILD) { const { crashes, bumps, near, broken } = D.ride.score; out.score = [crashes, bumps, near, Object.values(broken).reduce((a, b) => a + b, 0)].join(', '); }
   return out;`;
 
 // The same three ways to steer with a thumb and with the keys. Real events, 60 steps a second
@@ -127,11 +133,11 @@ await main(async (b) => {
     await walk(b);
     await b.run('jaipur.places.goDrive()');
     if (!await b.until('jaipur.places.drive()', 'the auto', 20)) return;
-    console.log(`\n${w}x${h}${mobile ? ', phone' : ''}, ${time === '20:00' ? 'night' : 'midday'}\n${'driver'.padEnd(19)}ride   nearest vehicle  nearest person  longest stop`);
+    console.log(`\n${w}x${h}${mobile ? ', phone' : ''}, ${time === '20:00' ? 'night' : 'midday'}\n${'driver'.padEnd(19)}ride   nearest vehicle  nearest person  longest stop  crashes, bumps, near misses, knocked over`);
     if (only || mobile) await hands(b, w, h);
     for (let n = only ? rides / 2 : 0; n < rides; n++) { // first in automatic, then as many in manual
       const k = n % (rides / 2), o = await b.run(DRIVE.replaceAll('NUMBER', String(k)).replaceAll('MANUALLY', String(n >= rides / 2)));
-      console.log(`${o.name.padEnd(19)}${`${o.time.toFixed(0)} s`.padEnd(7)}${`${o.near.toFixed(2)} m`.padEnd(17)}${`${o.person.toFixed(2)} m`.padEnd(16)}${o.still.toFixed(1)} s`);
+      console.log(`${o.name.padEnd(19)}${`${o.time.toFixed(0)} s`.padEnd(7)}${`${o.near.toFixed(2)} m`.padEnd(17)}${`${o.person.toFixed(2)} m`.padEnd(16)}${`${o.still.toFixed(1)} s`.padEnd(14)}${o.score ?? ''}`);
       const wrong = Object.values(o.wrong);
       check(!wrong.length, `${o.name}: ${wrong.join('; ')}`);
       check(o.still < (n >= rides / 2 ? 12 : 6), `${o.name}: stuck for ${o.still.toFixed(0)} s ${o.stuck ?? ''}`);
