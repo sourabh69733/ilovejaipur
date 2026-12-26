@@ -10,7 +10,8 @@ import band from './band.js';
 
 // make: builds it. level: brings all of them to about the loudness they should have (measured by tools/3d-tiles/check-sound.mjs). rank: who stays when
 // it gets crowded. most: how many of it at once. gap: seconds before it may come again. fresh: does not wear off when repeated.
-// stays: asked for again while it plays, it goes on and moves. duck: engine and street step back for it. group: one of these at a time.
+// stays: asked for again while it plays, it goes on and moves. linger: seconds it goes on after nobody asks. duck: engine and street step back
+// for it, to this share. group: one of these at a time.
 // close: right beside you, so the houses do not answer
 export const SOUNDS = { ...horns, ...hits, ...beings, ...band };
 export const MOST = 8; // at once, without engine and street
@@ -18,7 +19,7 @@ const LEVELS = { engine: 0.26, hum: 0.06 }, TRIM = 0.6, CEILING = 0.82;
 const number = (x, or) => (Number.isFinite(x) ? x : or), DUMB = Object.freeze({ on: false, end: 0, set() {}, stop() {} });
 
 export function createDesk(ctx, rnd = Math.random) {
-  const shelf = createShelf(ctx, rnd), voices = [], worn = new Map(), last = new Map(), fixed = [];
+  const shelf = createShelf(ctx, rnd), voices = [], worn = new Map(), last = new Map(), unknown = new Set(), fixed = [];
   const add = (node) => { fixed.push(node); return node; };
   const bus = add(ctx.createGain()), bed = add(ctx.createGain()), low = add(ctx.createBiquadFilter()), limit = add(ctx.createDynamicsCompressor()), trim = add(ctx.createGain()), lid = add(ctx.createWaveShaper());
   const wall = add(ctx.createDelay(0.5)), back = add(ctx.createGain()), dull = add(ctx.createBiquadFilter()), again = add(ctx.createGain()); // the houses across the road answer
@@ -58,12 +59,12 @@ export function createDesk(ctx, rnd = Math.random) {
   const desk = {
     get busy() { return voices.length > 0 || !!motor || !!hum; },
     get count() { return { voices: voices.filter((v) => !v.cut).length, nodes: fixed.length + [...voices, motor, hum].reduce((n, v) => n + (v ? v.k.nodes.length : 0), 0) }; },
-    play(name, { loud = 1, side = 0, hold = false, chars = 0 } = {}, far = false) {
+    play(name, { loud = 1, side = 0, ...how } = {}, far = false) { // how: what this one sound can be told: hold, chars, count, every, beat
       const what = SOUNDS[name], now = ctx.currentTime;
-      if (!what) { console.warn(`no sound called ${name}`); return DUMB; }
+      if (!what) { if (!unknown.has(name)) console.warn(`no sound called ${name}`); unknown.add(name); return DUMB; }
       loud = clamp(number(loud, 1), 0, 1); side = clamp(number(side, 0), -1, 1);
       const same = voices.filter((v) => !v.cut && (v.name === name || (what.group && v.what.group === what.group)));
-      if (what.stays && same[0]) { if (loud < 0.01) cut(same[0], 0.25); else { same[0].asked = now; move(same[0], { loud, side }); } return handle(same[0]); }
+      if (what.stays && same[0]) { if (loud < 0.01) cut(same[0], 0.25); else { same[0].asked = now; same[0].k.follow?.(how.beat); move(same[0], { loud, side }); } return handle(same[0]); }
       if (loud < 0.01 || now - (last.get(name) ?? -9) < (what.gap ?? 0.07)) return DUMB;
       const rank = far ? 0 : what.rank, playing = voices.filter((v) => !v.cut);
       if (same.length >= (what.most ?? 2)) { if (far) return DUMB; cut(same[0]); } else if (playing.length >= MOST) {
@@ -75,9 +76,9 @@ export function createDesk(ctx, rnd = Math.random) {
       // The same thing again and again gets quieter, down to a half, and is itself again after some seconds
       const w = worn.get(name) ?? { much: 0, at: now }, much = w.much * Math.exp((w.at - now) / 5), wear = what.fresh || far ? 1 : 0.5 + 0.5 * 0.82 ** much;
       if (!far) worn.set(name, { much: much + 1, at: now });
-      const v = start(name, { ...what, level: what.level * wear }, { loud, side }, what.close ? low : bus, (k, t) => what.make(k, t, { hold, chars }));
+      const v = start(name, { ...what, level: what.level * wear }, { loud, side }, what.close ? low : bus, (k, t) => what.make(k, t, how));
       Object.assign(v, { what, rank, loud, side, wear }); voices.push(v);
-      if (what.duck) { const p = bed.gain; p.cancelScheduledValues(now); p.setTargetAtTime(0.55, now, 0.05); p.setTargetAtTime(1, v.k.end, 0.25); }
+      if (what.duck) { const p = bed.gain; p.cancelScheduledValues(now); p.setTargetAtTime(what.duck, now, what.duck < 0.5 ? 0.015 : 0.05); p.setTargetAtTime(1, v.k.end, 0.25); }
       return handle(v);
     },
     engine(speed = 0, gas = 0) {
@@ -94,7 +95,7 @@ export function createDesk(ctx, rnd = Math.random) {
     // A few times a second: takes away what has ended, lets the band play on, hoots far away
     tick() {
       const now = ctx.currentTime;
-      for (const v of [...voices]) { if (!v.cut) v.k.more?.(now, now - v.asked < 1); if (now > v.k.end + 0.05) drop(v); }
+      for (const v of [...voices]) { if (!v.cut) { v.k.more?.(now, now - v.asked < 1); if (v.what.linger && now - v.asked > v.what.linger) cut(v, 0.09); } if (now > v.k.end + 0.05) drop(v); }
       if (motor && now - motor.asked > 1.2) motor = leave(motor);
       if (hum && now - hum.asked > 1.2) hum = leave(hum);
       const far = hum?.part.far(now, around.hour, around.busy);

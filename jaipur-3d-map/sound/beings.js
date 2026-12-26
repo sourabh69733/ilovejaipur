@@ -83,5 +83,5 @@ export default {
   monkey: { make: monkey, level: 0.37, rank: 4 },
   pigeons: { make: pigeons, level: 0.46, rank: 3, most: 1 },
   whistle: { make: whistle, level: 0.16, rank: 7, most: 1 },
-  ...Object.fromEntries(Object.keys(PEOPLE).map((who) => [`talk-${who}`, { make: talk(who), level: PEOPLE[who].level, rank: 7, most: 1, group: 'talk', duck: true, close: true }])),
+  ...Object.fromEntries(Object.keys(PEOPLE).map((who) => [`talk-${who}`, { make: talk(who), level: PEOPLE[who].level, rank: 7, most: 1, group: 'talk', duck: 0.55, close: true }])),
 };
