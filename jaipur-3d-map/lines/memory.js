@@ -3,11 +3,14 @@
 //
 // on: the moment, or a list of them. Also what a street event says: 'cow-horn', 'convoy-empty' and so on.
 // with: only with this passenger. at: only when this is true of the ride (r, see lines.js). both, full, shareef: any one of these.
+// once: said once in a visit, not in every ride. at: alone: while nobody is in the back.
 // sure: comes before everything else. Without it, it is one of several things that may be said.
 // steps: a story that goes on through the ride, the next one each time, never two running.
 // Everything here is said once in a ride, but comes back in the next one. {hits} and the like are numbers: words in the line,
 // figures in the English.
 const HIT = ['crash', 'bump'], TROUBLE = ['crash', 'bump', 'nearMiss', 'fruit', 'wrongSide'];
+
+const STALL = ['chai', 'cloth', 'crates', 'pots', 'sabzi', 'panipuri', 'mojris', 'quilts', 'cart', 'cards', 'scooter'].map((m) => `footpath-${m}`), alone = (r) => !r.passenger;
 
 export const memory = [
   /* ---------- somebody you have driven before ---------- */
@@ -17,6 +20,11 @@ export const memory = [
   { on: 'start', with: 'groom', sure: true, at: (r) => r.met > 1, both: [['groom', 'Shaadi kal thi. Main aaj pahunchunga.', "The wedding was yesterday. I'll be there today."]] },
   { on: 'start', with: 'tourist', sure: true, at: (r) => r.met > 1, both: [['tourist', 'You again! I am still going to the airport.', 'My flight was on Tuesday.']] },
   { on: 'start', with: 'aunty', sure: true, both: [['aunty', 'Main gaali nahi deti, beta. Dheere chala.', 'I do not swear, son. So drive slowly.']] },
+  { on: 'start', sure: true, at: (r) => r.hits > 0, both: [
+    [['passenger', 'Abhi wahan kya hua tha?', 'What was all that, back there?'], ['driver', 'Practice.', 'Practice.']],
+    [['passenger', 'Woh sab bhaag kyun rahe the?', 'Why were they all running?'], ['driver', 'Fitness.', 'Fitness.']],
+    ['tourist', 'I saw you coming. Everybody did.', 'They were running.'],
+  ] },
 
   /* ---------- the uncles count ---------- */
   { on: 'crash', sure: true, at: (r) => r.crashes === 1 && r.near >= 3, both: [['uncles', 'Aa gaya! Kaha tha na? Paise nikaal.', 'There it is! What did I say? Pay up.']] },
@@ -29,6 +37,32 @@ export const memory = [
   { on: 'crash', at: (r) => r.crashes === 4, both: [['uncles', 'Chaar. Ab mazaak nahi raha. Cheeni dena.', "Four. This isn't funny any more. Pass the sugar."]] },
   { on: 'crash', sure: true, at: (r) => r.crashes === 5, both: [['uncles', 'Paanch. Kursiyan peeche kar lo.', 'Five. Move the chairs back.']] },
   { on: 'nearMiss', sure: true, at: (r) => r.near === 5 && !r.hits, both: [['uncles', 'Paanch baar bacha. Dukaan baith jaayegi.', 'Five times he got away. This will ruin the stall.']] },
+
+  /* ---------- nobody in the back yet ---------- */
+  { on: 'crash', once: true, at: alone, both: [['driver', 'Achha hua koi baitha nahi tha.', 'Just as well nobody was in the back.']] },
+  { on: 'crash', once: true, at: alone, full: [['others', 'Khaali auto bhi nahi sambhalta, bhosdike?', "Can't even handle an empty one, motherfucker?"]], shareef: [['others', 'Khaali auto bhi nahi sambhalta?', "Can't you even handle an empty one?"]], both: [['constable', 'Akele thoka? Gawaah bhi nahi laaya?', 'Crashed on your own? Not even a witness?']] },
+  { on: 'bump', once: true, at: alone, both: [['driver', 'Kisi ne dekha? Nahi? Toh nahi hua.', 'Did anybody see? No? Then it never happened.'], ['uncles', 'Abhi warm-up chal raha hai iska.', "He's still warming up."]] },
+  { on: 'nearMiss', once: true, at: alone, both: [['uncles', 'Khaali jaa raha hai. Public samajhdaar hai.', 'Nobody in the back. People are not stupid.']] },
+  { on: 'wrongSide', once: true, at: alone, both: [['constable', 'Sawaari bhi ulti taraf khadi hai kya?', 'Is your passenger on the wrong side as well?']] },
+  { on: 'still', once: true, at: alone, both: [['driver', 'Sawaari khud aa jaayegi. Sabr, Pinky.', 'The passenger will come to us. Patience, Pinky.']] },
+  { on: 'speeding', once: true, at: alone, both: [['uncles', 'Isko dekh ke sawaari bhaag jaayegi.', 'The passenger will see him and run.']] },
+  { on: 'cow-wait', at: alone, both: [['driver', 'Madam, Hawa Mahal chalogi?', 'Going to Hawa Mahal, madam?']] },
+  { on: 'convoy-empty', at: alone, both: [['constable', 'Usme koi nahi. Tere mein bhi koi nahi.', 'Nobody in that one. Nobody in yours either.']] },
+  { on: 'pothole-moon', at: alone, both: [['driver', 'Neeche aa, Pinky! Tu auto hai!', "Come down, Pinky! You're an auto!"]] },
+  { on: 'monkey-on', at: alone, both: [['driver', 'Chalo, ek sawaari toh mili.', "Well, that's one passenger."]] },
+  { on: 'monkey-fare', at: alone, both: [['driver', 'Kiraya le gaya! Kiraya tha hi nahi!', 'He took the fare! There was no fare!']] },
+  { on: 'monkey-snack', at: alone, both: [['driver', 'Mera tiffin! Kal bhi mera hi tha!', "My lunch! Yesterday's was mine as well!"]] },
+
+  /* ---------- the footpath ---------- */
+  { on: 'footpath-chai', sure: true, at: (r) => r.before.chai > 0 && r.chai === 1, both: [['chaiwala', 'Tu! Yeh NAYA kettle tha!', 'You! That was the NEW kettle!']] },
+  { on: 'crash', sure: true, at: (r) => r.chai > 0, both: [['uncles', 'Chai nahi, toh number bhi nahi.', 'No tea, no marks.']] },
+  { on: STALL, once: true, sure: true, at: (r) => r.stalls === 3, both: [['uncles', 'Teen dukaan gayi. Shutter neeche karo!', 'Three stalls gone. Shutters down, everybody!']] },
+  { on: STALL, once: true, sure: true, at: (r) => r.stalls === 5, both: [['constable', 'Paanch dukaan, paanch form. Haath dukh gaya.', 'Five stalls, five forms. My hand hurts.']] },
+  { on: STALL, sure: true, at: (r) => r.bill >= 1000, both: [
+    [['passenger', 'Ab tak kitna toda?', 'How much have we broken so far?'], ['driver', '{bill} ka. Main ginta nahi hoon.', '{bill} rupees. Not that I am counting.']],
+    [['tourist', 'Who pays for all this?', 'Please not me.'], ['driver', 'Bank. {bill} ho gaya.', 'The bank. {bill} rupees so far.']],
+    ['constable', '{bill} ka nuksaan. Meri chai alag.', '{bill} rupees of damage. My tea is extra.'],
+  ] },
 
   /* ---------- the same one again ---------- */
   { on: ['nearMiss', ...HIT], sure: true, at: (r) => r.same === 2,
@@ -114,6 +148,7 @@ export const memory = [
   { on: 'cow-wait', both: [[['passenger', 'Kitni der lagegi?', 'How long will this take?'], ['driver', 'Gaay se pooch lo.', 'Ask the cow.']], ['tourist', 'I think she is reading.', 'We have been here for some time.']] },
   { on: 'cow-horn', both: [['uncles', 'Gaay ko horn diya? Naya hai yeh.', 'He honked at the cow? He must be new.'], ['driver', 'Usne sun liya. Faisla nahi badla.', 'She heard me. Her decision stands.']] },
   { on: 'cow-leaves', both: [['driver', 'Ijaazat mil gayi. Chalo.', 'We have permission. Off we go.']] },
+  { on: 'baraat-wait', both: [['driver', 'Bulaya nahi tha. Phir bhi aa gaye.', "We weren't invited. We came anyway."]] },
   { on: 'baraat-beat', both: [['others', 'Isko band mein rakh lo!', 'Somebody hire him for the band!']] },
   { on: 'baraat-off', both: [['others', 'Taal mein baja, bhai! Shaadi hai!', "Honk in time, brother! It's a wedding!"]] },
   { on: 'baraat-open', both: [['driver', 'Shaadi mubarak. Ab jaldi hato.', 'Congratulations. Now move, quickly.']] },
@@ -145,6 +180,12 @@ export const ending = [
   { part: 'fare', at: (r) => r.hits, full: [['driver', 'Kiraya {fare}. Gaali free thi.', '{fare} rupees. The swearing was free.']], both: [['driver', 'Kiraya {fare}. Dent aadhe aadhe.', '{fare} rupees. We split the dents.']] },
   { part: 'fare', at: (r) => r.cows, both: [['driver', 'Kiraya {fare}. Gaay ka alag se.', '{fare} rupees. The cow is extra.']] },
   { part: 'fare', at: (r) => !r.hits, both: [['driver', 'Kiraya {fare}. Shanti ka alag se.', '{fare} rupees. The peace and quiet is extra.']] },
+
+  { part: 'fare', sure: true, at: (r) => r.bill > 0, both: [
+    ['driver', 'Nuksaan {bill}, kiraya {fare}. Dhandha mast.', 'Damage: {bill}. Fare: {fare}. Business is great.'],
+    ['driver', 'Kamaya {fare}. Toda {bill}. Dil khush.', 'Earned: {fare}. Broken: {bill}. Happy: very.'],
+    ['driver', '{fare} kiraya, {bill} bill. Aadha aadha?', 'The fare is {fare}, the bill {bill}. Half each?'],
+  ] },
 
   { part: 'last', with: 'aunty', at: (r) => r.hits || r.lost, full: [['aunty', 'Gaali? Main gaali nahi deti.', 'Swear words? I do not swear.']], shareef: [['aunty', 'Main gaali nahi deti. Socha zaroor tha.', 'I do not swear. I did think it.']] },
   { part: 'last', with: 'aunty', at: (r) => !r.hits && !r.lost, both: [['aunty', 'Main gaali nahi deti. Shabaash.', 'I do not swear. Well done.'], ['aunty', 'Wah beta! Meri bhanji se milega?', 'Well done, son! Want to meet my niece?']] },
