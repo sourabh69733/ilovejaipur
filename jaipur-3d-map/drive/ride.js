@@ -219,7 +219,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     bulk = others.map((o) => { const h = o.h - route.at(o.s)[2], c = Math.abs(Math.cos(h)), e = Math.abs(Math.sin(h)); return { ...o, long: o.long * c + o.wide * e, wide: o.long * e + o.wide * c, speed: o.speed * Math.cos(h) }; });
     moveCars(dt);
     if (stage === 'ride') time += dt;
-    if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = wheel.at = wheel.go = pedal.at = pedal.go = me.slowing = me.turning = me.force = 0; if (waited > 2.4) { stage = stage === 'board' ? 'ride' : 'done'; waited = 0; } return; }
+    if (stage === 'board' || stage === 'leave') { waited += dt; me.speed = me.steer = wheel.at = wheel.go = pedal.at = pedal.go = me.slowing = me.turning = me.force = 0; if (waited > (wild && stage === 'leave' ? 0.9 : 2.4)) { stage = stage === 'board' ? 'ride' : 'done'; waited = 0; } return; }
     if (stage === 'done') { me.speed = me.force = me.turning = 0; return; }
     // The steering has weight: a key turns it smoothly, and a thumb that shakes does not shake it. It comes back slower than it goes
     const turned = clamp(hand.steer, -1, 1);

@@ -167,7 +167,7 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
     const last = ride.score.crashes ? 'arriveBad' : 'arriveGood', facts = { fare: ride.score.points }, end = talk.react(last, facts).at(-1)?.text ?? fare.end;
     heard(last, facts);
     box.replaceChildren(make('section', { className: 'drivecard' }, title, make('p', { textContent: `“${end}”` }), make('p', { textContent: `The ride took ${text}.` }), ...tally(),
-      make('p', { className: 'row' }, button('Drive again', begin, 'main'), button('Postcard', () => onCard()), button('Leave', leave))));
+      make('p', { className: 'row' }, button('Again', begin, 'main'), button('Postcard', () => onCard()), button('Leave', leave))));
     title.focus({ preventScroll: true });
   }
 
