@@ -7,12 +7,13 @@ import { createSway } from './sway.js';
 import { createWreck } from './wreck.js';
 import FARES from './fares.js';
 import { createLines } from './lines.js';
+import { createWish, TIP } from './wishes.js';
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
 const MISSED = 'Hey! HEY! I am back here! Stop!'; // whoever you drove past
 const style = make('link', { rel: 'stylesheet', href: new URL('drive.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
-let turnOf = 0, way = null, manual = false; // whose turn it is to ride, the way round, worked out once, and whether you drive all of it yourself. Kept until the page is closed
+let turnOf = 0, way = null, manual = null; // whose turn it is to ride, the way round, worked out once, and whether you drive all of it yourself: from the start if you can crash. Kept until the page is closed
 
 // crash: whether you can hit things in manual. traffic: how busy the hour is, 0 to 1. wake(): draw again after a rest. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
 // For what is built next to this. lines: who says what, { begin(who), react(moment, facts) }, as in lines.js. heard(moment, facts): called once for everything that happens, for the sounds:
@@ -20,6 +21,7 @@ let turnOf = 0, way = null, manual = false; // whose turn it is to ride, the way
 export async function createDrive({ crash = false, lines: talk = createLines(), heard = () => {}, outside = () => [], box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
   if (!style.isConnected) document.head.append(style);
   await styled;
+  manual ??= crash;
   const still = reduced.matches, route = way ??= createRoute(), many = Math.round((phone ? 52 : 76) * clamp(traffic, 0.45, 1)), lent = stretch.lend(), group = new Group();
   const worldTurn = (h) => { const [x, z] = street.world(Math.cos(h), Math.sin(h)), [x0, z0] = street.world(0, 0); return Math.atan2(-(x - x0), -(z - z0)) * 180 / Math.PI; };
   const facing = (h) => (worldTurn(h) + 180) * Math.PI / 180; // for somebody on foot
@@ -65,7 +67,7 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
   group.add(bay);
 
   /* ---------- a ride ---------- */
-  let ride, fare, person, stage, told, gone = false, clock = 0, rested = 0, shown = 0, lines = [];
+  let ride, fare, wish, person, stage, told, gone = false, clock = 0, rested = 0, shown = 0, lines = [];
   const eye = { back: 6, first: true };
   let sway;
   const SEAT = -0.62, DOOR = 1.15; // metres behind the middle, and to the kerb side
@@ -73,14 +75,14 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
     ride = createRide({ route, rnd: Math.random, many, crash, calm: still });
     wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0];
     sway = createSway({ still });
-    fare = FARES[turnOf++ % FARES.length]; talk.begin();
+    fare = FARES[turnOf++ % FARES.length]; talk.begin(fare.who); wish = crash ? createWish(fare.who) : null; meter.hidden = true; words.firstChild.textContent = fare.name;
     stage = ''; told = new Set(); lines = []; words.hidden = true; eye.first = true; helped = 0;
     crowd.remove('fare');
     const [a] = route.sides(ride.stops.pickup), [u, v, h] = route.at(ride.stops.pickup, a - 1.75), [x, z] = street.world(u, v);
     crowd.add('fare', { y: 0, people: [[0, x, z, facing(h + Math.PI / 2), { pose: 'hail', y: street.floor(x, z), outfit: fare.outfit }]] });
     person = crowd.list('fare')[0];
     person.own = true;
-    box.replaceChildren(goal, hoot, pop, leaveButton, choice, where, words, how, brake, gas);
+    box.replaceChildren(goal, hoot, pop, leaveButton, choice, where, meter, words, how, brake, gas);
     explain();
     announce(`You are driving. ${manual ? 'Manual.' : 'Automatic.'} ${how.textContent} Somebody waits for you a little ahead.`);
     brake.focus({ preventScroll: true });
@@ -116,6 +118,7 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
   function happened() {
     const { me } = ride, inMine = (u, v) => [u * Math.cos(me.h) + v * Math.sin(me.h), v * Math.cos(me.h) - u * Math.sin(me.h)]; // ahead and to the right
     for (const e of ride.events.splice(0)) {
+      if (ride.stage === 'ride') wish?.happened(e.what, e.fast);
       const from = e.at && inMine(e.at[0] - me.u, e.at[1] - me.v), way = e.n && inMine(...e.n);
       const facts = { fast: e.fast ?? Math.abs(me.speed), at: e.at, side: from ? clamp(from[1], -1, 1) : 0, victim: e.o ?? null }, times = e.times > 1 ? ` x${e.times}` : '';
       if (e.what === 'near') { show(`${e.oncoming ? 'Head-on!' : 'Close!'}${times}  +₹${e.points}`); react('near', facts); }
@@ -128,6 +131,18 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
       if (e.what === 'wrong') react('wrongSide', facts);
       if (e.what === 'still') react('still', { ...facts, seconds: 6 });
     }
+  }
+  // What the passenger wants and how it goes. The first seconds in large letters
+  function wishing(dt) {
+    const on = !!wish && manual && ride.stage === 'ride';
+    if (wish && ride.stage === 'ride') { wish.step(ride.time, ride.rest); for (const mood of wish.news.splice(0)) { if (mood === 'won') { ride.score.points += TIP; show(`${wish.title}! +₹${TIP}`); } if (manual) react(mood, {}); } }
+    meter.hidden = !on;
+    if (!on) return;
+    const fresh = ride.time < 4.5, text = fresh ? wish.goal : `${wish.label}: ${wish.text}`;
+    if (wanted.textContent !== text) wanted.textContent = text;
+    meter.classList.toggle('new', fresh);
+    for (const s of ['won', 'lost']) meter.classList.toggle(s, wish.state === s);
+    bar.style.transform = `scaleX(${wish.value.toFixed(3)})`;
   }
   const MANY = { mango: 'mangoes', tomato: 'tomatoes' }, some = (n, one) => `${n} ${n === 1 ? one : MANY[one] ?? `${one}s`}`;
   // For the card at the end: near misses, crashes and what is broken
@@ -168,19 +183,20 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
     }
   }
   function finish() {
-    const s = Math.round(ride.time), text = s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} s`, title = make('h2', { textContent: 'You are at Hawa Mahal', tabIndex: -1 });
+    const s = Math.round(ride.time), text = s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} s`, how = wish && manual ? wish.end() : null, title = make('h2', { textContent: how ? wish.title : 'You are at Hawa Mahal', tabIndex: -1 });
     const button = (textContent, onclick, className = '') => make('button', { type: 'button', textContent, onclick, className });
     let_go();
+    for (const mood of wish?.news.splice(0) ?? []) { if (mood === 'won') ride.score.points += TIP; if (manual) talk.react(mood, { quiet: true }); }
     const last = ride.score.crashes ? 'arriveBad' : 'arriveGood', facts = { fare: ride.score.points }, end = talk.react(last, facts).at(-1)?.text ?? fare.end;
     heard(last, facts);
-    box.replaceChildren(make('section', { className: 'drivecard' }, title, make('p', { textContent: `“${end}”` }), make('p', { textContent: `The ride took ${text}.` }), ...tally(),
+    box.replaceChildren(make('section', { className: 'drivecard' }, title, make('p', { textContent: `“${end}”` }), make('p', { textContent: `${how ? `The wish: ${wish.goal}. ` : ''}The ride took ${text}.` }), ...tally(),
       make('p', { className: 'row' }, button('Again', begin, 'main'), button('Postcard', () => onCard()), button('Leave', leave))));
     title.focus({ preventScroll: true });
   }
 
   /* ---------- on the screen ---------- */
   const goal = make('p', { className: 'goal', hidden: true }), hoot = make('p', { className: 'hoot', hidden: true }), pop = make('p', { className: 'pop', hidden: true }), leaveButton = make('button', { type: 'button', className: 'stop', textContent: '✕ Leave', onclick: leave });
-  const far = make('b'), to = make('span'), where = make('p', { className: 'where' }, far, to), saying = make('span'), words = make('p', { className: 'fare', hidden: true }, make('b', { textContent: 'Passenger' }), saying);
+  const far = make('b'), to = make('span'), where = make('p', { className: 'where' }, far, to), saying = make('span'), words = make('p', { className: 'fare', hidden: true }, make('b', { textContent: 'Passenger' }), saying), wanted = make('span'), bar = make('i'), meter = make('p', { className: 'wish', hidden: true }, wanted, bar);
   const how = make('p', { className: 'how' }), brake = make('button', { type: 'button', className: 'brake', textContent: 'Brake' }), gas = make('button', { type: 'button', className: 'gas', textContent: 'Gas' });
   const automatic = make('button', { type: 'button', textContent: 'Automatic', onclick: () => choose(false) }), byHand = make('button', { type: 'button', textContent: 'Manual', onclick: () => choose(true) }), choice = make('div', { className: 'choice', role: 'group', ariaLabel: 'How the auto drives' }, automatic, byHand);
   for (const e of [goal, hoot, pop, where]) e.setAttribute('aria-hidden', 'true');
@@ -365,6 +381,7 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
       rested = was === 'done' || idle ? rested + dt : 0;
       if (clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) { const step = Math.min(left, 0.026); ride.step(step, now, people, outside(step, me, ride.cars)); }
       if (wreck) happened();
+      wishing(dt);
       passenger(dt);
       lean(Math.min(dt, 0.035));
       const [x, z] = street.world(me.u, me.v);
@@ -376,6 +393,7 @@ export async function createDrive({ crash = false, lines: talk = createLines(), 
       if (ride.stage !== stage) {
         stage = ride.stage;
         if (stage === 'board') tell(fare.start);
+        if (stage === 'ride' && wish && manual) announce(`${fare.name} wants: ${wish.goal}.`);
         if (stage === 'done') finish();
       }
       if (stage === 'ride') {
