@@ -72,7 +72,7 @@ const SWAY = `
     if (to === last) return; if (last) send('keyup', last < 0 ? 'a' : 'd'); if (to) send('keydown', to < 0 ? 'a' : 'd'); last = to;
   };
   for (const [name, f] of Object.entries(WAYS)) {
-    D.begin(); down = false; let t = 0, lean = 0, tilt = 0; const body = [];
+    D.choose(false); D.begin(); down = false; let t = 0, lean = 0, tilt = 0; const body = [];
     while (D.ride.stage !== 'done' && t < 200) {
       steer(f(t), name); D.frame(dt); crowd.move(dt, { camera: cam, y: 0, sun: null }); t += dt;
       tilt = Math.max(tilt, Math.abs(cam.matrixWorld.elements[1])); // how far the horizon is from level
@@ -87,7 +87,8 @@ const point = (type, id, x, y) => `document.elementFromPoint(${x}, ${y}).dispatc
 const middle = (sel) => `(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`;
 async function hands(b, w, h) {
   const at = `${w}x${h}, manual: `, me = () => b.run('const { me } = jaipur.places.drive().ride; return { v: me.speed, h: me.h, d: me.d, steer: me.steer }'), pressed = () => b.run("return [...document.querySelectorAll('#drive .choice button')].map((e) => e.getAttribute('aria-pressed')).join()");
-  check(await pressed() === 'true,false', `${at}a ride does not begin in automatic`);
+  check(await pressed() === (asked.includes('off') ? 'true,false' : 'false,true'), `${at}a ride does not begin in ${asked.includes('off') ? 'automatic' : 'manual'}`);
+  await b.run("document.querySelectorAll('#drive .choice button')[0].click()"); check(await pressed() === 'true,false', `${at}the switch does not go to automatic`);
   await b.run("document.querySelectorAll('#drive .choice button')[1].click()");
   check(await pressed() === 'false,true' && await b.run("return !document.querySelector('#drive .gas').hidden && document.activeElement.className === 'brake' && /Gas|gas/.test(document.querySelector('.how').textContent)"), `${at}the switch does not switch`);
   await b.until('Math.abs(jaipur.places.drive().ride.me.speed) < 0.01', `${at}it does not stand still without gas`, 12);
