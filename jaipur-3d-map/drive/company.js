@@ -8,7 +8,6 @@ import { outside } from './outside.js';
 
 const rnd = Math.random, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const NAMES = { driver: 'You', others: 'Other driver', seller: 'Fruit seller', constable: 'Constable', uncles: 'Chai uncles', aunty: 'Aunty', student: 'Student', groom: 'Groom', tourist: 'Tourist', office: 'Office man' };
-const VOICES = { driver: 'driver', others: 'driver', seller: 'uncle', constable: 'police', uncles: 'uncle', aunty: 'aunty', student: 'boy' }; // the others: passenger
 const CALLED = { moo: 'cow', chatter: 'monkey', horn: 'horn-car' }, AGAIN = { whistle: 0.9, cow: 2.5, monkey: 1.4, splash: 1, 'horn-car': 0.5, 'horn-scooter': 0.5 }; // events/ against sound/, and seconds before it is heard again
 const HORNS = { auto: 'horn-scooter', scooter: 'horn-scooter', scooter2: 'horn-scooter', rickshaw: 'horn-bulb', erickshaw: 'horn-bulb' };
 let talk = null, sound = null, rides = 0; // for the whole visit: they remember what you did, and nothing is stored
@@ -31,7 +30,7 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
     // [{ who, name, text, meaning }], or none. Of the street, there is always something to say: if nobody has a line for this very part of it, then one about the whole
     react(moment, facts = {}) { return street ? attempt(() => { const all = talk.react(moment, facts); if (all.length || facts.quiet || !/^(baraat|cow|pothole|convoy)-/.test(moment)) return all; const who = facts.alone || rnd() < 0.5 ? 'driver' : 'uncles', one = talk.pick(moment.startsWith('convoy') ? 'vip' : moment.split('-')[0], who); return one ? [{ who, ...one }] : []; }, []).map((l) => ({ ...l, name: NAMES[l.who] ?? '' })) : []; },
     get clean() { return talk?.mode === 'shareef'; }, set clean(on) { if (talk) talk.mode = on ? 'shareef' : 'full'; },
-    voice({ who, text }) { play(`talk-${VOICES[who] ?? 'passenger'}`, { chars: text.length, loud: who === 'others' || who === 'uncles' ? 0.7 : 0.9 }); },
+    voice() {}, // { who, text }: nobody is heard yet. The blips that stood for speech sounded like censor beeps
 
     /* ---------- the street ---------- */
     // One step of it. What ride.step() needs: { boxes, more }
