@@ -198,4 +198,22 @@ export const driver = {
     full: [['VIP hoon, bhenchod! Siren kharab hai bas!', "I'm a VIP, motherfucker! My siren's broken, that's all!"]],
     shareef: [['Main bhi VIP hoon! Siren kharab hai bas!', "I'm a VIP too! My siren's broken, that's all!"]],
   },
+  'convoy-gap': { // two seconds to read it and steer, so two to five words, and always where the gap is
+    both: [
+      ['Peeche jagah! Abhi!', 'Gap behind us! Now!'],
+      ['Peeche wala so gaya!', 'The one behind us fell asleep!'],
+    ],
+    full: [['Gap, bhenchod! Peeche!', 'A gap, fuck! Behind us!']],
+    shareef: [['Gap hai! Peeche!', "There's a gap! Behind us!"]],
+  },
+  ambulance: { both: [ // the joke is on you or on the VIP, never on whoever is in it
+    ['Iske liye main bhi rukta hoon.', 'For this one, even I stop.'],
+    ['Pinky, side mein. Yeh zaroori hai.', 'Move over, Pinky. This one matters.'],
+  ] },
+  'ambulance-through': {
+    both: [['Side di maine. Kisi ne dekha?', 'I gave way. Did anybody see?']],
+    full: [['Main side deta hoon, bhenchod! Pata nahi tha!', 'I give way, fuck! I never knew!']],
+    shareef: [['Main side bhi deta hoon! Pata nahi tha!', 'I even give way! I never knew!']],
+  },
+  'ambulance-held': { both: [['Yeh galti meri thi. Likh lo.', 'That one was my fault. Write it down.']] },
 };
