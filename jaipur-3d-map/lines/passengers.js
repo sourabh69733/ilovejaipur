@@ -471,3 +471,95 @@ export const office = {
     shareef: [['Meeting gayi, kamar gayi, main bhi gaya.', "Meeting gone, back gone, and I'm gone too."]],
   },
 };
+
+// A student of 23, in the last year of college for the third time, with 43 rupees
+export const student = {
+  start: {
+    both: [
+      ['UPI mein tetaalis rupaye hain. Chal, bhai.', 'I have 43 rupees in my account. Drive, bro.'],
+      ['Exam hai. Syllabus raaste mein padhunga.', "I've an exam. I'll read the syllabus on the way."],
+    ],
+    full: [['Exam hai, aur aata ghanta kuch nahi.', "I've got an exam and I know fuck all."]],
+    shareef: [['Exam hai, aur aata kuch bhi nahi.', "I've got an exam and I know nothing at all."]],
+  },
+  nearMiss: {
+    both: [
+      ['Phir se kar! Record nahi hua!', "Do it again! I wasn't recording!"],
+      ['Zindagi flashback mein dikhi. Boring thi.', 'My life flashed before my eyes. It was boring.'],
+    ],
+    full: [
+      ['Gaand phat ke flower ho gayi, bhai!', 'My arse just burst into flower, bro!'],
+      ['Lode lag jaate abhi, bhenchod!', 'Fuck, we were nearly finished!'],
+    ],
+    shareef: [
+      ['Mera dil footpath pe gir gaya, bhai!', 'My heart just fell out on the pavement, bro!'],
+      ['Itni close toh meri attendance bhi nahi thi!', "Even my attendance wasn't that close!"],
+    ],
+  },
+  bump: {
+    both: [['Haddi noodles ki hai, tootegi nahi.', "My bones are made of noodles. They won't break."]],
+    full: [['Abe chutiye, phone gir jaata!', 'You fucker, I nearly dropped my phone!']],
+    shareef: [['Phone gira! Mujhe chhodo, phone dekho!', 'My phone fell! Never mind me, check the phone!']],
+  },
+  crash: {
+    both: [
+      ['Exam se bach gaya! Best driver ever!', "I'll miss the exam! Best driver ever!"],
+      ['Bhai, yeh reel toh viral hai!', 'Bro, this clip is going viral!'],
+    ],
+    full: [
+      ['Physics mein fail tha, bhosdike. Ab samjha.', 'I failed physics, motherfucker. Now I get it.'],
+      ['Maa chud gayi auto ki!', 'The auto is completely fucked!'],
+    ],
+    shareef: [
+      ['Physics mein fail tha. Aaj samajh aayi.', 'I failed physics. Today I understood it.'],
+      ['Auto ki [battery] lag gayi, bhai!', "The auto's done for, bro!"],
+    ],
+  },
+  fruit: {
+    both: [['Ek kela utha! Subah se bhookha hoon!', "Grab me a banana! I haven't eaten all day!"]],
+    full: [['Kela gir gaya. Breakup ke baad mera bhi.', "The banana's down. Mine too, since the break-up."]],
+    shareef: [['Hostel mein itne fal kabhi nahi dekhe.', 'I never saw this much fruit in the hostel.']],
+  },
+  wrongSide: {
+    both: [['Relax. Meri life bhi wrong side pe hai.', "Relax. My whole life's on the wrong side."]],
+    full: [['Abe lode, saamne truck hai!', "There's a truck ahead, dickhead!"]],
+    shareef: [['Bhai, saamne truck hai! Bada wala!', 'Bro, truck ahead! The big kind!']],
+  },
+  still: {
+    both: [
+      ['Ruka kyun? Buffering ho raha hai?', 'Why have we stopped? Buffering?'],
+      ['Isse tez toh hostel ka WiFi hai.', 'Even the hostel WiFi is faster than this.'],
+    ],
+    full: [['Chal na, jhaatu! Exam chhoot jaayega!', "Move, you useless pube! I'll miss my exam!"]],
+    shareef: [['Chal na! Exam nahi, canteen band hogi!', "Move! Not the exam, the canteen's closing!"]],
+  },
+  speeding: {
+    both: [['Aur tez! Ex ka ghar aane wala hai!', "Faster! We're about to pass my ex's house!"]],
+    full: [['Udaa de, bhenchod! Udaa de!', 'Fly, motherfucker! Fly!']],
+    shareef: [['Udaa de! Assignment peeche aa raha hai!', 'Fly! My assignment is catching up!']],
+  },
+  cow: { both: [['Viva mein yeh wala confidence chahiye.', "I need this cow's confidence in my orals."]] },
+  baraat: { both: [['Muft ka khaana! Shirt theek hai meri?', 'Free food! Is my shirt okay?']] },
+  vip: { both: [['Isne bhi exam nahi diya hoga.', 'I bet he never sat an exam either.']] },
+  pothole: { both: [['Meri percentage bhi yahin giri thi.', 'My marks fell into this one too.']] },
+  erickshaw: { both: [['Low battery. Same, bhai. Same.', 'Low battery. Same, bro. Same.']] },
+  haggle: {
+    both: [['Tetaalis rupaye. Aur ek chewing gum.', '43 rupees. And one chewing gum.']],
+    full: [['Do sau? Kidney bech doon, bhosdike?', 'Two hundred? Shall I sell a kidney, fucker?']],
+    shareef: [['Do sau? Ek kidney chalegi?', 'Two hundred? Will you take a kidney?']],
+  },
+  quit: { both: [['Bas, bhai. Isse safe toh exam tha.', 'Enough, bro. The exam was safer than this.']] },
+  arriveGood: {
+    both: [
+      ['Tu legend hai, bhai. Paise udhaar rahe.', "You're a legend, bro. I'll owe you the money."],
+      ['Time pe pahuncha. Zindagi mein pehli baar.', 'On time. For the first time in my life.'],
+    ],
+    full: [['Bhenchod, kya chalata hai! Shaadi kar mujhse!', 'Fuck, you can drive! Marry me!']],
+    shareef: [['Kya chalata hai! Mera exam bhi de de!', 'What driving! Sit my exam for me too!']],
+  },
+  arriveBad: {
+    both: [['Medical certificate dila, kiraya le le.', "Get me a sick note and I'll pay the fare."]],
+    full: [['Tetaalis rupaye wapas de, bhosdike!', 'Give me back my 43 rupees, motherfucker!']],
+    shareef: [['Main zinda hoon. Assignment bhi. Dukh hai.', "I'm alive. So is the assignment. Sad."]],
+  },
+};
