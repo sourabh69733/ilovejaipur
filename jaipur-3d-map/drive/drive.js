@@ -170,7 +170,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
     if (fell.length) { broken.scooter = (broken.scooter ?? 0) + fell.length; wreck.jolt(fast * 0.4, [1, 0.3], 0.2); if (!run || clock > run.until) run = { name: 'scooters', sum: 0, until: clock + 3 }; }
     for (const { u, v } of all.slice(0, 6)) wreck.puff([u, v], 4, true, 2);
     if (!all.length && !hit.length) return;
-    if (run && clock < run.until) { run.sum += all.reduce((n, c) => n + c.cost, 0); const text = `${run.name[0].toUpperCase()}${run.name.slice(1)}!${run.sum ? ` ₹${run.sum}` : ''}`; if (hit.length || fell.length) show(text, true); else { pop.textContent = text; popped = Math.max(popped, 0.8); } }
+    if (run && clock < run.until) { run.sum += all.reduce((n, c) => n + c.cost, 0); const text = `${run.name[0].toUpperCase()}${run.name.slice(1)}!${run.sum ? ` ₹${run.sum}` : ''}`; if (hit.length || fell.length) show(text); else { pop.textContent = text; popped = Math.max(popped, 0.8); } }
   }
   // What people say about the street, and about how fast you go
   function around(dt, now) {
