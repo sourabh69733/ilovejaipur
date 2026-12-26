@@ -7,6 +7,8 @@ import { createSway } from './sway.js';
 import { createWreck } from './wreck.js';
 import FARES from './fares.js';
 import { createCompany } from './company.js';
+import { createParked } from './parked.js';
+import { takeBikes } from '../footpath/bike-shapes.js';
 import { createWish, TIP } from './wishes.js';
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -70,11 +72,13 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
   /* ---------- a ride ---------- */
   let ride, fare, wish, person, stage, told, gone = false, clock = 0, rested = 0, shown = 0, lines = [];
   const eye = { back: 6, up: 0, low: 0, first: true }; // up: 0 on the road to 1 off it, where it looks from higher up. low: metres it is lower, under an awning
-  const ground = crash ? { room: (u, v) => street.walk.room(...street.world(u, v)), height: (u, v) => street.walk.height(...street.world(u, v)) } : null; // where you can drive: wherever one can walk
+  const ground = crash ? { room: (u, v) => street.walk.room(...street.world(u, v)), height: (u, v) => street.walk.height(...street.world(u, v)), solid: (u, v, y) => { const [x, z] = street.world(u, v); return street.wall(x, y, z); } } : null; // where you can drive: wherever one can walk
+  const shapes = crash ? takeBikes({ meshes: stretch.group.children.filter((m) => /ikes/.test(m.userData.layer ?? '')), standing: stretch.standing }) : null, parked = shapes && createParked({ ground, list: shapes.list, rnd: Math.random, calm: still }); // the parked scooters: they fall
   let sway;
   const SEAT = -0.62, DOOR = 1.15; // metres behind the middle, and to the kerb side
   function begin() {
-    ride = createRide({ route, rnd: Math.random, many, crash, calm: still, aboard: crash && manual, ground });
+    ride = createRide({ route, rnd: Math.random, many, crash, calm: still, aboard: crash && manual, ground: parked?.ground ?? ground });
+    parked?.bikes.reset(); shapes?.reset();
     wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0];
     sway = createSway({ still });
     fare = FARES[turnOf++ % FARES.length]; company.begin(fare.who); best = null; fastFor = 0; lastFast = -99; company.said.length = 0; pending = null; spoke = {}; opening = clock + 4.5; note.hidden = false; wish = crash ? createWish(fare.who) : null; meter.hidden = true; rests = false;
@@ -150,6 +154,15 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
       if (e.what === 'wrong') react('wrongSide', facts);
       if (e.what === 'still') react('still', { ...facts, seconds: 6 });
     }
+  }
+  // Into the parked scooters, and one takes the next one down
+  let clanged = 0;
+  function toppled(dt) {
+    const { me } = ride, { bikes } = parked; bikes.step(dt, me); me.speed *= bikes.left;
+    if (bikes.moving.length) shapes.move(bikes.moving);
+    if (bikes.left < 1) wreck.jolt(Math.abs(me.speed) * 0.4, [1, 0.3], 0.2);
+    for (const { u, v } of bikes.costs) wreck.puff([u, v], 4, true, 2);
+    if (bikes.heard.length && clock - clanged > 0.12) { clanged = clock; const { u, v } = bikes.heard[0]; company.hear('steel', { side: clamp(((v - me.v) * Math.cos(me.h) - (u - me.u) * Math.sin(me.h)) / 9, -0.9, 0.9) }); }
   }
   // What people say about the street, and about how fast you go
   function around(dt, now) {
@@ -393,7 +406,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
     group.removeFromParent();
     for (const m of Object.values(fleet)) m.dispose();
     bay.geometry.dispose(); bay.material.dispose();
-    wreck?.dispose();
+    wreck?.dispose(); shapes?.reset();
     for (const m of pieces) { if (!wreck || m !== pieces[0]) m.geometry.deleteAttribute('position'); m.dispose(); m.geometry.dispose(); }
     company.leave();
     lent.back();
@@ -431,7 +444,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
       // Nothing moves any more a while after the ride, or when you stand and do nothing in manual
       const idle = manual && Math.abs(me.speed) < 0.01 && !now.gas && !now.brake && !now.halt && !now.steer && !thumb && /pickup|ride/.test(was);
       rested = was === 'done' || idle ? rested + dt : 0;
-      if (clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) { const step = Math.min(left, 0.026); const { boxes, more } = was === 'done' ? { boxes: [], more: {} } : company.step(step, me, ride.cars); ride.step(step, now, people, boxes, more); }
+      if (clock > 0.6 && rested < 45) for (let left = Math.min(dt, 0.05); left > 1e-4; left -= 0.026) { const step = Math.min(left, 0.026); const { boxes, more } = was === 'done' ? { boxes: [], more: {} } : company.step(step, me, ride.cars); ride.step(step, now, people, boxes, more); if (parked && manual) toppled(step); }
       if (wreck) happened();
       around(dt, now);
       wishing(dt);
