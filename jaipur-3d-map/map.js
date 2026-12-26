@@ -1159,7 +1159,7 @@ async function create({ tapped, watch, params, onFail }) {
       fog.near = wide * (real ? 1.25 : 0.9) + 120; fog.far = reachNow + open * Math.max(0, wide * 2.6 + 2500 - reachNow);
       const t = nav.target, outside = world?.ready && (t.x < -300 || t.x > WIDTH + 300 || t.z > 300 || t.z < -HEIGHT - 300); // no tiles there to hide in haze
       if (outside) { fog.near = Math.max(fog.near, 1200); fog.far = Math.max(fog.far, 7000 + wide * 2); }
-      world?.haze(camera.position.x, camera.position.z, fog.far);
+      world?.haze(camera.position.x, camera.position.z, fog.far); world?.driving(!!drive, camera.position.x, camera.position.z, fog.far);
       sky.position.copy(camera.position);
       ground.position.set(camera.position.x, 0, camera.position.z);
       setMonument(); setDetail(); setShadow(now); signs.place();

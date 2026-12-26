@@ -67,6 +67,21 @@ function groundMesh(g, material, edge, blocks) {
   return group;
 }
 
+// The same ground for a drive, in one draw call: as it is around x and z, and beyond that, where all is haze, one cell for each 4 by 4
+function farMesh(g, whole, x, z, round) {
+  const { attributes } = whole.children[0].geometry, W = g.nx + 2, H = g.ny + 2, BIG = 4, index = [], at = attributes.position;
+  const cell = (i0, j0, i1, j1) => { const a = j0 * W + i0, b = j0 * W + i1, c = j1 * W + i0, d = j1 * W + i1; index.push(a, b, c, b, d, c); };
+  for (let j = 0; j < H - 1; j += BIG) for (let i = 0; i < W - 1; i += BIG) {
+    const i1 = Math.min(W - 1, i + BIG), j1 = Math.min(H - 1, j + BIG), a = j * W + i, d = j1 * W + i1;
+    const out = Math.hypot(Math.max(0, at.getX(a) - x, x - at.getX(d)), Math.max(0, z - at.getZ(a), at.getZ(d) - z)); // z runs the other way
+    if (out > round) cell(i, j, i1, j1); else for (let q = j; q < j1; q++) for (let p = i; p < i1; p++) cell(p, q, p + 1, q + 1);
+  }
+  const geometry = new BufferGeometry();
+  for (const [name, a] of Object.entries(attributes)) geometry.setAttribute(name, a);
+  geometry.setIndex(index);
+  return Object.assign(new Mesh(geometry, whole.children[0].material), { receiveShadow: true, renderOrder: -4, frustumCulled: false, userData: { x, z } });
+}
+
 // Where a place digs into the ground: up to six boxes [west, north, east, south] in x and z
 const NONE = new Array(24).fill(1e9), pits = { value: NONE };
 
@@ -140,7 +155,7 @@ function waterMaterial(sky) {
 // sky: the sky's uniforms, so the water shows the same colours
 export function createWorld({ scene, shared, sky, phone = false }) {
   const hole = { value: [1e9, 1e9, 1e9, 1e9] }, dry = groundMaterial(shared, hole), finer = groundMaterial(shared, null), wet = waterMaterial(sky);
-  let coarse = null, fine = null, fineMesh = null, coarseMesh = null;
+  let coarse = null, fine = null, fineMesh = null, coarseMesh = null, plain = null;
   const waters = [], memory = { bytes: 0 }; let shown = true;
   const lake = (l) => {
     const [x0, y0, x1, y1] = l.box, g = new BufferGeometry();
@@ -190,6 +205,14 @@ export function createWorld({ scene, shared, sky, phone = false }) {
     tick(now, day) { wet.uniforms.uTime.value = now / 1000; wet.uniforms.uDay.value = day; },
     get triangles() { return (coarseMesh?.userData.triangles ?? 0) + (fineMesh?.userData.triangles ?? 0) + waters.length * 2; },
     show(on) { shown = on; for (const m of [coarseMesh, fineMesh, ...waters]) if (m) m.visible = on; },
+    // While you drive: far fewer triangles, all of them saved where the haze hides it
+    driving(on, x, z, far) {
+      if (!coarseMesh) return;
+      if (plain && (!on || Math.hypot(plain.userData.x - x, plain.userData.z - z) > 300)) { scene.remove(plain); plain.geometry.dispose(); plain = null; }
+      if (on && !plain) { plain = farMesh(coarse, coarseMesh, x, z, far + 350); scene.add(plain); }
+      if (plain) plain.visible = shown;
+      coarseMesh.visible = shown && !plain;
+    },
     haze(x, z, far) { for (const m of waters) { const [x0, y0, x1, y1] = m.userData.box; m.visible = shown && Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, y0 + z, -z - y1)) < far * 1.6; } }, // a lake that is all haze is not drawn
   };
 }
