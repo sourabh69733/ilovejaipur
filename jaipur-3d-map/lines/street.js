@@ -26,7 +26,6 @@ export const others = {
       ['Doodh tha! Ab paneer hai!', "That was milk! Now it's cheese!"],
       ['Paanch hazaar! Nahi? Achha, pachaas.', 'Five thousand! No? Fine, fifty.'],
       ['Neeche utar! ...Nahi, reh de. Tu bada hai.', "Get down here! ...No, stay there. You're big."],
-      ['Side mein laga, hero.', 'Pull over, hero.'],
     ],
     full: [
       ['Gaand mein ghusega kya, bhosdike?', 'Trying to climb up my arse, motherfucker?'],
@@ -34,7 +33,6 @@ export const others = {
     ],
     shareef: [
       ['Fridge chalta tha! Pehle!', 'The fridge used to work!'],
-      ['Itna pyaar hai toh gale lag ja!', 'If you like me that much, just hug me!'],
     ],
   },
   crash: {
@@ -42,7 +40,6 @@ export const others = {
       ['Insurance hai? Mere paas bhi nahi.', 'Got insurance? Me neither.'],
       ['Cake tha. Teen manzil ka.', 'It was a cake. Three storeys.'],
       ['Abhi showroom se nikaali thi! Abhi!', 'It just came out of the showroom! JUST!'],
-      ['Mere jeeja ji police mein hain!', 'My brother-in-law is in the police!'],
     ],
     full: [
       ['Kis chutiye ne chaabi di isko?', 'Which fucker gave him the keys?'],
@@ -66,7 +63,6 @@ export const others = {
     ],
     shareef: [
       ['Arey ulta! Ulta! Bilkul ulta!', 'Wrong way! Wrong! Completely wrong!'],
-      ['Sasural se bhaag raha hai kya?', 'Are you running away from the in-laws?'],
     ],
   },
   still: {
@@ -78,7 +74,6 @@ export const others = {
     full: [
       ['Horn sun raha hai ya gaand se bajaun?', 'Can you hear the horn, or shall I use my arse?'],
       ['Chal, bhosdike! Peshaab lagi hai!', 'Move, motherfucker! I need a piss!'],
-      ['Road pe so gaya kya, lavde?', 'Fallen asleep in the road, dickhead?'],
     ],
     shareef: [
       ['Horn sunai deta hai? Dhol le aaun?', 'Can you hear the horn? Shall I fetch a drum?'],
@@ -95,8 +90,6 @@ export const others = {
   },
   cow: {
     both: [['Gaay ke peeche main tha! Line mein aa!', 'I was behind the cow first! Join the queue!']],
-    full: [['Horn deta hai? Gaay ko, chutiye?', 'Honking at a cow, you fucker?']],
-    shareef: [['Horn? Gaay ko? Tameez hai ki nahi?', 'Honking at a cow? Where are your manners?']],
   },
   baraat: {
     both: [['Naacho kam, hato zyada!', 'Less dancing, more moving!']],
@@ -177,7 +170,6 @@ export const constable = {
   still: {
     both: [
       ['Hato, yeh meri jagah hai. Chhaon wali.', "Move, that's my spot. The shady one."],
-      ['Yahan rukna mana hai. Mere siwa.', 'No stopping here. Except for me.'],
     ],
     full: [['Hata le, warna challan gaand pe chipkaunga!', "Move it, or I'll stick the fine on your arse!"]],
     shareef: [['Hata le, warna challan maathe pe chipkaunga!', "Move it, or I'll stick the fine on your forehead!"]],
@@ -234,7 +226,6 @@ export const uncles = {
     both: [
       ['Dus mein se saat. Landing kamzor thi.', 'Seven out of ten. The landing was weak.'],
       ['Hamare zamane mein isse achha thokte the.', 'In our day we crashed better than this.'],
-      ['Ek chai aur. Yeh phir aayega.', "One more tea. He'll be back."],
       ['Kal wala behtar tha. Usme awaaz thi.', "Yesterday's was better. It had more sound."],
       ['Dheere chaal, bhaya! Ghar koni jaano?', "Slowly, brother! Don't you want to get home?"],
     ],
@@ -254,7 +245,6 @@ export const uncles = {
   fruit: {
     both: [
       ['Ek kela idhar bhi phenk!', 'Throw a banana over here too!'],
-      ['Aaj nashta khud chal ke aaya hai.', 'Today breakfast came to us.'],
     ],
     full: [['Saale ne thela bhi pel diya!', 'The sod fucked the cart too!']],
     shareef: [['Thela bhi nahi chhoda isne!', "He didn't even spare the cart!"]],
@@ -267,7 +257,6 @@ export const uncles = {
   still: {
     both: [
       ['Yeh toh humse bhi nikamma nikla.', "He's even lazier than us."],
-      ['Thak gaya bechara. Chai pila do.', 'Poor thing is tired. Give him some tea.'],
       ['Kai hoyo? Petrol khatam?', 'What happened? Out of petrol?'],
     ],
     full: [['Khada hai, par kisi kaam ka nahi.', "It's standing up, but it's no use to anyone."]],

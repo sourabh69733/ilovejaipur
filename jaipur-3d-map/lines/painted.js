@@ -10,9 +10,7 @@ export const slogans = {
       ['Padh liya? Ab brake maar', 'Finished reading? Now brake'],
       ['Jagah mile toh side lo, warna chai lo', 'Overtake if there is room, or else have tea'],
       ['Chalti rahegi, jab tak kisht hai', 'She will run as long as the loan does'],
-      ['Sau horn, ek brake', 'A hundred honks, one brake'],
       ['Size chhota, kaam bada', 'Small size, big job'],
-      ['Horn do, jawab mat maango', 'Honk, but expect no answer'],
     ],
     full: [
       ['Peeche wala chutiya yeh padh raha hai', 'The fucker behind me is reading this'],
@@ -20,7 +18,6 @@ export const slogans = {
       ['Jaldi hai? Toh udd ja, lavde', 'In a hurry? Then fly, dickhead'],
       ['Dhakka pyaar se do, gaadi purani hai', 'Push gently, she is an old girl'],
       ['Peeche se mat le, pehle indicator de', "Don't take me from behind, indicate first"],
-      ['Upar mat chadh, load full hai', "Don't climb on top, I'm already loaded"],
       ['Horn baja, gaand mat jala', "Honk, but don't be fucking jealous"],
     ],
     shareef: [

@@ -83,7 +83,6 @@ export const driver = {
     both: [
       ['Main sahi hoon. Sadak ulti bani hai.', "I'm right. They built the road backwards."],
       ['Wrong side nahi, alternate side.', 'Not the wrong side. The alternate side.'],
-      ['Aaj sab galat side aa rahe hain.', 'Everybody is on the wrong side today.'],
     ],
     full: [
       ['Hato, bhosdiwalon! Kaam pe ja raha hoon!', "Move, motherfuckers! I'm at work here!"],
@@ -97,7 +96,6 @@ export const driver = {
   still: {
     both: [
       ['Ruka nahi hoon. Dheere chal raha hoon.', "I haven't stopped. I'm driving slowly."],
-      ['Engine soch raha hai.', 'The engine is thinking.'],
       ['Pinky ka mood nahi hai.', "Pinky isn't in the mood."],
     ],
     full: [
@@ -108,7 +106,6 @@ export const driver = {
   },
   speeding: {
     both: [
-      ['AC on hai. Natural wala.', 'The AC is on. The natural kind.'],
       ['Speedometer band hai. Kaisi speed?', "The speedometer's dead. So what speeding?"],
       ['Mudguard gir gaya. Halke ho gaye.', 'The mudguard fell off. We are lighter now.'],
     ],
@@ -137,7 +134,6 @@ export const driver = {
   vip: {
     both: [
       ['Laal batti mere paas bhi hai. Brake ki.', 'I have a red light too. On my brakes.'],
-      ['Unke liye raasta, hamare liye lathi.', 'He gets the road. We get the stick.'],
     ],
     full: [['Bhosdike, ambulance ko toh jaane de!', 'At least let the ambulance through, fucker!']],
     shareef: [['Ambulance ko toh jaane do, sahab!', 'At least let the ambulance through, sir!']],
@@ -145,7 +141,6 @@ export const driver = {
   pothole: {
     both: [
       ['Isme mera ek pahiya hai. Pichhle saal ka.', "One of my wheels is down there. From last year."],
-      ['Swimming pool hai. Extra lagega.', "That's the swimming pool. It costs extra."],
       ['Is gaddhe ka apna pin code hai.', 'That pothole has its own postcode.'],
     ],
     full: [['Bhenchod, gaddha road se bada hai!', 'Fuck, the hole is bigger than the road!']],
@@ -153,7 +148,6 @@ export const driver = {
   },
   erickshaw: {
     both: [
-      ['Charger doon? Phone wala hai.', "Want my charger? It's for a phone."],
       ['Log isko bhi gaadi bolte hain.', 'And people call that a vehicle.'],
     ],
     full: [['Toaster pe ghoom raha hai kya, lavde?', 'Are you driving a toaster, dickhead?']],
@@ -179,7 +173,6 @@ export const driver = {
   haggle: {
     both: [
       ['Pachaas mein Mahal ki photo dikhaunga.', "For fifty I'll show you a photo of the palace."],
-      ['Meter? Woh toh antique hai.', "The meter? That's an antique."],
       ['Petrol nal se nahi aata.', "Petrol doesn't come out of a tap."],
     ],
     full: [
@@ -214,7 +207,6 @@ export const driver = {
     both: [
       ['Pahunch toh gaye na?', "Well, we got here, didn't we?"],
       ['Paanch star dena. Ek hi haddi tooti hai.', 'Five stars, please. Only one bone broke.'],
-      ['Repair ke paise aadhe aadhe?', 'Shall we split the repair bill?'],
     ],
     full: [
       ['Zinda ho na, bhenchod? Toh paise do.', "You're alive, aren't you? Then fucking pay."],
