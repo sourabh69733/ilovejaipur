@@ -101,7 +101,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
           moved = true;
           const k = o.mass / (o.mass + q.mass), [nx, ny] = c.n; // apart, the lighter one more
           o.u -= nx * c.deep * (1 - k); o.v -= ny * c.deep * (1 - k); q.u += nx * c.deep * k; q.v += ny * c.deep * k;
-          if (c.deep > 0.08) { const h = route.at(o.s)[2], way = route.ahead(o.s, q.s) >= 0 ? 1.2 * dt : -1.2 * dt, x = Math.cos(h) * way, y = Math.sin(h) * way; q.u += x; q.v += y; o.u -= x; o.v -= y; } // no room side by side: one behind the other
+          if (c.deep > 0.08) { const h = route.at(o.s)[2], way = (route.ahead(o.s, q.s) >= 0 ? 1 : -1) * (c.deep > 0.3 ? 3.5 : 1.2) * dt, x = Math.cos(h) * way, y = Math.sin(h) * way; q.u += x; q.v += y; o.u -= x; o.v -= y; } // no room side by side: one behind the other
           fence(q); onRoute(q);
         }
         if (safe && near(o, me)) { const c = contact(box(me, 0.02), box(o)); if (c) { moved = true; o.u += c.n[0] * c.deep; o.v += c.n[1] * c.deep; const [u, v] = speedOf(o), on = u * c.n[0] + v * c.n[1]; if (o.loose && on < 0) { o.ku -= c.n[0] * on * 1.2; o.kv -= c.n[1] * on * 1.2; } } }
@@ -123,6 +123,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
           me.u -= nx * c.deep * k; me.v -= ny * c.deep * k; o.u += nx * c.deep * (1 - k); o.v += ny * c.deep * (1 - k);
           if (!n) o.pushed = (o.pushed ?? 0) + dt; // you push it along: soon it has had enough and drives off, however it stands
           if (o.pushed > 0.8 || (shove && !o.flee)) { o.pushed = 0; o.flee = 2.5; o.angry = 0; if (o.loose && fast < LIGHT) { o.loose = false; o.ku = o.kv = o.spin = 0; } }
+          if (n > 1 && c.deep > 0.05) { const h = route.at(o.s)[2], way = (route.ahead(me.s, o.s) >= 0 ? 1 : -1) * (c.deep > 0.3 ? 3.5 : 1.5) * dt; o.u += Math.cos(h) * way; o.v += Math.sin(h) * way; } // no room side by side
           if (shove) { const h = route.at(o.s)[2], way = (o.d >= me.d ? 1 : -1) * dt; o.u -= Math.sin(h) * way * 1.5; o.v += Math.cos(h) * way * 1.5; me.u += Math.sin(h) * way; me.v -= Math.cos(h) * way; } // past each other
           fence(o); onRoute(o);
           o.near = -1; // no near miss any more
