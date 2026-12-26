@@ -106,6 +106,7 @@ export const others = {
     both: [['Beech mein ruka hai, jaise sadak kharidi ho!', 'Stops in the middle as if he bought the road!']],
     full: [['Brake light bhi bech di, bhosdike?', 'Did you sell your brake light too, motherfucker?']],
   },
+  dare: { both: [['Auto wale mantri ji zindabad!', 'Long live the Minister of Autos!']] },
 };
 
 // The man whose cart it is. What he says the second time is in memory.js
@@ -205,6 +206,14 @@ export const constable = {
     full: [['Sabzi mandi samjha hai kya, chutiye?', 'Do you think this is a vegetable market, fucker?']],
     shareef: [['Yeh sarkaar hai, sabzi mandi nahi.', 'This is the government, not a vegetable market.']],
   },
+  dare: {
+    both: [
+      ['Yeh kiska mantri hai?', 'Whose minister is this one?'],
+      ['Salute kar diya maine. Auto ko.', 'I saluted. An auto.'],
+    ],
+    full: [['Nikal, bhosdike! Meri naukri jaayegi!', "Get out, motherfucker! I'll lose my job!"]],
+    shareef: [['Nikal wahan se! Meri naukri jaayegi!', "Get out of there! I'll lose my job!"]],
+  },
 };
 
 export const uncles = {
@@ -281,4 +290,5 @@ export const uncles = {
     ['Aisa kalaakaar roz nahi milta.', "You don't see an artist like this every day."],
     ['Sham ko phir aana, beta. Bhaiya bhi aayenge.', 'Come back tonight, son. My brother wants to watch.'],
   ] },
+  dare: { both: [['Isko vote dunga main.', "He's got my vote."]] },
 };

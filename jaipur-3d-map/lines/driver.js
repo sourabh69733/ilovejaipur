@@ -214,4 +214,12 @@ export const driver = {
     ],
     shareef: [['Zinda ho na? Toh paise do.', "You're alive, aren't you? Then pay."]],
   },
+  dare: {
+    both: [
+      ['Jagah thi. Main aa gaya.', 'There was room. I came in.'],
+      ['Kaafila matlab lamba share auto.', 'A convoy is only a long shared auto.'],
+    ],
+    full: [['VIP hoon, bhenchod! Siren kharab hai bas!', "I'm a VIP, motherfucker! My siren's broken, that's all!"]],
+    shareef: [['Main bhi VIP hoon! Siren kharab hai bas!', "I'm a VIP too! My siren's broken, that's all!"]],
+  },
 };
