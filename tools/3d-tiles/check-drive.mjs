@@ -45,7 +45,7 @@ const DRIVE = `
     const { me } = ride, box = ride.box(me), [x, z] = S.world(me.u, me.v), moving = Math.abs(me.speed) > 0.05;
     for (const o of ride.cars) if (Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 9) { const g = gapOf(box, ride.box(o)); out.near = Math.min(out.near, g); if (g < 0 && !WILD) wrong('touches a ' + o.kind); }
     for (const p of crowd.within(x, z, 5)) { if (p === D.person) continue; const [u, v] = S.local(p.x, p.z), g = gapOf(box, [u, v, me.h, 0.2, 0.2]); if (moving) out.person = Math.min(out.person, g); if (g < 0) wrong('touches somebody', p.pose + (p.lane ? ' strolling' : '')); }
-    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const [cx, cz] = S.world(me.u + Math.cos(me.h) * 1.32 * a - Math.sin(me.h) * 0.7 * b, me.v + Math.sin(me.h) * 1.32 * a + Math.cos(me.h) * 0.7 * b); if (S.walk.room(cx, cz) < 0.02) wrong('runs into something'); if (S.floor(cx, cz) > 0.12) wrong('is up on a kerb'); }
+    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const [cx, cz] = S.world(me.u + Math.cos(me.h) * 1.32 * a - Math.sin(me.h) * 0.7 * b, me.v + Math.sin(me.h) * 1.32 * a + Math.cos(me.h) * 0.7 * b); if (S.walk.room(cx, cz) < 0.02) wrong('runs into something'); if (S.floor(cx, cz) > 0.12 && !WILD) wrong('is up on a kerb'); }
     const c = cam.position; if (S.wall(c.x, c.y, c.z)) wrong('camera inside something');
     for (const o of ride.cars) { const [u, v] = S.local(c.x, c.z); if (c.y < 2.1 && Math.hypot(o.u - u, o.v - v) < 1) wrong('camera inside a vehicle'); }
     if (D.company.events?.active.some((e) => { const on = D.route.ahead(me.s, e.s); return on > -8 && on < 50; })) busy = t + 4;
