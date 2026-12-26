@@ -17,7 +17,7 @@ const BEHIND = -14; // metres behind you: out of view
 // keep: places on the route to leave free. rnd: random numbers. calm: gentle movements
 export function createSums({ route, rnd, calm = false, keep = STOPS, only = null }) {
   const names = Object.keys(KINDS).filter((k) => !only || only.includes(k));
-  let active = [], bag = [], last = '', clock = 0, next = 0, waiting = null, tries = 0;
+  let active = [], bag = [], last = '', clock = 0, next = 0, waiting = null, tries = 0, boxes = null;
   const w = { route, rnd, calm, me: null, others: [], clock: 0, lift: 0, said: [], heard: [], say(from, moment) { w.said.push({ from, moment }); }, hear(name, from, loud) { if (loud > 0.02) w.heard.push({ name, u: from.u, v: from.v, loud }); } };
   const gap = () => 12.2 + rnd() * 2.6;
   const shuffled = (list) => { const l = [...list]; for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; } return l; };
@@ -41,7 +41,7 @@ export function createSums({ route, rnd, calm = false, keep = STOPS, only = null
     if (s === null) return null;
     const e = KINDS[kind].make(w, s);
     e.age = 0; e.seen = false;
-    active.push(e); last = kind;
+    active.push(e); last = kind; boxes = null;
     return e;
   }
   function choose(early) {
@@ -56,13 +56,13 @@ export function createSums({ route, rnd, calm = false, keep = STOPS, only = null
     return null;
   }
   const notice = (e) => { e.seen = true; w.say(e.first, e.kind); if (e.kind === 'cow') w.hear('moo', e.first, 0.6); next = clock + gap(); waiting = null; tries = 0; };
-  function rest() { active = []; bag = []; last = ''; clock = next = w.clock = w.lift = 0; waiting = null; w.said = []; w.heard = []; }
+  function rest() { active = []; boxes = null; bag = []; last = ''; clock = next = w.clock = w.lift = 0; waiting = null; w.said = []; w.heard = []; }
 
   return {
     rest, kinds: names,
     get active() { return active; }, get said() { return w.said; }, get heard() { return w.heard; }, get clock() { return clock; },
     get actors() { return active.flatMap((e) => e.actors); },
-    get boxes() { return active.flatMap((e) => e.boxes()); },
+    get boxes() { return boxes ??= active.flatMap((e) => e.boxes()); },
     get gravity() { return Math.min(1, ...active.map((e) => e.gravity ?? 1)); },
     get lift() { return w.lift; }, // metres you float above the road
     get clear() { return active.find((e) => e.clear)?.clear ?? null; }, // { side, from, to }: a row the traffic has to leave free
@@ -72,7 +72,7 @@ export function createSums({ route, rnd, calm = false, keep = STOPS, only = null
     start(kind, me) { w.me = me; const e = start(kind); if (e) notice(e); return e; },
     // others: the traffic, with s, so that nothing starts on top of it
     step(dt, me, others = []) {
-      w.me = me; w.others = others; w.said = []; w.heard = [];
+      boxes = null; w.me = me; w.others = others; w.said = []; w.heard = [];
       clock += dt; w.clock = clock;
       if (!next) next = 4 + rnd() * 2.5;
       let soon = active.find((e) => !e.seen);

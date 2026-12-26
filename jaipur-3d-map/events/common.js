@@ -22,6 +22,7 @@ export const gapTo = (me, u, v) => { const [x, y] = seenFrom(me, u, v); return h
 // Two boxes with u, v, h, long, wide: the widest gap along any of their sides, below 0 if they touch
 export function gapOf(a, b) {
   const du = b.u - a.u, dv = b.v - a.v;
+  if (Math.abs(du) + Math.abs(dv) > 12) return 9; // far apart: not worked out
   let most = -Infinity;
   for (const h of [a.h, a.h + Math.PI / 2, b.h, b.h + Math.PI / 2]) {
     const x = Math.cos(h), y = Math.sin(h), size = (o) => o.long * Math.abs(Math.cos(o.h) * x + Math.sin(o.h) * y) + o.wide * Math.abs(Math.cos(o.h) * y - Math.sin(o.h) * x);
