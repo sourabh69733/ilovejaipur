@@ -4,9 +4,9 @@
 // A round: what they throw at you (says), the answer that turns their own words round (good), and one that sounds brave and
 // goes wrong (weak, one line or a list of two). The weak one has to be as funny as the good one: whoever picks it gets the chappal.
 // Short, as it is read in three seconds: says up to 40 letters, answers up to 38, what it means up to 46.
-// FIGHTERS: who you hit. name: over their bubble. rounds: 6 or more, so that the second fight with them is all new.
+// FIGHTERS: who you hit. name: over their bubble. rounds: 9 or more, so that the first three fights with them are all new.
 // win: they have lost and pay ('pays'), go ('leaves'), or laugh and the crowd pays you ('laughs'). lose: said with the slap.
-// The three you hit most have 9 rounds and 3 ways to end, so that the third fight is all new as well.
+// Three or more of win and of lose, for the same reason.
 // UNCLES: the crowd. hit: the sound of the chappal, large on the screen. roar and flop: one or two words after an answer. late: you said nothing. won, lost, ran: their verdict.
 
 export const FIGHTERS = {
@@ -56,9 +56,12 @@ export const FIGHTERS = {
       { says: { full: ['Chappal dekhi hai meri, haraami?', 'Have you seen my chappal, you bastard?'], shareef: ['Chappal dekhi hai meri?', 'Have you seen my chappal?'] }, good: ['Doosri bhi do. Jodi mein bikti hai.', 'Give me the other one. They sell in pairs.'], weak: ['Achhi hai! Kitne ki li?', 'Nice! How much was it?'] },
       { says: ['Mere bete ko dekh! Doctor hai!', "Look at my son! He's a doctor!"], good: ['Bulao. Aapki driving ka ilaaj kare.', 'Call him. Your driving needs treatment.'], weak: ['Doctor? Mujhe yahan dard hai.', 'A doctor? It hurts right here.'] },
       { says: { full: ['Indicator diya tha maine, bhosdike!', 'I DID indicate, motherfucker!'], shareef: ['Indicator diya tha maine!', 'I DID indicate!'] }, good: ['Left diya, right gayi. Dil se gayi.', 'You signalled left, went right. With feeling.'], weak: ['Indicator kya hota hai?', "What's an indicator?"] },
+      { says: ['Teri maa ki umar ki hoon main!', "I'm as old as your mother!"], good: ['Maa toh kehti hai aap badi hain.', 'Mum says you are older.'], weak: ['Lagti nahi! Dadi lagti ho!', "You don't look it! You look like my gran!"] },
+      { says: { full: ['Tameez bech khayi kya, bhosdike?', 'Did you sell your manners, motherfucker?'], shareef: ['Tameez bech khayi kya?', 'Did you sell your manners?'] }, good: ['Haan. Mol-bhaav aapne hi kiya tha.', 'I did. You were the one who haggled.'], weak: ['Haan. Pachaas mein. Kam mila kya?', 'Yes. For fifty. Was that too little?'] },
+      { says: ['Poori colony ko bataungi main!', "I'll tell the whole colony!"], good: ['Colony ne aapko chalate dekha hai.', 'The colony has seen you drive.'], weak: ['Mera number bhi de dena sabko!', 'Give them all my number too!'] },
     ],
-    win: [{ how: 'pays', line: ['Bohot bolta hai. Khaana khaya?', 'You talk too much. Have you eaten?'] }, { how: 'leaves', line: ['Teri maa se baat karungi main!', "I'm going to have a word with your mother!"] }],
-    lose: [['Yeh pyaar tha. Ab paise de.', 'That was love. Now pay.'], ['Doosri bhi hai mere paas!', "And I've got another one of these!"]],
+    win: [{ how: 'pays', line: ['Bohot bolta hai. Khaana khaya?', 'You talk too much. Have you eaten?'] }, { how: 'leaves', line: ['Teri maa se baat karungi main!', "I'm going to have a word with your mother!"] }, { how: 'laughs', line: ['Haha! Yeh meri saas ko bolna tha!', 'Haha! I needed that for my mother-in-law!'] }],
+    lose: [['Yeh pyaar tha. Ab paise de.', 'That was love. Now pay.'], ['Doosri bhi hai mere paas!', "And I've got another one of these!"], ['Ghar jaa ke haldi laga lena, beta.', 'Put some turmeric on it when you get home.']],
   },
 
   // The same trade, the same tricks
@@ -86,12 +89,15 @@ export const FIGHTERS = {
       { says: { full: ['Battery gayi meri, bhenchod!', "That's my battery gone, fuck!"], shareef: ['Meri battery gayi!', "That's my battery gone!"] }, good: ['Teri speed se laga pehle hi gayi thi.', 'At your speed I thought it was dead.'], weak: ['Charger hai? Mera phone bhi gaya.', "Got a charger? My phone's dead too."] },
       { says: ['Main toh dheere chala raha tha!', 'I was going slowly!'], good: ['Dheere? Gaay overtake kar gayi!', 'Slowly? A cow overtook you!'], weak: ['Haan! Isiliye toh pakad liya!', "Yes! That's how I caught you!"] },
       { says: { full: ['Das sawaari thi, chutiye! Das!', 'I had ten people on, fucker! Ten!'], shareef: ['Das sawaari thi meri! Das!', 'I had ten people on! Ten!'] }, good: ['Seat chaar hain. Chhe samaan the?', 'Four seats. Were the other six luggage?'], weak: ['Ek aur ki jagah hai?', 'Is there room for one more?'] },
-      { says: ['Electric hai! Yeh future hai!', "It's electric! This is the future!"], good: ['Toh future beech mein kyun khada hai?', 'So why is the future blocking the road?'], weak: ['Future mein bhi auto chalaunga main?', "So I'm still driving an auto in the future?"] },
+      { says: ['Electric hai! Yeh future hai!', "It's electric! This is the future!"], good: ['Toh future beech mein kyun khada hai?', 'So why is the future blocking the road?'], weak: ['Kal aana. Aaj toh main present hoon.', "Come tomorrow, then. Today I'm the present."] },
       { says: { full: ['Beech mein rukna haq hai mera, saale!', 'Stopping in the middle is my right, you sod!'], shareef: ['Beech mein rukna haq hai mera!', 'Stopping in the middle is my right!'] }, good: ['Aur thokna mera. Hisaab barabar.', "And crashing is mine. We're even."], weak: ['Achha? Toh ek baar phir ruko.', 'Oh? Then stop once more, please.'] },
       { says: { full: ['Traffic police dost hai mera, saale!', 'The traffic police is my friend, you sod!'], shareef: ['Traffic police dost hai mera!', 'The traffic police is my friend!'] }, good: ['Dost? Mahine ka kitna leta hai?', 'A friend? What does he charge a month?'], weak: ['Sach? Mera challan maaf kara do!', 'Really? Can he cancel my fine?'] },
+      { says: { full: ['Meri gaadi awaaz nahi karti, chutiye!', 'My rickshaw makes no noise, fucker!'], shareef: ['Meri gaadi awaaz nahi karti!', 'My rickshaw makes no noise!'] }, good: ['Haan. Takkar se hi pata chala.', 'True. I only noticed when I hit it.'], weak: ['Meri karti hai. Suno. Gaya engine.', 'Mine does. Listen. Oh. There goes the engine.'] },
+      { says: ['Motor chhoti hai, par dil bada hai!', 'Small motor, but a big heart!'], good: ['Toh dil se chala. Motor toh soyi hai.', 'Then use the heart. The motor is asleep.'], weak: ['Mera ulta hai. Nahi, mat pooch.', "Mine's the other way round. No, don't ask."] },
+      { says: { full: ['Main ruka hua tha, bhosdike! Hila nahi!', "I'd stopped, motherfucker! I didn't move!"], shareef: ['Main ruka hua tha! Hila bhi nahi!', "I had stopped! I didn't even move!"] }, good: ['Wahi toh shikaayat hai sabki.', "That's what everybody complains about."], weak: ['Main bhi nahi hila! Sadak hili!', 'I never moved either! The road did!'] },
     ],
-    win: [{ how: 'leaves', line: ['Jaa raha hoon. Dheere dheere.', "I'm going. Slowly, slowly."] }, { how: 'laughs', line: ['Chal chhod. Battery mein jaan hai.', "Forget it. There's life in the battery."] }],
-    lose: [['Yeh full charge wali thi!', 'That one was fully charged!'], ['Chappal bhi electric hai!', 'The chappal is electric too!']],
+    win: [{ how: 'leaves', line: ['Jaa raha hoon. Dheere dheere.', "I'm going. Slowly, slowly."] }, { how: 'laughs', line: ['Chal chhod. Battery mein jaan hai.', "Forget it. There's life in the battery."] }, { how: 'pays', line: ['Cash le. Phone bhi charge pe hai.', 'Take cash. My phone is charging as well.'] }],
+    lose: [['Yeh full charge wali thi!', 'That one was fully charged!'], ['Chappal bhi electric hai!', 'The chappal is electric too!'], ['Yeh bina awaaz ke aayi thi, hai na?', "You didn't hear that one coming, did you?"]],
   },
 
   // Forty years on the pedals. Never raises his voice, and that is worse
@@ -102,11 +108,14 @@ export const FIGHTERS = {
       { says: ['Chaalis saal. Ek scratch nahi tha.', 'Forty years. Not one scratch.'], good: ['Muhurat ho gaya. Mithai kahan hai?', "That's your grand opening. Any sweets?"], weak: ['Ab bhi ek hi hai. Gin lo.', "It's still only one. Count."] },
       { says: ['Sharam aati hai thodi si?', 'Does any shame ever come to you?'], good: ['Aa rahi hai. Traffic mein phansi hai.', "It's on its way. Stuck in traffic."], weak: ['Nahi. Khaana banana aata hai.', 'No. But I can cook.'] },
       { says: ['Ghanti bajayi thi. Do baar.', 'I rang my bell. Twice.'], good: ['Chacha, main darwaza nahi hoon.', "Uncle, I'm not a door."], weak: ['Khula hai! Andar aa jaao!', "It's open! Come in!"] },
-      { says: { full: ['Motor hai. Dimaag nahi hai, chutiye.', "You've got a motor. No brain, fucker."], shareef: ['Motor hai tere paas. Dimaag nahi.', "You've got a motor. No brain."] }, good: ['Dono kiraye pe hain, chacha.', 'Both are rented, uncle.'], weak: ['Motor bhi abhi band ho gayi.', 'The motor just died as well.'] },
+      { says: { full: ['Motor hai. Dimaag nahi hai, chutiye.', "You've got a motor. No brain, fucker."], shareef: ['Motor hai tere paas. Dimaag nahi.', "You've got a motor. No brain."] }, good: ['Dono kiraye pe hain, chacha.', 'Both are rented, uncle.'], weak: ['Dimaag extra tha. Maine nahi liya.', "The brain was extra. I didn't take it."] },
       { says: ['Paisa rakh. Baddua dunga bas.', "Keep your money. I'll just curse you."], good: ['Line mein lago. Bees log aage hain.', 'Join the queue. There are twenty before you.'], weak: ['Paisa le lo! Please, paisa le lo!', 'Take the money! Please take the money!'] },
+      { says: ['Gussa nahi hoon. Bas dukh hua.', "I'm not angry. Just disappointed."], good: ['Dukh aapko? Dent toh mujhe laga.', "YOU'RE hurt? I've got the dent."], weak: ['Papa? Aap yahan kaise?', 'Dad? What are you doing here?'] },
+      { says: { full: ['Teri umar mein pahaad chadha tha, saale.', 'At your age I pedalled up hills, you sod.'], shareef: ['Teri umar mein pahaad chadhta tha main.', 'At your age I pedalled up hills.'] }, good: ['Aur utre kaise? Brake toh hai nahi.', 'And how did you get down? You have no brakes.'], weak: ['Meri umar mein main lift leta hoon.', 'At my age I take the lift.'] },
+      { says: ['Main toh paidal se bhi dheere tha.', 'I was slower than a man on foot.'], good: ['Aur phir bhi mere aage kood gaye?', 'And still you jumped out in front of me?'], weak: ['Aur main phir bhi bacha nahi paaya!', "And I STILL couldn't miss you!"] },
     ],
-    win: [{ how: 'laughs', line: ['Haha! Chal, chai pila.', 'Haha! Come on, buy me a tea.'] }, { how: 'laughs', line: ['Zubaan tez hai. Brake bhi laga le.', 'Quick tongue. Now get quick brakes.'] }],
-    lose: [['Chaalis saal ki taang ki taaqat hai.', 'Forty years of pedalling went into that.'], ['Dheere maara hai. Bachcha hai tu.', "I went easy on you. You're only a kid."]],
+    win: [{ how: 'laughs', line: ['Haha! Chal, chai pila.', 'Haha! Come on, buy me a tea.'] }, { how: 'laughs', line: ['Zubaan tez hai. Brake bhi laga le.', 'Quick tongue. Now get quick brakes.'] }, { how: 'pays', line: ['Le paise. Thodi akal khareed le.', 'Here, money. Buy yourself some sense.'] }],
+    lose: [['Chaalis saal ki taang ki taaqat hai.', 'Forty years of pedalling went into that.'], ['Dheere maara hai. Bachcha hai tu.', "I went easy on you. You're only a kid."], ['Ghanti ab suni? Kaan mein baji hai.', 'Did you hear my bell now? It rang in your ear.']],
   },
 };
 
