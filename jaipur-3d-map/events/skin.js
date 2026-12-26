@@ -37,9 +37,9 @@ export function createSkin(shared, clock) {
       .replace('#include <color_fragment>', /* glsl */`
         vec3 base = vPaint, glow = vPaint * vGlow * (.55 + .9 * uNight);
         if (vWater > .5) { // muddy water, with the sky in it where you look along it
-          float r = sin(vFlat.x * 9. + uClock * 1.6) * sin(vFlat.y * 11. - uClock * 1.3), flatly = 1. - abs(normalize(vViewPosition).y);
+          vec2 q = vFlat + .22 * sin(vFlat.yx * 3.7 + uClock * vec2(.7, -.5)); float r = sin(dot(q, vec2(5.1, 2.3)) + uClock * 1.6) * sin(dot(q, vec2(-1.9, 7.9)) - uClock * 1.3) * (.6 + .4 * sin(dot(q, vec2(2.7, -3.3)))), flatly = 1. - abs(normalize(vViewPosition).y);
           base = mix(vPaint, vec3(.22, .30, .38) * (1. - .85 * uNight), clamp(.35 + .6 * flatly * flatly + r * .13, 0., .92));
-          glow = vec3(.3) * smoothstep(.75, .98, r) * (1. - uNight);
+          glow = vec3(.3) * smoothstep(.6, 1., r) * (1. - uNight);
         } else glow += base * vec3(1., .62, .30) * .42 * uNight; // the light of the street
         diffuseColor.rgb = base;`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glow;');
