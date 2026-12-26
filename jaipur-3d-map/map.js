@@ -943,16 +943,17 @@ async function create({ tapped, watch, params, onFail }) {
   // Tiles nearest the middle of the view cast shadows, until the shadow budget is spent. A frame that draws the shadows again has
   // less to spend if the view itself is heavy, so that it is not the one frame that stutters.
   function setCasters() {
+    const all = phone && drive ? 150e3 : BUDGET.all; // people, traffic and what flies about come on top of it in a ride
     const going = phone && nav.flying && chosen ? hostOf(chosen.id) : null; // in flight on a phone only the place you are going to has shadows
     const view = viewCost + Math.max(0, planned - plannedThen);
-    let left = Math.min(BUDGET.shadow, BUDGET.all - view), least = BUDGET.shadow * 0.25;
-    const spend = (cost) => { left -= cost; least = clamp(BUDGET.all - view - (spent += cost), 0, least); };
+    let left = Math.min(BUDGET.shadow, all - view), least = BUDGET.shadow * 0.25;
+    const spend = (cost) => { left -= cost; least = clamp(all - view - (spent += cost), 0, least); };
     let spent = 0;
     for (const p of live.values()) if (p.made) spend(p.made.casters((!going || going === p.id) && p.made.distanceTo(shadowMiddle) < shadowHalf * 1.42 + 120));
     if (stretch?.ready) {
       const away = chosen && chosen.id !== 'hawa-mahal', cost = stretch.casters(shadowMiddle, going && away ? -1e4 : phone && away ? shadowHalf * 0.5 : shadowHalf); // from another place its street's shadows cannot be made out
-      if (away && view + spent + cost > BUDGET.all) stretch.casters(shadowMiddle, -1e4);
-      else spend(phone && view + spent + cost > 190e3 ? stretch.casters(shadowMiddle, nav.flying ? -1e4 : shadowHalf * 0.4) : cost); // only what is nearest
+      if (away && view + spent + cost > all) stretch.casters(shadowMiddle, -1e4);
+      else spend(phone && view + spent + cost > (drive ? all : 190e3) ? stretch.casters(shadowMiddle, nav.flying ? -1e4 : shadowHalf * 0.4) : cost); // only what is nearest
     }
     left = going ? 0 : Math.max(least, left);
     const near = [...tiles.values()].filter((t) => t.mesh).sort((a, b) => a.middle.distanceTo(shadowMiddle) - b.middle.distanceTo(shadowMiddle));
