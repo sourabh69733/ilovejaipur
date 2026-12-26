@@ -30,6 +30,7 @@ const NONE = Object.freeze({ on: false, stop() {} });
 // hush(on): engine and street step back while somebody speaks
 export function createSpeech({ hush = () => {}, android = false } = {}) {
   const synth = window.speechSynthesis, banned = new Set();
+  const steep = /^Apple/.test(navigator.vendor) ? 3 : 1; // above 1, Safari's speed goes up three times as fast as Chrome's: 1.3 there is 1.9 here
   let now = null, primed = false, misses = 0, voices = [];
   const blind = !android && /Android/i.test(navigator.userAgent) && !/Firefox/i.test(navigator.userAgent);
   function look() {
@@ -71,7 +72,7 @@ export function createSpeech({ hush = () => {}, android = false } = {}) {
       const other = v.sex && v.sex !== (p.woman ? 'woman' : 'man'), length = 0.13 + 0.056 * text.length + 0.29 * (text.match(/[.,!?]+ /g)?.length ?? 0); // about what it takes at the usual speed
       u.voice = v.voice; u.lang = v.voice.lang; u.volume = clamp(loud, 0, 1);
       u.pitch = clamp(p.pitch * (other ? (p.woman ? 1.5 : 0.7) : 1), 0.5, 2);
-      u.rate = clamp(Math.max(p.quick, length / LONG), 0.8, hindi(v) ? QUICKEST.hi : QUICKEST.en);
+      u.rate = 1 + (clamp(Math.max(p.quick, length / LONG), 1, hindi(v) ? QUICKEST.hi : QUICKEST.en) - 1) / steep;
       now = line;
       const later = (f, ms) => line.timers.push(setTimeout(f, ms)), begin = () => { line.began = performance.now(); misses = 0; hush(true); later(() => finish(line, true), OVER); };
       u.onstart = () => { if (!line.done && !line.began) begin(); };
