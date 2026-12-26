@@ -123,6 +123,7 @@ export const rider = {
       ['Teen pahiye hain, bhai! Sirf teen!', 'Three wheels, brother! Only three!'],
       ['Mahal bhaag nahi raha! Dheere!', "The palace isn't running away! Slow down!"],
       ['Aankh khuli rakhun ya band?', 'Eyes open or shut? Which is better?'],
+      ['Kisi ne isko bataya yeh auto hai?', "Did nobody tell this thing it's an auto?"],
     ],
     full: [
       ['Gaand mein aag lagi hai kya? Dheere!', 'Is your arse on fire? Slow down!'],
@@ -459,7 +460,7 @@ export const office = {
       ['Time pe pahunch gaya? Boss shak karega.', 'On time? My boss will get suspicious.'],
       ['Itna achha KPI maine kabhi nahi dekha.', 'I have never seen performance like it.'],
     ],
-    full: [['Maza aa gaya bhenchod! Nahi sir, dentist mein.', 'That was fucking great! No, sir, the dentist.']],
+    full: [['Maza aa gaya bhenchod! Nahi sir, drill se.', 'That was fucking great! No, sir, the drill.']],
     shareef: [['Kya chalaya! Mera manager ban ja.', 'What driving! Come and be my manager.']],
   },
   arriveBad: {
@@ -497,7 +498,10 @@ export const student = {
     ],
   },
   bump: {
-    both: [['Haddi noodles ki hai, tootegi nahi.', "My bones are made of noodles. They won't break."]],
+    both: [
+      ['Haddi noodles ki hai, tootegi nahi.', "My bones are made of noodles. They won't break."],
+      ['Reel ke liye achha tha. Ek aur?', 'That was good for the clip. One more?'],
+    ],
     full: [['Abe chutiye, phone gir jaata!', 'You fucker, I nearly dropped my phone!']],
     shareef: [['Phone gira! Mujhe chhodo, phone dekho!', 'My phone fell! Never mind me, check the phone!']],
   },
@@ -516,7 +520,10 @@ export const student = {
     ],
   },
   fruit: {
-    both: [['Ek kela utha! Subah se bhookha hoon!', "Grab me a banana! I haven't eaten all day!"]],
+    both: [
+      ['Ek kela utha! Subah se bhookha hoon!', "Grab me a banana! I haven't eaten all day!"],
+      ['Tetaalis rupaye mein kitne kele aayenge?', 'How many bananas do I get for 43 rupees?'],
+    ],
     full: [['Kela gir gaya. Breakup ke baad mera bhi.', "The banana's down. Mine too, since the break-up."]],
     shareef: [['Hostel mein itne fal kabhi nahi dekhe.', 'I never saw this much fruit in the hostel.']],
   },
@@ -612,7 +619,10 @@ export const groom = {
     ],
   },
   fruit: {
-    both: [['Sasur ko bolunga shagun ke fal hain.', "I'll tell her father it's a gift of fruit."]],
+    both: [
+      ['Sasur ko bolunga shagun ke fal hain.', "I'll tell her father it's a gift of fruit."],
+      ['Angoor phenk! Varmala toot gayi hai!', 'Throw me the grapes! My garland is torn!'],
+    ],
     full: [['Kela sambhaal ke! Raat ko kaam hai!', "Careful with the banana! It's needed tonight!"]],
     shareef: [['Sherwani pe papita! Ab design lagta hai.', 'Papaya on my suit! It looks like a design now.']],
   },
@@ -634,7 +644,7 @@ export const groom = {
     full: [['Dheere! Jaldi khatam karna mera kaam hai!', 'Slow down! Finishing too fast is my job!']],
     shareef: [['Sehra udd gaya! Dulha kaun hai ab?', "My veil flew off! So who's the groom now?"]],
   },
-  cow: { both: [['Ghodi bhaagi, gaay mili. Chalegi?', 'Lost the horse, found a cow. Will she do?']] },
+  cow: { both: [['Yeh bhi sasural se hai? Hil nahi rahi.', "Is she from the bride's side? She won't budge."]] },
   baraat: {
     both: [['Yeh MERI baraat hai! Mere bina naach rahe!', "That's MY wedding party! Dancing without me!"]],
     full: [['Meri baraat, aur main auto mein, bhenchod!', "My own wedding party, and I'm in a fucking auto!"]],
@@ -665,7 +675,7 @@ export const groom = {
       ['Shaadi baad mein. Pehle plaster.', 'Wedding later. Plaster cast first.'],
     ],
     full: [['Dulhan se pehle tune le li, bhosdike!', 'You screwed me before my bride could, fucker!']],
-    shareef: [['Haldi lagi thi. Ab haldi doodh bhi chahiye.', 'I had the turmeric paste. Now I need the painkiller.']],
+    shareef: [['Photo side se lena. Doosri side se.', 'Take my picture from the side. No, the other side.']],
   },
 };
 
