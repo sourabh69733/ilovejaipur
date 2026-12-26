@@ -2,7 +2,7 @@
 // most and not in its first seconds. First the two of you come to rest, then the ride stands still for as long as fight.holds.
 // If any of it fails, it is dropped and the ride goes on without it: nothing in here may throw.
 //
-//   const quarrel = await createQuarrel({ group, phone, calm, shared, site, open, hear, mode });
+//   const quarrel = await createQuarrel({ group, phone, calm, shared, site, open, hear, say, mode });
 //   quarrel.begin();                              // a ride starts: one fight is possible again
 //   if (quarrel.crashed(e, ride)) ...             // e: an event of ride.js. True: somebody is about to get out, so say nothing else
 //   quarrel.step(dt, me, stage);                  // every frame. While quarrel.due you brake, while quarrel.holds nothing of the ride moves
@@ -12,19 +12,30 @@ export const AFTER = 8; // seconds of a ride in which nobody gets out yet
 const HARD = 5; // metres a second into something: a crash, as in crash.js. Its own, so that this file needs nothing of the ride
 const REST = [0.6, 2.2], APART = 11; // seconds after the crash: not before, and whatever still moves by then. Metres: farther apart there is nobody to shout at
 const HIGH = 2.25; // metres: higher than any vehicle
+const TURN = 1.4; // seconds a spoken line gets before the next one may cut it off: an answer and what comes back are 0.45 s apart
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // Whether this event of the ride brings somebody out. Only sums, for Node. open(kind): whether the driver of such a vehicle gets out yet (levels.js)
 export const wants = (e, { seconds, stage, cars, fought, open }) => e.what === 'crash' && !!e.o && !fought && seconds >= AFTER && (stage === 'pickup' || stage === 'ride') && cars.includes(e.o) && !!open(e.o.kind);
 
 // group: the street's own frame, as for events/. site: the street (world, wall, walk). open(kind): see wants. hear({ name, u, v, loud, chars }): a sound
-export async function createQuarrel({ group, phone = false, calm = false, shared, site, open = () => true, hear = () => {}, mode = 'full' }) {
+// say({ who, text }): a line of the fight, spoken. who: driver for you, aunty or others for them, uncles. Gives a handle with on, or nothing
+export async function createQuarrel({ group, phone = false, calm = false, shared, site, open = () => true, hear = () => {}, say = () => null, mode = 'full' }) {
+  let voice = null, next = null, spoke = 0; // the line that is being said, the one that waits for it, and for how long it has been said
   let fight = null, due = null, fought = false, held = false, seconds = 0, news = null, glide = 0, shot = null, logged = false, cars = [];
   const free = (u, v) => { const [x, z] = site.world(u, v); return site.walk.room(x, z) > 0.25; };
   function drop(error) { // it failed: the ride goes on without it
     if (error && !logged) { console.error(error); logged = true; }
-    const f = fight; fight = due = shot = null;
+    const f = fight; fight = due = shot = next = null; hush();
     try { f?.panel.remove(); f?.group.removeFromParent(); f?.dispose(); } catch { /* it is gone either way */ }
+  }
+  const hush = () => { try { voice?.stop?.(); } catch { /* it is silent either way */ } voice = null; };
+  // What is said in the fight, aloud. One at a time, and the last one wins: a line that waits is dropped for a newer one
+  function talk(dt) {
+    const WHO = { you: 'driver', uncles: 'uncles' };
+    for (const l of fight.said) if (l.text) next = { who: WHO[l.who] ?? (fight.bout.who === 'aunty' ? 'aunty' : 'others'), text: l.text };
+    spoke += dt;
+    if (next && (!voice?.on || spoke > TURN)) { voice = say(next) ?? null; next = null; spoke = 0; }
   }
   const safe = (f, other) => { if (!fight) return other; try { return f(); } catch (error) { drop(error); return other; } };
   try {
@@ -40,7 +51,7 @@ export async function createQuarrel({ group, phone = false, calm = false, shared
     get fought() { return fought; }, get seconds() { return seconds; },
     get triangles() { return safe(() => (fight.state === 'idle' ? 0 : fight.triangles), 0); },
     set mode(m) { safe(() => { fight.mode = m; }); },
-    begin() { due = news = null; fought = held = false; seconds = 0; safe(() => fight.rest()); },
+    begin() { next = null; hush(); due = news = null; fought = held = false; seconds = 0; safe(() => fight.rest()); },
     crashed(e, ride) {
       if (!fight || due || !wants(e, { seconds, stage: ride.stage, cars: ride.cars, fought, open }) || safe(() => fight.state, '') !== 'idle') return false;
       due = { o: e.o, fast: e.fast ?? HARD, t: 0 }; cars = ride.cars;
@@ -58,15 +69,15 @@ export async function createQuarrel({ group, phone = false, calm = false, shared
         }
       }
       if (!fight) return;
-      safe(() => { fight.step(dt, fight.holds ? { ...me, speed: 0 } : me); for (const h of fight.heard) hear(h); });
+      safe(() => { fight.step(dt, fight.holds ? { ...me, speed: 0 } : me); for (const h of fight.heard) hear(h); talk(dt); });
       if (held && !quarrel.holds) news = safe(() => fight.result, null); // also when a key or a tap ended it between two steps
       held = quarrel.holds;
     },
     take() { const r = news; news = null; return r; },
     // The camera: to where the fight wants it while it holds, and back in a glide. to: where the ride looks, [x, y, z]. Gives where to look
     aim(camera, to, dt) { try { return aimed(camera, to, dt); } catch (error) { drop(error); return to; } },
-    rest() { due = null; safe(() => fight.rest()); },
-    dispose() { due = null; if (fight) drop(null); },
+    rest() { due = next = null; hush(); safe(() => fight.rest()); },
+    dispose() { due = next = null; hush(); if (fight) drop(null); },
   };
   function aimed(camera, to, dt) {
     const now = quarrel.holds ? safe(() => fight.view(camera.aspect), null) : null;
