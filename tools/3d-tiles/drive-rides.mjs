@@ -34,9 +34,9 @@ export const DRIVERS = { // what each does with the controls. t: seconds, r: ran
 const MANUAL = manualDrivers(route), CRASHES = process.argv[4] !== 'off';
 let bad = 0;
 const only = process.argv[3]?.split(';'), names = [...Object.keys(DRIVERS), ...Object.keys(MANUAL)].filter((n) => !only || only.includes(n));
-console.log(`${route.length.toFixed(0)} m round. ${many} rides each.\n${'driver'.padEnd(18)}seconds  km/h  brakes itself  least gap  longest stop  crashes, bumps, near misses, knocked over`);
+console.log(`${route.length.toFixed(0)} m round. ${many} rides each.\n${'driver'.padEnd(18)}seconds  km/h  brakes itself  least gap  longest stop  crashes, bumps, near misses, knocked over, rupees, best row`);
 for (const name of names) {
-  const times = [], speeds = []; let least = 9, still = 0, brakes = 0, problems = new Map(), sum = [0, 0, 0, 0]; const wild = CRASHES && !!MANUAL[name];
+  const times = [], speeds = []; let least = 9, still = 0, brakes = 0, problems = new Map(), sum = [0, 0, 0, 0, 0, 0]; const wild = CRASHES && !!MANUAL[name];
   const wrong = (what, seed, ride) => { if (!problems.has(what)) problems.set(what, `${what} (seed ${seed}, at ${ride.me.s.toFixed(0)} m)`); };
   for (let seed = 1; seed <= many; seed++) {
     let k = seed * 7919; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; };
@@ -75,7 +75,7 @@ for (const name of names) {
     }
     if (ride.stage !== 'done') wrong('does not get there', seed, ride);
     times.push(ride.time); speeds.push(way / t * 3.6);
-    { const { crashes, bumps, near, broken } = ride.score; [crashes, bumps, near, Object.values(broken).reduce((x, y) => x + y, 0)].forEach((n, k) => { sum[k] += n; }); }
+    { const { crashes, bumps, near, broken, points, best } = ride.score; [crashes, bumps, near, Object.values(broken).reduce((x, y) => x + y, 0), points, best].forEach((n, k) => { sum[k] += n; }); }
   }
   if (wild && !sum[0] && /no steering|zigzag/.test(name)) problems.set('dull', 'never crashes');
   if (!wild && still > (MANUAL[name] ? 12 : 8)) problems.set('stuck', `stands still for ${still.toFixed(0)} s`);
