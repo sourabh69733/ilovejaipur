@@ -46,9 +46,10 @@ export function createThings({ route, clear, seed = 20260 }) {
   const loads = Array.from({ length: LOADS }, (_, k) => { const from = list.length; if (k % 2) crate(0, 0, 0, 0); else basket(0, 0); const load = list.slice(from); for (const o of load) Object.assign(o, { gone: true, at: [o.u - load[0].u, o.y, o.v - load[0].v] }); return load; });
   const low = (o) => { const [x, y, z] = o.half; return LOOKS[o.kind].round ? y : Math.abs(Math.cos(o.roll)) * y + Math.abs(Math.sin(o.roll)) * (o.kind === 'chair' || o.kind === 'barricade' ? x : z); };
 
+  let pull = 9.8;
   function step(o, dt) {
     const floor = low(o), down = o.y <= floor + 0.01;
-    o.vy -= 9.8 * dt;
+    o.vy -= pull * dt;
     o.u += o.vu * dt; o.v += o.vv * dt; o.y += o.vy * dt; o.h += o.spin * dt; o.roll += o.tumble * dt;
     const now = low(o), v = hypot(o.vu, o.vv);
     if (o.y < now) { o.y = now; o.vy = o.vy < -1 ? -o.vy * 0.35 : 0; o.tumble *= o.kind === 'fruit' ? 1 : 0.6; }
@@ -70,8 +71,9 @@ export function createThings({ route, clear, seed = 20260 }) {
       return load[0];
     },
     reset() { for (const o of list) { [o.u, o.v, o.y, o.h] = o.home; Object.assign(o, { roll: 0, vu: 0, vv: 0, vy: 0, spin: 0, tumble: 0, up: false, hit: false, moved: false }); if (o.part) o.part.hit = false; } },
-    // movers: [box, speed u, speed v, whether it is you, whether it was hit and slides]. hit(o): you knocked it over, once for each. How much of your speed is left
-    step(dt, me, movers, hit) {
+    // movers: [box, speed u, speed v, whether it is you, whether it was hit and slides]. hit(o): you knocked it over, once for each. gravity: 1, or less on the moon. How much of your speed is left
+    step(dt, me, movers, hit, gravity = 1) {
+      pull = 9.8 * gravity;
       let left = 1;
       const rough = movers.filter((m) => m[3] || m[4]); // you, and what slides. The rest of the traffic only meets what already lies about
       for (const o of list) {

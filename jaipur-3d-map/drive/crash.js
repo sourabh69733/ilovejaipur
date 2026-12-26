@@ -35,6 +35,7 @@ export function contact(a, b) {
 export function createCrash({ route, me, cars, box, calm, emit }) {
   Object.assign(me, { ku: 0, kv: 0, spin: 0, stun: 0, mass: MINE });
   for (const o of cars) Object.assign(o, { mass: MASS[o.kind], loose: false, shaken: false, angry: 0, ku: 0, kv: 0, spin: 0, slid: 0, flee: 0, soft: 0, hitAt: -9 });
+  const marks = new Map();
   let clock = 0, looked = 0, until = 0, stopped = -9; // until: before that nothing throws you again
   const near = (a, b) => Math.abs(a.u - b.u) + Math.abs(a.v - b.v) < 9;
   const long = (o) => o.long ?? HALF.long, wide = (o) => o.wide ?? HALF.wide;
@@ -138,7 +139,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
           } else if (!n) emit('scrape', { o, at: c.at, n: c.n });
         }
         for (const o of others) {
-          if (Math.abs(me.u - o.u) + Math.abs(me.v - o.v) > 9 + o.long) continue;
+          if (Math.abs(me.u - o.u) + Math.abs(me.v - o.v) > 9 + o.long || (slip && o.wheels)) continue;
           const c = contact(box(me), box(o));
           if (!c) continue;
           calmNow = false;
@@ -176,13 +177,14 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
       }
     },
     // You gave the wheel back while it stood crooked: it turns along the road where it is, and whoever is close makes room. Whether it is done
-    settle(dt) {
+    settle(dt, others = []) {
       const v = me.speed, h = route.at(me.s)[2], off = shortest(me.h - h), [a, b] = route.sides(me.s), over = clamp(me.d, a + 0.05, b - KERB - 0.05) - me.d, by = clamp(over, -0.7 * dt, 0.7 * dt); // off the kerb too
       me.u -= Math.sin(h) * by; me.v += Math.cos(h) * by;
       me.h -= Math.sign(off) * Math.min(Math.abs(off), 1.4 * dt);
       for (let n = 0; n < 2; n++) {
         fence(me);
         for (const o of cars) { const c = near(me, o) && contact(box(me, 0.3), box(o)); if (c) { o.u += c.n[0] * c.deep; o.v += c.n[1] * c.deep; if (o.loose) o.ku = o.kv = 0; fence(o); onRoute(o); } }
+        for (const o of others) { const c = contact(box(me, 0.05), box(o)); if (c) { me.u -= c.n[0] * c.deep; me.v -= c.n[1] * c.deep; } }
       }
       me.speed = v; this.still();
       return Math.abs(off) < 0.12 && Math.abs(over) < 0.05 && !cars.some((o) => near(me, o) && contact(box(me, 0.2), box(o)));
@@ -190,8 +192,12 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
     // How you slide after a hit
     slide(dt) { me.u += me.ku * dt; me.v += me.kv * dt; me.h += me.spin * dt; slow(me, dt); me.spin *= Math.exp(-dt); me.stun = Math.max(0, me.stun - dt); },
     // Past somebody at speed, closer than an arm's length, and nobody touched: once for each time you pass
-    passing(ahead) {
-      for (const o of cars) {
+    // others: from outside, new boxes at every step, so what is known of each is kept here, by its key
+    passing(ahead, others = []) {
+      for (const [key] of marks) if (!others.some((o) => o.key === key)) marks.delete(key);
+      for (const box_ of [...cars, ...others]) {
+        const o = box_.key ? marks.get(box_.key) ?? marks.set(box_.key, {}).get(box_.key) : box_;
+        if (o !== box_) Object.assign(o, box_);
         const on = ahead(o), beside = Math.abs(on) < long(o) + HALF.long;
         if (beside) {
           if (o.near === -1) continue;
