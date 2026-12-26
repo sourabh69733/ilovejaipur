@@ -239,7 +239,7 @@ export async function createDrive({ crash = false, box, stretch, street, camera,
     eye.back += ((still ? long : long + (me.speed - sway.pull) * 0.12 + fast * 0.5) - eye.back) * (still ? 1 : 1 - Math.exp(-dt * 4));
     let back = eye.back;
     const place = (b) => { const [x, z] = street.world(me.u - Math.cos(view) * b - Math.sin(view) * aside, me.v - Math.sin(view) * b + Math.cos(view) * aside); return [x, high, z]; };
-    for (let b = 1.6; b <= back; b += 0.3) if (street.wall(...place(b))) { back = Math.max(1.6, b - 0.4); break; }
+    for (let b = 0.4; b <= back; b += 0.3) if (street.wall(...place(b))) { back = Math.max(0.2, b - 0.4); break; } // up to right above it, when it stands with its back to something
     camera.position.set(...place(back));
     if (wreck) { const [a, b] = wreck.shake, y = camera.position.y + b, [cx, , cz] = place(back - a); if (!street.wall(cx, y, cz)) camera.position.set(cx, y, cz); }
     const lead = 7 + fast * 2, [x, z] = street.world(me.u + Math.cos(view) * lead, me.v + Math.sin(view) * lead);
