@@ -2,7 +2,7 @@
 // the footpath (footpath/: stalls you go through, people who dive, scooters that fall),
 // the small map (minimap/) and whoever gets out after a crash (fight/, through quarrel.js).
 // Everything that joins them to the ride is here, so drive.js knows none of them. If one of them fails, the ride goes on without it.
-import { createLines, OWNERS } from '../lines/lines.js';
+import { createLines, MOMENTS, OWNERS } from '../lines/lines.js';
 import { createSound } from '../sound/sound.js';
 import { createEvents } from '../events/events.js';
 import { createFootpath } from '../footpath/footpath.js';
@@ -50,7 +50,9 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
 
     /* ---------- lines ---------- */
     // [{ who, name, text, meaning }], or none. Of the street, there is always something to say: if nobody has a line for this very part of it, then one about the whole
-    react(moment, facts = {}) { return street ? attempt(() => { const all = talk.react(moment, { bill: company.bill, ...facts }); if (all.length || facts.quiet || !/^(baraat|cow|pothole|convoy)-/.test(moment)) return all; const who = !talk.ride?.passenger || rnd() < 0.5 ? 'driver' : 'uncles', one = talk.pick(moment.startsWith('convoy') ? 'vip' : moment.split('-')[0], who); return one ? [{ who, ...one }] : []; }, []).map((l) => ({ ...l, name: NAMES[l.who] ?? '' })) : []; },
+    react(moment, facts = {}) { return street ? attempt(() => {
+      if (/^shortcut/.test(moment) && !MOMENTS.includes(moment)) { if (moment === 'shortcut' || facts.quiet) moment = 'wrongSide'; else { const one = talk.pick('wrongSide', 'constable'); return one ? [{ who: 'constable', ...one }] : []; } } // no lines of its own yet: the nearest there is
+      const all = talk.react(moment, { bill: company.bill, ...facts }); if (all.length || facts.quiet || !/^(baraat|cow|pothole|convoy)-/.test(moment)) return all; const who = !talk.ride?.passenger || rnd() < 0.5 ? 'driver' : 'uncles', one = talk.pick(moment.startsWith('convoy') ? 'vip' : moment.split('-')[0], who); return one ? [{ who, ...one }] : []; }, []).map((l) => ({ ...l, name: NAMES[l.who] ?? '' })) : []; },
     get clean() { return talk?.mode === 'shareef'; }, set clean(on) { if (talk) talk.mode = on ? 'shareef' : 'full'; if (quarrel) quarrel.mode = on ? 'shareef' : 'full'; },
     voice(line) { return speak(line); }, // { who, text, devanagari }. If its on is false nobody says it, so leave the bubble longer
 

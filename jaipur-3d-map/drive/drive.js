@@ -14,6 +14,7 @@ import { levels, LEVELS } from './levels.js';
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), shortest = (a) => ((a % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
 const MISSED = { text: 'Arey! Arey ruk! Main peeche hoon!', meaning: 'Hey! HEY! Stop! I am back here!' }; // whoever you drove past
+const DIVIDER = -1.45, CONSTABLE = { kind: 'kurta', extras: ['turban', 'moustache'], top: '#F4F1EA', low: '#A08456', skin: '#8F5E3F', hair: '#1A1411', shoe: '#2C231D', accent: '#7A2430', sleeves: true, tall: 1.03, broad: 1.12 }; // the middle of the divider, v, and who stands on it
 const METER = 60; // rupees for the way, however you drive
 const UNSAID = 1.2; // seconds more for a line that no voice says: muted, no voice on the device, or an iPhone on silent
 const style = make('link', { rel: 'stylesheet', href: new URL('drive.css', import.meta.url).href }), styled = new Promise((done) => { style.onload = style.onerror = done; });
@@ -85,7 +86,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
     { const open = crash ? FARES.filter((f) => levels.rides(f.who)) : FARES; fare = open[turnOf++ % open.length]; } // who gets in yet
     company.begin(ride.stage === 'ride' ? fare.who : null, crash ? levels.level : undefined); best = fought = null; fighting = false; box.classList.remove('fighting'); fastFor = 0; lastFast = -99; company.said.length = 0; pending = null; spoke = {}; opening = clock + 4.5; note.hidden = false; wish = crash ? createWish(fare.who) : null; meter.hidden = true; rests = false;
     stage = ''; told = new Set(); lines = []; words.hidden = true; eye.first = true; helped = 0;
-    crowd.remove('fare');
+    crowd.remove('fare'); posted();
     const [a] = route.sides(ride.stops.pickup), [u, v, h] = route.at(ride.stops.pickup, a - 1.75), [x, z] = street.world(u, v);
     crowd.add('fare', { y: 0, people: [[0, x, z, facing(h + Math.PI / 2), { pose: 'hail', y: street.floor(x, z), outfit: fare.outfit }]] });
     person = crowd.list('fare')[0];
@@ -94,6 +95,12 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
     explain(); showSound(); showNote();
     announce(`You are driving. ${manual ? 'Manual.' : 'Automatic.'} ${how.textContent} ${ride.stage === 'ride' ? `${fare.name} sits in the back and wants to go to Hawa Mahal.` : 'Somebody waits for you a little ahead.'}`);
     brake.focus({ preventScroll: true });
+  }
+  // The constable on the divider, beside one of its gaps: go through there and he has seen it (ride.js)
+  function posted() {
+    crowd.remove('constable'); if (ride.guard === null) return;
+    const [x, z] = street.world(ride.guard, DIVIDER), h = ride.guard < 0 ? 0 : Math.PI; // his back to the pool
+    crowd.add('constable', { y: 0, people: [[0, x, z, facing(h), { pose: 'easy', y: Math.max(street.floor(x, z), 0.28), outfit: CONSTABLE }]] });
   }
   // Which buttons there are, and what the line at the bottom says
   function explain() {
@@ -114,7 +121,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
   let hold = 0, popped = 0, lastSaid = [-9, 0], scraped = 0; // hold: for how long everything stands still, at the moment of a hit. lastSaid: when, and how much it mattered
   let best = null, fastFor = 0, lastFast = -99, rests = false, fought = null, fighting = false; // best: the line of the ride for the card at the end. fought: how the fight went, if there was one. fighting: whether one is on the screen
   let pending = null, spoke = {}, opening = 0; // pending: about the street, and somebody is still speaking: in a moment. spoke: when a small thing last had a line. opening: until when only the note about the jokes is there
-  const MATTERS = { 'convoy-gap': 9, won: 6, lost: 6, crash: 4, wish: 4, start: 4, broke: 3, bump: 1.5 }, ALWAYS = new Set(['convoy-gap', 'won', 'lost', 'wish', 'start']); // always: whatever else is being said
+  const MATTERS = { 'convoy-gap': 9, 'shortcut-caught': 5, shortcut: 3.5, won: 6, lost: 6, crash: 4, wish: 4, start: 4, broke: 3, bump: 1.5 }, ALWAYS = new Set(['convoy-gap', 'won', 'lost', 'wish', 'start']); // always: whatever else is being said
   const STREET = /^(cow|baraat|convoy|pothole|scooter|erickshaw|monkey|ambulance|footpath)/, ASIDE = /^footpath-(dive|hang|fist|sari|last-pot|chappal|hen|uncle|scooter)$/, SELDOM = { bump: 14, near: 9, speeding: 20, still: 8, 'footpath-dive': 12, 'footpath-fist': 12, 'footpath-scooter': 9 }; // what happens on the street comes before crashes and bumps. seldom: seconds until such a thing has a line again
   // The one place for everything that happens. Whoever wants to speak does, unless somebody just did
   function react(moment, facts = {}) {
@@ -155,6 +162,8 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
       if (e.what === 'hole') { wreck.puff(e.at, 8, true, 2); wreck.jolt(e.fast * 0.6, [1, 0.4], 0.4); company.hear('bump', { ...facts, name: 'kerb' }); react('bump', { ...facts, victim: null }); }
       if (e.what === 'stopped' && e.fast > 3) company.hear('tyres', facts);
       if (e.what === 'wrong') react('wrongSide', facts);
+      if (e.what === 'shortcut') { show(`Shortcut! ${e.saved} m less`); react('shortcut', facts); }
+      if (e.what === 'caught') { show(`Caught! -₹${e.fine}`, true); company.hear('whistle', facts); react('shortcut-caught', facts); }
       if (e.what === 'still') react('still', { ...facts, seconds: 6 });
     }
   }
@@ -202,9 +211,9 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
   const MANY = { mango: 'mangoes', tomato: 'tomatoes', 'stack of crates': 'stacks of crates' }, some = (n, one) => `${n} ${n === 1 ? one : MANY[one] ?? `${one}s`}`;
   // For the card at the end: near misses, crashes and what is broken
   function tally() {
-    const { near, best: row, points, crashes, bumps, broken } = ride.score, { dents, bar, roof } = wreck?.damage ?? {};
-    if (!near && !crashes && !bumps && !Object.keys(broken).length && !fought && !company.bill) return [];
-    const rows = [['Earned', rupees(METER + points)], ...(fought ? [['The fight', fought.left ? `drove off from ${fought.name}` : `${fought.won ? 'won against' : 'lost to'} ${fought.name}, ${rupees(fought.rupees, true)}`]] : []), ['Near misses', near ? `${near}${row > 1 ? `, best row ${row}` : ''}` : 'none'], ['Crashes', `${crashes || 'none'}${bumps ? ` and ${some(bumps, 'bump')}` : ''}`], ...(company.bill ? [['Damage', `${rupees(company.bill)}, and they all know your number`]] : []), ['Knocked over', Object.entries(broken).map(([name, n]) => some(n, name)).join(', ') || 'nothing'], ['Your auto', roof ? 'roof loose, back bar hanging, many dents' : bar ? 'back bar hanging, dents' : dents ? 'a dent' : 'not a scratch']];
+    const { near, best: row, points, crashes, bumps, broken, shortcut } = ride.score, { dents, bar, roof } = wreck?.damage ?? {};
+    if (!near && !crashes && !bumps && !Object.keys(broken).length && !fought && !company.bill && !shortcut) return [];
+    const rows = [['Earned', rupees(METER + points)], ...(fought ? [['The fight', fought.left ? `drove off from ${fought.name}` : `${fought.won ? 'won against' : 'lost to'} ${fought.name}, ${rupees(fought.rupees, true)}`]] : []), ...(shortcut ? [['Shortcut', `${shortcut.saved} m less, ${shortcut.fine ? `fined ${rupees(shortcut.fine)}` : 'and nobody saw it'}`]] : []), ['Near misses', near ? `${near}${row > 1 ? `, best row ${row}` : ''}` : 'none'], ['Crashes', `${crashes || 'none'}${bumps ? ` and ${some(bumps, 'bump')}` : ''}`], ...(company.bill ? [['Damage', `${rupees(company.bill)}, and they all know your number`]] : []), ['Knocked over', Object.entries(broken).map(([name, n]) => some(n, name)).join(', ') || 'nothing'], ['Your auto', roof ? 'roof loose, back bar hanging, many dents' : bar ? 'back bar hanging, dents' : dents ? 'a dent' : 'not a scratch']];
     return [make('dl', { className: 'tally' }, ...rows.flatMap(([a, b]) => [make('dt', { textContent: a }), make('dd', { textContent: b })]))];
   }
   // The passenger: at the kerb, getting in, on the back seat, getting out
@@ -432,7 +441,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground: shap
     removeEventListener('keydown', keydown, true); removeEventListener('keyup', keyup, true);
     box.hidden = true; box.replaceChildren(); box.classList.remove('fighting');
     crowd.me.space = null; crowd.cars = [];
-    crowd.remove('fare');
+    crowd.remove('fare'); crowd.remove('constable');
     const out = ride.stage === 'done' ? street.STANDS.hawa : kerb();
     group.removeFromParent();
     for (const m of Object.values(fleet)) m.dispose();
