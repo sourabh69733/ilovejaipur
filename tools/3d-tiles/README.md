@@ -219,6 +219,8 @@ are held up for more than about half a second, the others give way, and after tw
   While `fight.holds` the ride is not stepped, so the clock and the wish wait, nothing of the ride is on the screen, the street events are not drawn, and Escape leaves
   the fight, not the ride. What it brings or costs goes on the fare. If it throws, it is dropped and the ride goes on. `check-drive.mjs 20 fight` wins one, loses one,
   drives off from one and breaks one. `check-fight.mjs` checks the fight alone.
+- The footpath (`footpath/`): `company.js` steps it before the events, which draw its people. The auto reads the ground without its stalls (`walk.bare`), whoever walks
+  reads it with them (`walk.room`). What went down is in `company.hits`, `broke` and `bill`, and `smashed()` in `drive.js` shows it. `check-offroad.mjs 8` drives there in Node.
 - Levels: `levels.js`, only sums. The rupees of all rides of a visit are the points, a rank is never lost, and each rank opens a passenger, a kind of street event and
   somebody who fights back. The card at the end shows the rank and how far the next is. Nothing is stored: the level lasts for one visit.
   `drive-rides.mjs 12 levels` adds it up in Node.
