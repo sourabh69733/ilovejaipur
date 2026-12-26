@@ -8,7 +8,8 @@
 import { HALF, KERB, shortest } from './route.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
-export const HARD = 3.8, LIGHT = 1.2, CLOSE = 0.55; // metres a second into something: from here a crash, from here a bump. And how near is a near miss
+export const HARD = 5, LIGHT = 1.2, CLOSE = 0.6; // metres a second into something: from here a crash, from here a bump. And how near is a near miss
+const AGAIN = 0.8; // seconds after you have your wheel back in which nothing is a crash again
 const MASS = { scooter: 0.45, scooter2: 0.45, auto: 0.9, car: 1.35, car2: 1.35, rickshaw: 0.5 }, MINE = 1.1;
 const GRIP = 6.5; // how quickly what is thrown comes to a stop
 
@@ -34,7 +35,7 @@ export function contact(a, b) {
 export function createCrash({ route, me, cars, box, calm, emit }) {
   Object.assign(me, { ku: 0, kv: 0, spin: 0, stun: 0, mass: MINE });
   for (const o of cars) Object.assign(o, { mass: MASS[o.kind], loose: false, shaken: false, angry: 0, ku: 0, kv: 0, spin: 0, slid: 0, flee: 0, soft: 0, hitAt: -9 });
-  let clock = 0, looked = 0;
+  let clock = 0, looked = 0, until = 0; // until: before that nothing throws you again
   const near = (a, b) => Math.abs(a.u - b.u) + Math.abs(a.v - b.v) < 9;
   const long = (o) => o.long ?? HALF.long, wide = (o) => o.wide ?? HALF.wide;
   const speedOf = (o) => (o.loose ? [o.ku, o.kv] : [Math.cos(o.h) * (o.came ?? o.speed) + (o.ku ?? 0), Math.sin(o.h) * (o.came ?? o.speed) + (o.kv ?? 0)]);
@@ -42,20 +43,20 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
 
   function throwIt(o, u, v, spin) { // a vehicle of the traffic
     o.loose = true; o.shaken = true; o.slid = 0; o.speed = 0; o.came = null;
-    o.ku = u; o.kv = v; o.spin = clamp(o.spin + spin, -3.4, 3.4);
+    o.ku = u; o.kv = v; o.spin = clamp(o.spin + spin, -6, 6);
   }
   function give(u, v, spin) { // you: what goes your way stays your speed, the rest throws you
     const x = Math.cos(me.h), y = Math.sin(me.h), on = u * x + v * y;
     me.speed = on * me.speed > 0 ? Math.sign(on) * Math.min(Math.abs(on), Math.abs(me.speed)) : 0;
     me.ku = u - x * me.speed; me.kv = v - y * me.speed;
-    me.spin = clamp(me.spin + spin * (calm ? 0.2 : 1), -2.4, 2.4);
+    me.spin = clamp(me.spin + spin * (calm ? 0.2 : 1), -4, 4);
   }
   // a runs into b at c. held: a does not give way. How fast they met
   function knock(a, b, c, held = false) {
     const [nx, ny] = c.n, [au, av] = speedOf(a), [bu, bv] = speedOf(b), fast = (au - bu) * nx + (av - bv) * ny;
     if (fast <= 0.05) return 0;
     const back = fast > HARD ? 0.45 : 0.15, j = (1 + back) * fast / ((held ? 0 : 1 / a.mass) + 1 / b.mass), turn = (o, way) => { const x = c.at[0] - o.u, y = c.at[1] - o.v; return clamp((x * ny - y * nx) * way * j / o.mass / (long(o) ** 2 + 0.6), -3, 3); };
-    const more = fast > HARD ? 1.3 : 1, bump = j / b.mass * more;
+    const more = fast > HARD ? 1.3 : 1, bump = Math.min(11, j / b.mass * more);
     if (bump > 0.5 && b !== me && !(b.flee > 0 && fast < HARD)) { throwIt(b, bu + nx * bump, bv + ny * bump, turn(b, 1) * (fast > HARD ? 1.3 : 0.7)); if (fast > LIGHT) b.angry = Math.max(b.angry, fast > HARD ? 1.5 : 0.7); }
     if (!held) { const u = au - nx * j / a.mass, v = av - ny * j / a.mass; if (a === me) give(u, v, turn(a, -1) * 0.6); else if (!(a.flee > 0 && fast < HARD)) throwIt(a, u, v, turn(a, -1)); }
     return fast;
@@ -119,7 +120,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
           const c = contact(box(me), box(o));
           if (!c) continue;
           calmNow = false;
-          const fast = n || (shove && Math.abs(me.speed) < 2.5) ? 0 : knock(me, o, c), k = shove ? 0 : n ? 1 : o.mass / (o.mass + me.mass), [nx, ny] = c.n;
+          const fast = n || (shove && Math.abs(me.speed) < 2.5) ? 0 : knock(me, o, c, clock < until), k = shove ? 0 : n ? 1 : o.mass / (o.mass + me.mass), [nx, ny] = c.n;
           me.u -= nx * c.deep * k; me.v -= ny * c.deep * k; o.u += nx * c.deep * (1 - k); o.v += ny * c.deep * (1 - k);
           if (!n) o.pushed = (o.pushed ?? 0) + dt; // you push it along: soon it has had enough and drives off, however it stands
           if (o.pushed > 0.8 || (shove && !o.flee)) { o.pushed = 0; o.flee = 2.5; o.angry = 0; if (o.loose && fast < LIGHT) { o.loose = false; o.ku = o.kv = o.spin = 0; } }
@@ -127,9 +128,10 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
           if (shove) { const h = route.at(o.s)[2], way = (o.d >= me.d ? 1 : -1) * dt; o.u -= Math.sin(h) * way * 1.5; o.v += Math.cos(h) * way * 1.5; me.u += Math.sin(h) * way; me.v -= Math.cos(h) * way; } // past each other
           fence(o); onRoute(o);
           o.near = -1; // no near miss any more
-          if (fast > LIGHT && clock - o.hitAt > 0.7) {
+          if (fast > LIGHT && clock > until && clock - o.hitAt > 0.7) {
             o.hitAt = clock; o.hop = fast > HARD ? Math.min(0.55, fast * 0.045 / o.mass ** 0.6) : 0;
-            if (fast > HARD) me.stun = Math.min(0.8, 0.3 + fast * 0.035);
+            me.stun = Math.max(me.stun, fast > HARD ? Math.min(1.2, 0.6 + (fast - HARD) * 0.09) : fast > HARD / 2 ? 0.3 : 0);
+            if (fast > HARD) until = clock + me.stun + AGAIN;
             emit(fast > HARD ? 'crash' : 'bump', { o, fast, at: c.at, n: c.n });
           } else if (!n) emit('scrape', { o, at: c.at, n: c.n });
         }
@@ -137,7 +139,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
         if (f) {
           const side = Math.sign(f), fast = Math.abs(f), h = route.at(me.s)[2], x = -Math.sin(h) * side, y = Math.cos(h) * side, at = [me.u + x * HALF.wide, me.v + y * HALF.wide];
           if (!n) {
-            if (fast > 2.2) { if (fast > HARD + 1) me.stun = 0.4; emit(fast > HARD + 1 ? 'crash' : 'bump', { fast, at, n: [x, y] }); } else emit('scrape', { at, n: [x, y] });
+            if (fast > 2.2 && clock > until) { if (fast > HARD + 1) { me.stun = 0.5; until = clock + me.stun + AGAIN; } emit(fast > HARD + 1 ? 'crash' : 'bump', { fast, at, n: [x, y] }); } else emit('scrape', { at, n: [x, y] });
             // It turns along the edge, whichever way it is nearer to, or where you steer: so you can turn round on a narrow road
             const off = shortest(me.h - h), left = shortest((Math.abs(off) > Math.PI / 2 ? Math.PI : 0) - off);
             if (Math.sin(off) * side * (backing || me.speed < 0 ? -1 : 1) > 0) me.h += Math.sign(Math.abs(off) > 1 && Math.abs(me.steer) > 0.5 ? me.steer * (backing ? -1 : 1) : left) * Math.min(Math.abs(left) + (Math.abs(off) > 1 ? 1 : 0), 3.6 * dt);
@@ -181,7 +183,7 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
           const c = near(me, o) ? hypot(...speedOf(me).map((x, i) => x - speedOf(o)[i])) : 0, gap = Math.abs(me.d - o.d) - o.wide - HALF.wide;
           o.near = Math.min(o.near ?? 9, gap); o.rush = Math.max(o.rush ?? 0, Math.abs(me.speed) > 5.5 ? c : 0);
         } else if (o.near !== undefined) {
-          if (o.near > -0.3 && o.near < CLOSE && o.rush > 2.5) emit('near', { o, gap: o.near });
+          if (o.near > -0.3 && o.near < CLOSE && o.rush > 2.5) emit('near', { o, gap: o.near, oncoming: Math.cos(o.h - me.h) < 0 });
           o.near = o.rush = undefined;
         }
       }
