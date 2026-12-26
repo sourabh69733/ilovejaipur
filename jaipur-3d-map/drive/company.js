@@ -1,0 +1,78 @@
+// Who and what is with you on a ride: what people say (lines/), what you hear (sound/) and what happens on the street (events/).
+// Everything that joins them to the ride is here, so drive.js knows none of the three. If one of them fails, the ride goes on without it.
+import { createLines } from '../lines/lines.js';
+import { createSound } from '../sound/sound.js';
+import { createEvents } from '../events/events.js';
+import { shared } from '../real/look.js';
+import { outside } from './outside.js';
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const NAMES = { driver: 'You', others: 'Other driver', seller: 'Fruit seller', constable: 'Constable', uncles: 'Chai uncles', aunty: 'Aunty', student: 'Student', groom: 'Groom', tourist: 'Tourist', office: 'Office man' };
+const VOICES = { driver: 'driver', others: 'driver', seller: 'uncle', constable: 'police', uncles: 'uncle', aunty: 'aunty', student: 'boy' }; // the others: passenger
+const CALLED = { moo: 'cow', chatter: 'monkey', horn: 'horn-car' }, AGAIN = { whistle: 0.9, cow: 2.5, monkey: 1.4, splash: 1, 'horn-car': 0.5, 'horn-scooter': 0.5 }; // events/ against sound/, and seconds before it is heard again
+const HORNS = { auto: 'horn-scooter', scooter: 'horn-scooter', scooter2: 'horn-scooter', rickshaw: 'horn-bulb', erickshaw: 'horn-bulb' };
+let talk = null, sound = null, rides = 0; // for the whole visit: they remember what you did, and nothing is stored
+
+// street: whether there are events and lines, or only the sound. group: the street's own frame. hour(): 0 to 24. busy: how much traffic, 0 to 1. keep: where somebody gets in and out
+export async function createCompany({ street, route, group, phone, calm, hour, busy, keep }) {
+  sound ??= createSound();
+  if (street) talk ??= createLines();
+  let events = null, failed = false, me = null, last = {}, honk = null, again = {}, clock = 0;
+  const attempt = (f, other) => { try { return f(); } catch (error) { if (!failed) console.error(error); failed = true; return other; } };
+  if (street) try { events = createEvents({ route, phone, calm, shared, keep }); await events.ready; group.add(events.group); } catch (error) { console.error(error); events = null; }
+  const where = (u, v) => { const x = u - me.u, y = v - me.v, d = Math.hypot(x, y); return { side: clamp((y * Math.cos(me.h) - x * Math.sin(me.h)) / 9, -0.9, 0.9), near: 1 / (1 + (d / 16) ** 2) }; };
+  const play = (name, how) => attempt(() => sound.play(name, how), null);
+
+  const company = {
+    names: NAMES,
+    begin(who) { rides++; again = {}; if (street) attempt(() => talk.begin(who)); attempt(() => events?.begin({ ride: rides, seconds: 62 })); },
+
+    /* ---------- lines ---------- */
+    // [{ who, name, text, meaning }], or none
+    react(moment, facts = {}) { return street ? attempt(() => talk.react(moment, facts), []).map((l) => ({ ...l, name: NAMES[l.who] ?? '' })) : []; },
+    get clean() { return talk?.mode === 'shareef'; }, set clean(on) { if (talk) talk.mode = on ? 'shareef' : 'full'; },
+    voice({ who, text }) { play(`talk-${VOICES[who] ?? 'passenger'}`, { chars: text.length, loud: who === 'others' || who === 'uncles' ? 0.7 : 0.9 }); },
+
+    /* ---------- the street ---------- */
+    // One step of it. What ride.step() needs: { boxes, more }
+    step(dt, you, cars) {
+      me = you; clock += dt;
+      if (!events) return { boxes: [], more: {} };
+      return attempt(() => { events.step(dt, me, cars); company.said.push(...events.said); listen(); return outside(route, me, events); }, { boxes: [], more: {} });
+    },
+    said: [], // what happened there since you last looked: { from, moment }
+    get lift() { return events?.lift ?? 0; }, get triangles() { return events?.group.visible ? events.triangles : 0; }, get events() { return events; },
+
+    /* ---------- sound ---------- */
+    get loud() { return sound.on; }, set loud(on) { sound.set(on); },
+    unlock() { sound.unlock(); },
+    // Every frame of the ride. gas: 0 to 1
+    drive(speed, gas) { attempt(() => { sound.engine(speed, gas); sound.street(hour(), busy); }); },
+    horn(on) { honk?.stop(); honk = null; if (on) { honk = play('horn', { hold: true }); attempt(() => events?.horn()); } },
+    toot(from) { if (me && from) { const { side, near } = where(from.u, from.v); play(HORNS[from.kind] ?? 'horn-car', { side, loud: 0.2 + 0.6 * near }); } },
+    // What the ride noticed, as a sound. fast: metres a second
+    hear(what, { fast = 0, side = 0, name, times = 1 } = {}) {
+      const k = clamp(fast / 12, 0, 1);
+      if (what === 'near') { play('near', { side, loud: 0.8 }); if (times > 1) play('coins', { loud: 0.25 + 0.1 * times }); }
+      else if (what === 'crash') play('crash', { side: side * 0.5, loud: 0.6 + 0.4 * k });
+      else if (what === 'bump') play(name === 'kerb' ? 'kerb' : 'crash', { side: side * 0.5, loud: name === 'kerb' ? 0.4 + 0.6 * k : 0.2 + 0.4 * k });
+      else if (what === 'broke') play(name === 'basket' ? 'fruit' : name === 'barricade' ? 'railing' : 'crate', { side, loud: 0.8 });
+      else if (what === 'scrape' || what === 'tyres') play(what, { side, loud: 0.3 + 0.6 * k });
+      else play(what, { side });
+    },
+    // The ride is over: the street is empty, and the last sounds end by themselves
+    over() { company.horn(false); attempt(() => events?.rest()); },
+    rest() { company.horn(false); attempt(() => sound.rest()); }, // silence
+    leave() { company.rest(); if (events) { events.group.removeFromParent(); attempt(() => events.dispose()); events = null; } },
+  };
+  function listen() { // what is heard on the street, from where it is
+    for (const { name, u, v, loud } of events.heard) {
+      if (name === 'siren') continue; // there is none, on purpose: nobody should look for a real one
+      const { side, near } = where(u, v), called = CALLED[name] ?? name;
+      if (name === 'band') { play('band', { side, loud, beat: events.beat }); continue; }
+      if (clock - (again[called] ?? -9) < (AGAIN[called] ?? 0.5)) continue;
+      again[called] = clock; play(called, { side, loud: loud * (0.25 + 0.75 * near) });
+    }
+  }
+  return company;
+}
