@@ -3,6 +3,22 @@
 // You are the best driver in Jaipur, and you say so calmly: eleven years, and not one accident that was your fault. The auto is
 // called Pinky, she is a colleague, she has feelings, and the bank still owns most of her. You do not make excuses. You explain.
 export const driver = {
+  pickup: { // alone in the auto, on the way to whoever is waiting
+    both: [
+      ['Paanch star rating hai. Koi baitha nahi abhi.', 'Five stars so far. Nobody has got in yet.'],
+      ['Chalo Pinky. Kisi ki zindagi badalte hain.', "Come on, Pinky. Let's change somebody's life."],
+      ['Khaali auto, bhari umeed.', 'An empty auto, full of hope.'],
+      ['Sirf hum do hain, Pinky. Bas hum do.', "It's just the two of us, Pinky. Just us two."],
+    ],
+    full: [
+      ['Khaali ghoom raha hoon, bhenchod. Shauk hai.', "I'm driving around empty, fuck. It's a hobby."],
+      ['Pehle sawaari, Pinky. Phir chutiyapa.', 'First the passenger, Pinky. Then the stupid shit.'],
+    ],
+    shareef: [
+      ['Khaali ghoom raha hoon. Shauk hai.', "I'm driving around empty. It's a hobby."],
+      ['Pehle sawaari, Pinky. Phir masti.', 'First the passenger, Pinky. Then the fun.'],
+    ],
+  },
   start: {
     both: [
       ['Meter kharab hai, dil saaf hai.', 'The meter is broken, but my heart is pure.'],
@@ -25,12 +41,12 @@ export const driver = {
       ['Pinky patli hai. Isliye li thi.', "Pinky is slim. That's why I bought her."],
     ],
     full: [
-      ['Phati? Meri bhi. Kisi ko batana mat.', 'Shat yourself? Me too. Tell nobody.'],
+      ['Phati? Meri bhi. Kisi ko batana mat.', 'Shat yourself? Me too. Tell nobody.', 'not empty'],
       ['Usne chutiya bola. Naam se jaanta hai mujhe.', 'He called me a fucker. So he knows me.'],
       ['Hat, lavde! Professional aa raha hai!', 'Move, dickhead! A professional is coming!'],
     ],
     shareef: [
-      ['Darr gaye? Main bhi. Kisi ko batana mat.', 'Scared? Me too. Tell nobody.'],
+      ['Darr gaye? Main bhi. Kisi ko batana mat.', 'Scared? Me too. Tell nobody.', 'not empty'],
       ['Usne mukka dikhaya. Fan hoga.', 'He shook his fist at me. Must be a fan.'],
     ],
   },
@@ -172,14 +188,14 @@ export const driver = {
   },
   haggle: {
     both: [
-      ['Pachaas mein Mahal ki photo dikhaunga.', "For fifty I'll show you a photo of the palace."],
-      ['Petrol nal se nahi aata.', "Petrol doesn't come out of a tap."],
+      ['Pachaas mein Mahal ki photo dikhaunga.', "For fifty I'll show you a photo of the palace.", 'not empty'],
+      ['Petrol nal se nahi aata.', "Petrol doesn't come out of a tap.", 'not empty'],
     ],
     full: [
-      ['Pachaas? Ghanta! Do sau, final.', 'Fifty? My arse! Two hundred, final.'],
-      ['Pachaas mein sirf gaali milti hai, bhosdike.', 'For fifty all you get is insults, motherfucker.'],
+      ['Pachaas? Ghanta! Do sau, final.', 'Fifty? My arse! Two hundred, final.', 'not empty'],
+      ['Pachaas mein sirf gaali milti hai, bhosdike.', 'For fifty all you get is insults, motherfucker.', 'not empty'],
     ],
-    shareef: [['Pachaas mein sirf horn sunaunga.', "For fifty I'll only play you the horn."]],
+    shareef: [['Pachaas mein sirf horn sunaunga.', "For fifty I'll only play you the horn.", 'not empty']],
   },
   quit: {
     both: [
