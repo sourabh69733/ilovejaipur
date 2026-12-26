@@ -20,7 +20,11 @@ wrangler.jsonc
 
 # Test pages of parts of the 3D ride
 /jaipur-3d-map/sound/test
-/jaipur-3d-map/*/index.html
-/jaipur-3d-map/*/test.js
-/jaipur-3d-map/*/test.css
-/jaipur-3d-map/*/stand-in.js
+/jaipur-3d-map/events/index.html
+/jaipur-3d-map/events/test.js
+/jaipur-3d-map/events/test.css
+/jaipur-3d-map/events/stand-in.js
+/jaipur-3d-map/footpath/index.html
+/jaipur-3d-map/footpath/test.js
+/jaipur-3d-map/footpath/test.css
+/jaipur-3d-map/footpath/stand-in.js
