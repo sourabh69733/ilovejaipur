@@ -218,7 +218,7 @@ are held up for more than about half a second, the others give way, and after tw
   the fight, not the ride. What it brings or costs goes on the fare. If it throws, it is dropped and the ride goes on. `check-drive.mjs 20 fight` wins one, loses one,
   drives off from one and breaks one. `check-fight.mjs` checks the fight alone.
 - Levels: `levels.js`, only sums. The rupees of all rides of a visit are the points, a rank is never lost, and each rank opens a passenger, a kind of street event and
-  somebody who fights back. The card at the end shows the rank and how far the next is. Nothing is stored: `VISIT` in `levels.js` is the one place that would change.
+  somebody who fights back. The card at the end shows the rank and how far the next is. Nothing is stored: the level lasts for one visit.
   `drive-rides.mjs 12 levels` adds it up in Node.
 - Gaali is on, with a note at every start. The button beside it, "Shareef mode", gives clean lines (`company.clean`).
 - Sound begins with the first tap and has a button beside Leave. An iPhone on silent plays nothing.
