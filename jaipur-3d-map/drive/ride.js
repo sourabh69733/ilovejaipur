@@ -158,7 +158,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     if (rough) { crash.tumble(dt, !wild || !/pickup|ride/.test(stage), others); if (others.length) crash.apart(others); }
   }
   const events = [], score = { near: 0, row: 0, best: 0, times: 0, points: 0, crashes: 0, bumps: 0, broken: {} }; // points: rupees. row: how many in a row, best: the longest
-  let settling = false, rough = false, idle = 0, against = 0, held_up = 0, shove = 0, slip = 0, from = [0, 0, 0], goes = 0; // goes: until when the row can go on
+  let jammed = 0, settling = false, rough = false, idle = 0, against = 0, held_up = 0, shove = 0, slip = 0, from = [0, 0, 0], goes = 0; // goes: until when the row can go on
   function emit(what, more = {}) { // what happened, for drive.js to show and say
     const pays = what === 'near' ? (more.oncoming ? PAY.oncoming : PAY.near) : more.thing ? PAY.thing : 0;
     if (pays) {
@@ -336,6 +336,18 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
       const way = (body[1] - w0) * Math.cos(h0) - (body[0] - u0) * Math.sin(h0) > 0 ? -0.35 * dt : 0.35 * dt;
       me.u -= Math.sin(h0) * way; me.v += Math.cos(h0) * way;
       if (cars.some((o) => !far(me, o) && gapOf(box(me), box(o)) < 0.1)) { me.u = u0; me.v = w0; }
+    }
+    // It cannot turn without rolling, and it cannot roll because something is too close: it edges out, sideways, straightens, or goes back a little
+    jammed = manual || Math.abs(me.speed) > 0.12 || rest < 1 ? 0 : jammed + (stops || person ? 0 : dt); // a tap on the brake does not start it again
+    if (jammed > 2.5 && !stops && !person) {
+      const round = [...cars, ...others].filter((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 6 + o.long).map(box), at = [me.u, me.v, me.h], room = () => Math.min(0.5, ...round.map((o) => gapOf(box(me), o)), ...people.map(([pu, pv]) => (Math.abs(pu - me.u) + Math.abs(pv - me.v) < 4 ? gapOf(box(me), [pu, pv, 0, 0.2, 0.2]) : 9))), was = room(), [a, b] = route.sides(me.s), side = Math.sign((go_round ?? clamp(me.d, Math.min(lo, hi), hi)) - me.d); // side: where there is a way round
+      let best = was + 1e-4, to = at;
+      for (const x of [0, -0.4]) for (const y of [0, 0.4, -0.4]) for (const h of [0, 0.5]) {
+        if ((y < 0 && me.d < a) || (y > 0 && me.d > b - KERB)) continue;
+        me.u = at[0] + (Math.cos(road) * x - Math.sin(road) * y) * dt; me.v = at[1] + (Math.sin(road) * x + Math.cos(road) * y) * dt; me.h = at[2] - clamp(off, -h * dt, h * dt);
+        const free = room(), now = free + (h ? 5e-4 : 0) - (x ? 5e-4 : 0) + (y * side > 0 && free > Math.min(0.1, was - 1e-6) ? 0.03 : 0); if (now > best) { best = now; to = [me.u, me.v, me.h]; }
+      }
+      [me.u, me.v, me.h] = to;
     }
     if (settling) settling = !crash.settle(dt, others); // it stood across the road when you gave it back
     me.braked = !stops && (person || !!first) && v0 - me.speed > 3 * dt;
