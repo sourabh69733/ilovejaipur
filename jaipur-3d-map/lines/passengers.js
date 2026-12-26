@@ -1,5 +1,5 @@
 // What your passengers say. This file is only the writing: lines.js picks from it, tools/3d-tiles/check-lines.mjs checks it.
-// What they remember of the ride, and what they say to each other, is in memory.js and talk.js.
+// What they remember of the ride, and what they say to each other, is in memory.js and exchanges.js.
 //
 // A line is ['the line', 'what it means in English']. The word in [square brackets] is where a horn may land, as a joke.
 // both: fine for everybody. full: with the swearing. shareef: said instead of those when the clean switch is on.
@@ -387,7 +387,7 @@ export const aunty = {
   },
 };
 
-// An office man, late, on the phone with his boss, who thinks he is at the dentist
+// An office man, late, on the phone with his boss, who thinks he is at the dentist. The dentist gets worse in memory.js
 export const office = {
   start: {
     both: [
@@ -403,18 +403,18 @@ export const office = {
       ['Dheere! EMI baaki hai, marna mana hai!', "Slow! My loan isn't paid, I'm not allowed to die!"],
     ],
     full: [
-      ['Bhenchod! Nahi sir, aapko nahi bola.', 'Motherfucker! No, sir, not you, sir.'],
+      ['Abe lavde! Nahi sir, network ka naam hai.', "Dickhead! No, sir, that's the network's name."],
       ['Gaand phat gayi! Haan sir, PPT ready hai.', 'I nearly shat myself! Yes, sir, slides are ready.'],
-      ['Tatte gale mein aa gaye! Haan sir, bolo.', 'My balls are in my throat! Yes, sir, go on.'],
+      ['Kaleja muh mein, bhenchod. Haan sir, bolo.', 'My heart is in my mouth, fuck. Yes, sir, go on.'],
     ],
     shareef: [
-      ['Arey baap re! Nahi sir, aapko nahi bola.', 'Good grief! No, sir, not you, sir.'],
+      ['Nalayak! Nahi sir, khud ko bol raha tha.', 'Idiot! No, sir, I was talking to myself.'],
       ['Jaan nikal gayi! Haan sir, PPT ready hai.', 'I nearly died! Yes, sir, slides are ready.'],
     ],
   },
   bump: {
     both: [
-      ['Sir, woh awaaz? Dentist ki drill hai.', "That noise, sir? It's the dentist's drill."],
+      ['Bag mein tiffin tha. Ab bag tiffin mein hai.', 'My lunch was in my bag. Now my bag is in my lunch.'],
       ['Laptop theek hai. Main? Pata nahi.', "The laptop's fine. Me? No idea."],
     ],
     full: [['Kya chutiyapa hai! Nahi sir, aapka plan nahi.', 'What bullshit! No, sir, not your plan.']],
@@ -444,37 +444,36 @@ export const office = {
   },
   wrongSide: {
     both: [['Career ke baad ab auto bhi ulti disha mein.', 'First my career, now the auto. Wrong direction.']],
-    full: [['Chutiye, yeh shortcut nahi, murder hai!', "That's not a shortcut, fucker, that's murder!"]],
-    shareef: [['Yeh shortcut nahi, resignation hai!', "That's not a shortcut, that's a resignation!"]],
+    full: [['Will HR ke paas hai. Chala, bhosdike.', 'HR has my will. Drive on, motherfucker.']],
+    shareef: [['Will HR ke paas hai. Chalao.', 'HR has my will. Drive on.']],
   },
   still: {
     both: [
       ['Khade rehne ke paise sirf mujhe milte hain.', "I'm the only one who gets paid to stand around."],
       ['Itna slow toh sirf hamara HR hai.', 'Only our HR is this slow.'],
     ],
-    full: [['Khada hai bas, kar kuch nahi raha!', "It's just standing there, doing nothing!"]],
-    shareef: [['Quarter khatam ho gaya. Ab toh chal!', 'The quarter has ended. Move already!']],
+    full: [['Meeting mein bhi yahi hota hai, bhenchod.', "It's the same in our fucking meetings."]],
+    shareef: [['Meeting mein bhi bilkul yahi hota hai.', "It's exactly the same in our meetings."]],
   },
   speeding: {
     both: [['Itni tez toh deadline bhi nahi aati!', "Even deadlines don't come at me this fast!"]],
     full: [['Bhenchod, office jaana hai, upar nahi!', "I'm going to the office, fucker, not to heaven!"]],
     shareef: [['Office jaana hai bhai, upar nahi!', "I'm going to the office, brother, not to heaven!"]],
   },
-  cow: { both: [['Meri file bhi aise hi atki hui hai.', 'My file at work is stuck exactly like this.']] },
+  cow: { both: [['Sir, woh gaay nahi, doosra patient hai.', "That's not a cow, sir, it's another patient."]] },
   baraat: { both: [['Nahi sir, dentist ke yahan shaadi hai.', "No, sir, there's a wedding at the dentist's."]] },
   vip: { both: [['Inki sadak khaali, hamari jeb khaali.', 'An empty road for him, empty pockets for us.']] },
-  pothole: {
-    both: [['Mera road tax yahin gira tha. Mil gaya!', 'So this is where my road tax fell!']],
-    full: [['Road tax gaya gaand marane, gaddha wahin hai.', 'My road tax got fucked. The hole is still here.']],
-  },
+  pothole: { both: [['Mera road tax yahin gira tha. Mil gaya.', 'So this is where my road tax fell.']] },
   erickshaw: { both: [['Office ka computer bhi aise hi rukta hai.', 'My office computer stops just like that.']] },
+  monkey: { both: [['Sir, bandar nahi. Dentist ka assistant hai.', "Not a monkey, sir. He's the dentist's assistant."]] },
+  scooter: { both: [['Yeh pakka hamare sales team ka hai.', 'He has to be from our sales team.']] },
   haggle: { both: [
     ['Do sau? Itna toh increment nahi mila!', 'Two hundred? My pay rise was less than that!'],
     ['GST bill dega? Tab theek hai.', 'Can I have a tax invoice? Then fine.'],
   ] },
   quit: {
     both: [['Main resign karta hoon. Is auto se.', 'I resign. From this auto.']],
-    full: [['Gaand maraye meeting! Utaar, bhosdike!', 'Fuck the meeting! Let me out, motherfucker!']],
+    full: [['Bhaad mein jaaye meeting! Utaar, bhosdike!', 'To hell with the meeting! Let me out, motherfucker!']],
     shareef: [['Notice period nahi dunga. Abhi utaar!', "I'm not serving notice. Let me out now!"]],
   },
   arriveGood: {
@@ -487,7 +486,7 @@ export const office = {
   },
   arriveBad: {
     both: [
-      ['Dentist wala jhooth ab sach ho gaya.', 'My dentist lie just came true.'],
+      ['Ab sach mein dentist chahiye.', 'Now I really do need a dentist.'],
       ['Feedback form bhejunga. Do page ka.', "I'll send you a feedback form. Two pages."],
     ],
     full: [['Meeting bhi chud gayi, main bhi.', 'The meeting got fucked, and so did I.']],
