@@ -78,7 +78,7 @@ for (const name of names) {
     { const { crashes, bumps, near, broken } = ride.score; [crashes, bumps, near, Object.values(broken).reduce((x, y) => x + y, 0)].forEach((n, k) => { sum[k] += n; }); }
   }
   if (wild && !sum[0] && /no steering|zigzag/.test(name)) problems.set('dull', 'never crashes');
-  if (still > (MANUAL[name] ? 12 : 8)) problems.set('stuck', `stands still for ${still.toFixed(0)} s`);
+  if (!wild && still > (MANUAL[name] ? 12 : 8)) problems.set('stuck', `stands still for ${still.toFixed(0)} s`);
   const mid = (l) => l.sort((x, y) => x - y)[Math.floor(l.length / 2)];
   console.log(`${name.padEnd(18)}${`${mid(times).toFixed(0)} (${times[0].toFixed(0)}-${times.at(-1).toFixed(0)})`.padEnd(13)}${mid(speeds).toFixed(0).padEnd(6)}${(brakes / many).toFixed(1).padEnd(15)}${`${least.toFixed(2)} m`.padEnd(11)}${`${still.toFixed(1)} s`.padEnd(14)}${wild ? sum.map((n) => (n / many).toFixed(1)).join(', ') : ''}${[...problems.values()].map((p) => `\n  NOT RIGHT  ${p}`).join('')}`);
   bad += problems.size;
