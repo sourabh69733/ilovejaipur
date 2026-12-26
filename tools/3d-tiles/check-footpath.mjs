@@ -23,20 +23,20 @@ const DRIVERS = {
 
 async function drives(name, many) {
   const { streetOf } = await import('./ground.mjs'), { ground, standing } = await streetOf(), F = '../../jaipur-3d-map/footpath/';
-  const { createSums } = await import(`${F}sums.js`), { createBikes } = await import(`${F}bikes.js`), { createStandIn } = await import(`${F}stand-in.js`), { ORDER, FIRST, STALLS } = await import(`${F}stalls.js`), { gapTo } = await import('../../jaipur-3d-map/events/common.js'), { inside, free, passable } = await import('./place-footpath.mjs');
-  const out = { name, moments: {}, near: 9, hit: 0, fled: 0, up: 0, bill: [], slow: 0, problems: [], rare: 0, bikes: 0 }, wrong = (what, seed, at) => { if (out.problems.length < 12 && !out.problems.some((p) => p.startsWith(what))) out.problems.push(`${what} (drive ${seed}, ${at})`); };
+  const { createSums } = await import(`${F}sums.js`), { createBikes } = await import(`${F}bikes.js`), { createStandIn } = await import(`${F}stand-in.js`), { ORDER, FIRST, SQUARES, FIRST_SQUARES, STALLS } = await import(`${F}stalls.js`), { gapTo } = await import('../../jaipur-3d-map/events/common.js'), { headOf, still } = await import(`${F}poses.js`), { inside, free, passable } = await import('./place-footpath.mjs');
+  const out = { name, moments: {}, near: 9, bird: 9, late: 0, low: 9, hit: 0, fled: 0, up: 0, bill: [], slow: 0, problems: [], rare: 0, bikes: 0 }, wrong = (what, seed, at) => { if (out.problems.length < 12 && !out.problems.some((p) => p.startsWith(what))) out.problems.push(`${what} (drive ${seed}, ${at})`); };
   const parked = standing.filter((s) => s[4] === 0.85).map((s) => ({ u: -s[1], v: s[0], h: Math.atan2(s[2], -s[3]), home: [-s[1], s[0]] }));
   for (let seed = 1; seed <= many; seed++) {
     let k = seed * 7919 + name.length; const rnd = () => { k = (k * 1664525 + 1013904223) >>> 0; return k / 4294967296; };
     const nth = 1 + seed % 8, calm = seed % 5 === 0, sums = createSums({ ground, rnd, calm, odds: 0.5 }), bikes = createBikes({ list: parked, rnd, calm }), auto = createStandIn({ ground, bikes: bikes.bikes }), { me } = auto, dt = [1 / 60, 1 / 30, 0.05][seed % 3];
     sums.begin({ ride: nth });
-    if (sums.names.join() !== ORDER.slice(0, FIRST - 1 + nth).join()) wrong(`the kinds of ride ${nth} are ${sums.names}`, seed, '');
+    if (sums.names.join() !== [...ORDER.slice(0, FIRST - 1 + nth), ...SQUARES.slice(0, FIRST_SQUARES - 1 + nth)].join()) wrong(`the kinds of ride ${nth} are ${sums.names}`, seed, '');
     if (sums.stalls.length < 18) wrong(`only ${sums.stalls.length} stalls`, seed, '');
     if (sums.fresh && !sums.stalls.some((s) => s.kind === sums.fresh)) wrong(`the new ${sums.fresh} is nowhere`, seed, '');
     for (const s of sums.stalls) {
       const at = `${s.kind} at ${s.u}, ${s.v}`;
-      if (!free(ground, s.u, s.v, s.h, s.deep, s.long)) wrong('stands in a wall or in the lane', seed, at);
-      if (!passable(ground, s.u, s.v, s.h, s.deep, s.long)) wrong('no way past', seed, at);
+      if (s.open) { if (ground.room(s.u, s.v) < 0.8 || inside(s.u, s.v) < 1.5) wrong('stands in a wall or in the lane', seed, at); } else if (!free(ground, s.u, s.v, s.h, s.deep, s.long)) wrong('stands in a wall or in the lane', seed, at);
+      if (!s.open && !passable(ground, s.u, s.v, s.h, s.deep, s.long)) wrong('no way past', seed, at);
       for (const p of s.people) if (ground.room(p.u, p.v) < 0.2 || inside(p.u, p.v) < 0.3) wrong(`${p.role} stands in a wall or in the lane`, seed, at);
       if (s.people.some((p) => p.cool)) { out.rare++; if (nth < 3) wrong('the one who stays seated comes too early', seed, at); }
     }
@@ -46,7 +46,7 @@ async function drives(name, many) {
       while (from > 7 && !auto.free(target.u - Math.cos(h) * from, target.v - Math.sin(h) * from, h)) from -= 0.5;
       if (from <= 7) continue;
       const top = [6, 9, 11, 14.5][Math.floor(rnd() * 4)]; auto.put(target.u - Math.cos(h) * from, target.v - Math.sin(h) * from, h, top * 0.7);
-      let clear = false, draped = 0;
+      let clear = false, draped = 0; const was = new Map();
       for (let t = 0; t < 8; t += dt) {
         auto.step(dt, { top, ...DRIVERS[name](me, sums, t) }, sums.left * bikes.left);
         const began = performance.now(); sums.step(dt, me); bikes.step(dt, me); out.slow = Math.max(out.slow, seed > 3 ? performance.now() - began : 0);
@@ -54,22 +54,30 @@ async function drives(name, many) {
         for (const { moment } of [...sums.said, ...bikes.said]) { out.moments[moment] = (out.moments[moment] ?? 0) + 1; if (!/^footpath-/.test(moment)) wrong(`a moment called ${moment}`, seed, at); }
         for (const p of sums.people) {
           const gap = gapTo(me, p.u, p.v) - 0.2;
-          if (![p.u, p.v, p.y, p.h].every(Number.isFinite)) wrong(`${p.role} is nowhere at ${p.state}`, seed, at);
+          if (![p.u, p.v, p.y, p.h, ...(p.limbs ?? [])].every(Number.isFinite)) wrong(`${p.role} is nowhere at ${p.state}`, seed, at);
+          if (p.state !== 'calm' && p.limbs) { // nobody may look dead: never flat, never still, and up in arms within a second
+            const head = headOf(p.limbs, p.sink), old = was.get(p); out.low = Math.min(out.low, head); if (head < 0.62 || p.limbs[8] > 0.9 || p.limbs[8] < -0.6) wrong(`${p.role} lies flat at ${p.state}: head ${head.toFixed(2)} m, leans ${p.limbs[8].toFixed(2)}`, seed, at);
+            const quiet = old && still(old.limbs, p.limbs) ? old.quiet + dt : 0; if (quiet > 0.12 && !calm) wrong(`${p.role} is still at ${p.state}`, seed, at);
+            const since = p.state === 'fly' || p.state === 'up' || p.state === 'lift' || p.state === 'float' || p.state === 'drop' ? 0 : p.state === 'land' ? (old?.since ?? 0) + dt : 0; out.late = Math.max(out.late, since); was.set(p, { limbs: [...p.limbs], since, quiet });
+            if (since > 0.8) wrong(`${p.role} needs ${since.toFixed(1)} s to find his feet`, seed, at);
+          }
           if (!clear) continue; // put down on top of somebody: they get a moment to leave
           if (p.y < 1.8) { out.near = Math.min(out.near, gap); if (gap < 0) wrong(`touches ${p.role}, who is at ${p.state}`, seed, at); }
           if (p.y < 0.2 && !(p.state === 'fly' && p.to.how === 'leap') && ground.room(p.u, p.v) < 0.03) wrong(`${p.role} is in a wall at ${p.state}`, seed, at);
         }
+        if (clear) for (const s of sums.stalls) if (s.awake) for (const o of s.birds) { if (o.y < 1.9) { const gap = gapTo(me, o.u, o.v) - 0.15; out.bird = Math.min(out.bird, gap); if (gap < 0) wrong('touches a pigeon', seed, at); } if (![o.u, o.v, o.y, o.h, o.tilt].every(Number.isFinite) || o.y > 22) wrong('a pigeon is nowhere', seed, at); }
         if (t > 0.3) clear = true;
-        for (const s of sums.stalls) if (s.awake) for (const o of s.parts) { if (o.on > 0) draped++; if (![o.u, o.v, o.y, o.h, o.tilt].every(Number.isFinite)) wrong(`${o.look} is nowhere`, seed, at); if (o.y < -0.05 || o.y > 14) wrong(`${o.look} at ${o.y.toFixed(1)} m`, seed, at); }
+        for (const s of sums.stalls) if (s.awake) for (const o of s.parts) { if (o.on > 0) draped++; if (![o.u, o.v, o.y, o.h, o.tilt].every(Number.isFinite)) wrong(`${o.look} is nowhere`, seed, at); if (o.y < -0.05 || (o.y > 14 && !o.rises && !o.bird)) wrong(`${o.look} at ${o.y.toFixed(1)} m`, seed, at); }
       }
       if (draped * dt > 3.9) wrong(`cloth over the windscreen for ${(draped * dt).toFixed(1)} s`, seed, '');
     }
     for (const s of sums.stalls) { if (s.hit) out.hit++; for (const p of s.people) { if (p.state !== 'calm') out.fled++; if (p.state === 'up') out.up++; } }
     out.bikes += bikes.bikes.filter((b) => b.way).length; out.bill.push(sums.bill + bikes.bill);
-    if (sums.boxes.length !== sums.stalls.filter((s) => !s.hit).length) wrong('boxes of what is gone', seed, '');
+    if (sums.boxes.length !== sums.stalls.filter((s) => !s.hit && !s.birds.length).length) wrong('boxes of what is gone', seed, '');
     sums.rest(); bikes.reset(); if (sums.stalls.length || sums.people.length || sums.boxes.length || sums.bill || bikes.moving.length || bikes.bikes.some((b) => b.tilt || b.u !== b.home[0])) wrong('something is left after rest()', seed, '');
   }
-  if (!Object.keys(STALLS).every((k) => ORDER.includes(k))) wrong('a stall that never comes', 0, '');
+  for (const [k, S] of Object.entries(STALLS)) { const all = S.parts().reduce((sum, o) => sum + o.cost, 0); if (all < 50 || all > 800) wrong(`${k} costs ₹${all}`, 0, ''); }
+  if (!Object.keys(STALLS).every((k) => ORDER.includes(k) || SQUARES.includes(k))) wrong('a stall that never comes', 0, '');
   return out;
 }
 
@@ -101,18 +109,18 @@ async function load(b, BASE, w, h, more) { await b.size(w, h, w < 1000); await b
 // Past every kind, looked at eight times a second: what footpath/ draws at most, and what it adds when the events draw its people
 async function counts(b, { check, BASE }, w, h, more) {
   await load(b, BASE, w, h, more);
-  const r = await b.run(`const most = { triangles: 0, calls: 0, own: 0, goods: 0, at: '', busiest: '' }, seen = {}, f = test.footpath, e = test.events, kinds = [...Object.keys(f.sums.STALLS), 'scooters'], WHERE = { cow: 200, baraat: 200, pothole: 200, convoy: 225, scooter: 190, erickshaw: 200, monkey: 210 }, also = e ? e.kinds.filter((k) => WHERE[k]) : [];
+  const r = await b.run(`const most = { things: 0, triangles: 0, calls: 0, own: 0, goods: 0, at: '', busiest: '' }, seen = {}, f = test.footpath, e = test.events, kinds = [...Object.keys(f.sums.STALLS), 'scooters'], WHERE = { cow: 200, baraat: 200, pothole: 200, convoy: 225, scooter: 190, erickshaw: 200, monkey: 210 }, also = e ? e.kinds.filter((k) => WHERE[k]) : [];
     for (let k = 0; k < kinds.length * (e ? 2 : 1); k++) { test.begin(kinds[k % kinds.length]); test.stop(); let n = 0;
       if (e) { e.rest(); const p = test.route.find(test.auto.me.u, test.auto.me.v); Object.assign(test.auto.me, { s: p.s, d: p.d }); for (const one of [also[k % also.length], also[(k + 1) % also.length]]) e.start(one, test.auto.me); }
       while (n < 150) { test.step(1 / 30); if (n++ % 4) continue;
         const all = { ...test.draw(1 / 30) }, own = f.triangles, on = [f.group.visible, e?.group.visible]; f.group.visible = false; const gone = { ...test.draw(0) }; if (e) e.group.visible = false; const bare = { ...test.draw(0) }; f.group.visible = on[0]; if (e) e.group.visible = on[1];
         const calls = all.calls - bare.calls, triangles = all.triangles - bare.triangles, now = kinds[k % kinds.length] + (e ? '+' + e.active.map((a) => a.kind).join('+') : '');
-        seen[kinds[k % kinds.length]] = Math.max(seen[kinds[k % kinds.length]] ?? 0, own); if (triangles > most.triangles) { most.triangles = triangles; most.at = now; } if (calls > most.calls) { most.calls = calls; most.busiest = now; } most.own = Math.max(most.own, all.calls - gone.calls); most.goods = Math.max(most.goods, own); } }
+        seen[kinds[k % kinds.length]] = Math.max(seen[kinds[k % kinds.length]] ?? 0, own); if (triangles > most.triangles) { most.triangles = triangles; most.at = now; } if (calls > most.calls) { most.calls = calls; most.busiest = now; } most.own = Math.max(most.own, all.calls - gone.calls); most.goods = Math.max(most.goods, own); if (e) most.things = Math.max(most.things, e.group.children.reduce((sum, m) => sum + (m.isMesh && m.visible ? m.count * m.geometry.index.count / 3 : 0), 0)); } }
     return { most, seen, kinds }`);
   if (w < 1000) { check(r.most.triangles <= 25000, `${r.most.triangles} triangles on a phone (${r.most.at})`); check(r.most.calls <= 10, `${r.most.calls} draw calls on a phone (${r.most.busiest})`); }
   check(r.kinds.every((k) => k === 'scooters' || r.seen[k]), `not seen: ${r.kinds.filter((k) => !r.seen[k])}`);
-  if (/events/.test(more)) check(r.most.own <= 1, `${r.most.own} draw calls more for the stalls`);
-  return `${`${w}x${h}`.padEnd(10)}${/events/.test(more) ? 'with events: ' : ''}at most ${r.most.triangles} triangles (${r.most.at}), of them stalls ${r.most.goods}, ${r.most.calls} draw calls (${r.most.busiest})`;
+  if (/events/.test(more)) { check(r.most.own <= 1, `${r.most.own} draw calls more for the stalls`); check(r.most.goods + r.most.things <= 24300, `the worst of both would be ${r.most.goods + r.most.things} triangles, and nobody in them`); } // people are only drawn as far as there is room (events/draw.js)
+  return `${`${w}x${h}`.padEnd(10)}${/events/.test(more) ? 'with events: ' : ''}at most ${r.most.triangles} triangles (${r.most.at}), of them stalls ${r.most.goods}, ${r.most.calls} draw calls (${r.most.busiest})${r.most.things ? `. The worst of both at once, without people: ${r.most.goods + r.most.things}` : ''}`;
 }
 
 if (part === 'page') {
@@ -126,11 +134,11 @@ const node = (args) => new Promise((done) => { const p = spawn(process.execPath,
 async function allDrives(many) {
   const folder = mkdtempSync(join(tmpdir(), 'footpath-')), { streetOf } = await import('./ground.mjs'); await streetOf(join(folder, 'ground')); process.env.GROUND = join(folder, 'ground'); // once for all
   const each = Math.ceil(many / Object.keys(DRIVERS).length), all = await Promise.all(Object.keys(DRIVERS).map((name) => node(['one', name, each]))), moments = {}; let rare = 0; rmSync(folder, { recursive: true, force: true });
-  console.log(`${'driver'.padEnd(20)}stalls hit  people fled  scooters  bill (middle)  nearest   slowest step`);
+  console.log(`${'driver'.padEnd(20)}stalls hit  people fled  scooters  bill (middle)  nearest   pigeon    head      slowest step`);
   for (const { code, text } of all) {
     if (code) { bad++; console.log('  NOT RIGHT  a process stopped'); continue; }
     const o = JSON.parse(text); rare += o.rare; for (const [k, n] of Object.entries(o.moments)) moments[k] = (moments[k] ?? 0) + n;
-    console.log(`${o.name.padEnd(20)}${String(o.hit).padEnd(12)}${String(o.fled).padEnd(13)}${String(o.bikes).padEnd(10)}${`₹${o.bill.sort((a, b) => a - b)[o.bill.length >> 1]}`.padEnd(15)}${`${o.near.toFixed(2)} m`.padEnd(10)}${o.slow.toFixed(1)} ms${o.problems.map((p) => `\n  NOT RIGHT  ${p}`).join('')}`); bad += o.problems.length;
+    console.log(`${o.name.padEnd(20)}${String(o.hit).padEnd(12)}${String(o.fled).padEnd(13)}${String(o.bikes).padEnd(10)}${`₹${o.bill.sort((a, b) => a - b)[o.bill.length >> 1]}`.padEnd(15)}${[o.near, o.bird, o.low].map((x) => `${x.toFixed(2)} m`.padEnd(10)).join('')}${o.slow.toFixed(1)} ms${o.problems.map((p) => `\n  NOT RIGHT  ${p}`).join('')}`); bad += o.problems.length;
   }
   console.log(`${each * all.length} rides, five drives in each. ${Object.entries(moments).map(([k, n]) => `${k.slice(9)} ${n}`).join(', ')}. The one who stays seated: ${rare}`);
 }
