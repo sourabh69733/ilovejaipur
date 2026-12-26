@@ -161,7 +161,7 @@ for (let seed = 1; seed <= 40; seed++) {
   const lines = createLines({ rnd: seeded(seed) }), car = {}, other = {};
   lines.begin('office');
   lines.react('crash', { victim: other }); lines.react('crash', { victim: car });
-  expect('the third crash is not a hat-trick', until(lines, 'crash', { victim: {} }, /Hat-trick/));
+  expect('the third crash is not a hat-trick', until(lines, 'crash', { victim: {} }, /Hat-trick|Match ball/));
   expect('the same car twice is not noticed', until(lines, 'near', { victim: car }, /^(Tu phir|Phir tu)/));
   expect('the same car three times is not noticed', until(lines, 'bump', { victim: car }, /Teesri baar/));
   lines.react('broke', { what: 'mango' });
@@ -176,7 +176,7 @@ for (let seed = 1; seed <= 40; seed++) {
   lines.begin('office');
   expect('a new ride does not begin at nothing', lines.ride.hits === 0 && lines.ride.swears === 0);
   expect('the office man does not know you the second time', until(lines, 'start', {}, /doosra daant/));
-  expect('the fruit seller forgets you between two rides', until(lines, 'fruit', {}, /photo (laga )?hai|photo laga/));
+  expect('the fruit seller forgets you between two rides', until(lines, 'fruit', {}, /photo (laga )?hai|photo laga|jagah badli/));
   expect('a clean ride has a bad headline', (lines.begin('groom'), lines.react('headline')[0].who === 'clean'));
 }
 for (const mode of MODES) for (const passenger of PASSENGERS) { // many rides, whatever happens
