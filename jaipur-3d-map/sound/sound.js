@@ -22,17 +22,17 @@
 // Safari on iPhone starts sound only from a finger that lifts (touchend, pointerup, click) or a key, and takes it away for a call or
 // another app ("interrupted"). So after unlock() every later tap tries again if it should be playing and is not. The ring switch of the
 // phone mutes it, as it does any web page that has not asked to play like a music app. That is meant.
-// Whether it also mutes the spoken lines has not been tried on a real iPhone.
+// The spoken lines: reports say that Safari is silent then too, and on iOS 27.2.1 a line does not even begin (bugs.webkit.org 333519). It
+// has not been tried on a real iPhone. 'ambient' below asks for just that: to obey the switch, and to leave the music of others alone.
 import { createDesk } from './desk.js';
 import { createSpeech, person } from './speech.js';
 
 const TICK = 120, LINGER = 4000; // ms between looks at the desk, and how long it stays awake with nothing to do
 const NONE = Object.freeze({ on: false, end: 0, set() {}, stop() {} });
 
-// android: let Android speak too, though nobody can tell there whether the text stays on the phone (speech.js)
-export function createSound({ rnd = Math.random, voice = 'speech', android = false } = {}) {
+export function createSound({ rnd = Math.random, voice = 'speech' } = {}) {
   let ctx = null, desk = null, on = true, timer = 0, waking = 0, idle = 0;
-  const running = () => ctx?.state === 'running', speech = createSpeech({ android, hush: (on) => desk?.hush(on) });
+  const running = () => ctx?.state === 'running', speech = createSpeech({ hush: (on) => desk?.hush(on) });
   function wake() {
     waking = performance.now();
     // Safari can refuse, or never answer. The next tap tries again
@@ -70,6 +70,7 @@ export function createSound({ rnd = Math.random, voice = 'speech', android = fal
         const Context = window.AudioContext ?? window.webkitAudioContext; if (!Context) return;
         try { ctx = new Context(); } catch { return; } // no sound card, or too many pages that play
         desk = createDesk(ctx, rnd);
+        try { navigator.audioSession.type = 'ambient'; } catch { /* only Safari has it */ }
         const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(); // an iPhone is awake once something has played from a tap
         for (const type of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(type, again, { capture: true, passive: true });
         document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); });
