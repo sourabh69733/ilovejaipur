@@ -26,7 +26,7 @@ export function createMinimap({ route, buildings = null, places = PLACES, calm =
   const canvas = make('canvas'), far = make('b'), name = make('span'), foot = make('p', {}, far, name), el = make('div', { className: 'minimap', hidden: true }, canvas, foot);
   canvas.setAttribute('aria-hidden', 'true'); foot.setAttribute('aria-hidden', 'true');
   el.setAttribute('role', 'button'); el.tabIndex = 0;
-  const g = canvas.getContext('2d'), way = createWay(route), sharp = Math.min(2, devicePixelRatio || 1), signs = createSigns(sharp);
+  const g = canvas.getContext('2d', { alpha: false }), way = createWay(route), sharp = Math.min(2, devicePixelRatio || 1), signs = createSigns(sharp);
   let ground = null, large = false, size = [0, 0], up = null, then = 0, now = null, last = null, stale = true, end = null, goalAt = null, drawn = 0, drawnAt = 0;
 
   /* ---------- how big it is ---------- */
