@@ -1,5 +1,6 @@
-// Who and what is with you on a ride: what people say (lines/), what you hear (sound/) and what happens on the street (events/).
-// Everything that joins them to the ride is here, so drive.js knows none of the three. If one of them fails, the ride goes on without it.
+// Who and what is with you on a ride: what people say (lines/), what you hear (sound/), what happens on the street (events/),
+// and the small map (minimap/).
+// Everything that joins them to the ride is here, so drive.js knows none of them. If one of them fails, the ride goes on without it.
 import { createLines } from '../lines/lines.js';
 import { createSound } from '../sound/sound.js';
 import { createEvents } from '../events/events.js';
@@ -10,11 +11,13 @@ const rnd = Math.random, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const NAMES = { driver: 'You', others: 'Other driver', seller: 'Fruit seller', constable: 'Constable', uncles: 'Chai uncles', aunty: 'Aunty', student: 'Student', groom: 'Groom', tourist: 'Tourist', office: 'Office man' };
 const VOICES = { driver: 'driver', others: 'driver', seller: 'uncle', constable: 'police', uncles: 'uncle', aunty: 'aunty', student: 'boy' }; // the others: passenger
 const CALLED = { moo: 'cow', chatter: 'monkey', horn: 'horn-car' }, AGAIN = { whistle: 0.9, cow: 2.5, monkey: 1.4, splash: 1, 'horn-car': 0.5, 'horn-scooter': 0.5 }; // events/ against sound/, and seconds before it is heard again
+const MARKS = new Set(['cow', 'baraat', 'convoy', 'pothole']); // what of the street is on the small map
 const HORNS = { auto: 'horn-scooter', scooter: 'horn-scooter', scooter2: 'horn-scooter', rickshaw: 'horn-bulb', erickshaw: 'horn-bulb' };
 let talk = null, sound = null, rides = 0; // for the whole visit: they remember what you did, and nothing is stored
 
-// street: whether there are events and lines, or only the sound. group: the street's own frame. hour(): 0 to 24. busy: how much traffic, 0 to 1. keep: where somebody gets in and out
-export async function createCompany({ street, route, group, phone, calm, hour, busy, keep }) {
+// street: whether there are events and lines, or only the sound and the map. group: the street's own frame. hour(): 0 to 24. busy: how much traffic, 0 to 1. keep: where somebody gets in and out
+// site: the street itself (world, local, wall, walk). ground(): the shapes for the small map, { city, streets, stretch }.
+export async function createCompany({ street, route, group, phone, calm, hour, busy, keep, site, ground }) {
   sound ??= createSound();
   if (street) talk ??= createLines();
   let events = null, failed = false, me = null, last = {}, honk = null, again = {}, clock = 0;
@@ -22,6 +25,9 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
   if (street) try { events = createEvents({ route, phone, calm, shared, keep }); await events.ready; group.add(events.group); } catch (error) { console.error(error); events = null; }
   const where = (u, v) => { const x = u - me.u, y = v - me.v, d = Math.hypot(x, y); return { side: clamp((y * Math.cos(me.h) - x * Math.sin(me.h)) / 9, -0.9, 0.9), near: 1 / (1 + (d / 16) ** 2) }; };
   const play = (name, how) => attempt(() => sound.play(name, how), null);
+  // The small map: the roads and roofs are read now, from what is loaded, and nothing is downloaded
+  let map = null;
+  try { const [{ createMinimap }, { readGround }] = await Promise.all([import('../minimap/minimap.js'), import('../minimap/ground.js')]); map = createMinimap({ route, buildings: ground ? readGround({ ...ground(), local: (x, z) => site.local(x, z) }) : null, calm }); } catch (error) { console.error(error); map = null; }
 
   const company = {
     names: NAMES,
@@ -43,6 +49,11 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
     said: [], // what happened there since you last looked: { from, moment }
     get lift() { return events?.lift ?? 0; }, get triangles() { return events?.group.visible ? events.triangles : 0; }, get events() { return events; },
 
+    /* ---------- the small map ---------- */
+    get map() { return map?.el ?? null; }, // first in the box, or what lies beside it makes no room
+    // Every frame. goal: { u, v, kind: 'pickup' or 'drop', name, far }, or null if there is nowhere to go
+    chart(you, goal) { if (map) try { map.step(you, { goal, marks: events ? events.boxes.filter((b) => MARKS.has(b.kind)) : [] }); } catch (error) { console.error(error); map.el.remove(); map = null; } },
+
     /* ---------- sound ---------- */
     get loud() { return sound.on; }, set loud(on) { sound.set(on); },
     unlock() { sound.unlock(); },
@@ -61,9 +72,9 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
       else play(what, { side });
     },
     // The ride is over: the street is empty, and the last sounds end by themselves
-    over() { company.horn(false); attempt(() => events?.rest()); },
+    over() { company.horn(false); attempt(() => events?.rest()); attempt(() => map?.rest()); },
     rest() { company.horn(false); attempt(() => sound.rest()); }, // silence
-    leave() { company.rest(); if (events) { events.group.removeFromParent(); attempt(() => events.dispose()); events = null; } },
+    leave() { company.rest(); attempt(() => map?.rest()); if (events) { events.group.removeFromParent(); attempt(() => events.dispose()); events = null; } },
   };
   function listen() { // what is heard on the street, from where it is
     for (const { name, u, v, loud } of events.heard) {

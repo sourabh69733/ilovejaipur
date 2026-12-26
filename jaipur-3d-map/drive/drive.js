@@ -17,8 +17,9 @@ const style = make('link', { rel: 'stylesheet', href: new URL('drive.css', impor
 let turnOf = 0, way = null, manual = null; // whose turn it is to ride, the way round, worked out once, and whether you drive all of it yourself: from the start if you can crash. Kept until the page is closed
 
 // crash: whether you can hit things in manual. traffic: how busy the hour is, 0 to 1. wake(): draw again after a rest. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
-// hour(): 0 to 24, for the sound of the street. What people say, what you hear and what happens on the street comes through company.js
-export async function createDrive({ crash = false, hour = () => 12, box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
+// hour(): 0 to 24, for the sound of the street. What people say, what you hear, what happens on the street and the small map come through company.js
+// ground(): the shapes of the map around you, for the small map
+export async function createDrive({ crash = false, hour = () => 12, ground = null, box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
   if (!style.isConnected) document.head.append(style);
   await styled;
   manual ??= crash;
@@ -26,7 +27,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
   const worldTurn = (h) => { const [x, z] = street.world(Math.cos(h), Math.sin(h)), [x0, z0] = street.world(0, 0); return Math.atan2(-(x - x0), -(z - z0)) * 180 / Math.PI; };
   const facing = (h) => (worldTurn(h) + 180) * Math.PI / 180; // for somebody on foot
   lent.group.add(group);
-  const company = await createCompany({ street: crash, route, group, phone, calm: still, hour, busy: clamp(traffic, 0, 1), keep: createRide({ route, rnd: Math.random, many: 0 }).keep });
+  const company = await createCompany({ street: crash, route, group, phone, calm: still, hour, busy: clamp(traffic, 0, 1), keep: createRide({ route, rnd: Math.random, many: 0 }).keep, site: street, ground });
 
   /* ---------- what is drawn ---------- */
   const matrix = new Matrix4(), ONE = new Matrix4(), fleet = {};
@@ -83,7 +84,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
     crowd.add('fare', { y: 0, people: [[0, x, z, facing(h + Math.PI / 2), { pose: 'hail', y: street.floor(x, z), outfit: fare.outfit }]] });
     person = crowd.list('fare')[0];
     person.own = true;
-    box.replaceChildren(goal, hoot, pop, leaveButton, loud, choice, where, meter, note, words, how, brake, gas, horn);
+    box.replaceChildren(...[company.map, goal, hoot, pop, leaveButton, loud, choice, where, meter, note, words, how, brake, gas, horn].filter(Boolean)); // the map first: what lies beside it makes room
     explain(); showSound(); showNote();
     announce(`You are driving. ${manual ? 'Manual.' : 'Automatic.'} ${how.textContent} ${ride.stage === 'ride' ? `${fare.name} sits in the back and wants to go to Hawa Mahal.` : 'Somebody waits for you a little ahead.'}`);
     brake.focus({ preventScroll: true });
@@ -461,7 +462,8 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
         const name = ride.late || (crash && manual && me.inBay) ? 'Anywhere is fine' : stage === 'pickup' ? 'Pick up' : 'Hawa Mahal'; if (to.textContent !== name) to.textContent = name;
         goal.textContent = !manual || Math.abs(ride.rest) > 30 ? to.textContent : me.inBay ? 'Stop, anywhere here' : 'Hawa Mahal';
         if (ride.rest < 90 && !ride.late) pinned(goal, u, v, 2.35); else goal.hidden = true;
-      } else { goal.hidden = true; bay.visible = false; }
+        company.chart(me, { u, v, kind: stage === 'pickup' ? 'pickup' : 'drop', name: to.textContent, far: far.textContent });
+      } else { goal.hidden = true; bay.visible = false; if (stage !== 'done') company.chart(me, null); }
       where.hidden = stage !== 'pickup' && stage !== 'ride';
       if (now.steer) helped += dt;
       if (manual ? clock - said > 12 : helped > 1.6 || clock - said > 14) how.classList.add('gone');
