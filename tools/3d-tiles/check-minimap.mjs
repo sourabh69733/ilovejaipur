@@ -100,6 +100,8 @@ async function cost(b) {
     await b.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const busy = async () => { const m = (await b.send('Performance.getMetrics')).result.metrics; return m.find((x) => x.name === 'TaskDuration').value * 1000; };
     await b.send('Performance.enable');
+    const first = await b.run("const { readGround, paintGround } = await import('./ground.js'), t = performance.now(), { canvas } = paintGround(readGround(test.meshes), test.route, {}); canvas.getContext('2d').getImageData(0, 0, 1, 1); return performance.now() - t");
+    check(first < 200, `reading and painting the ground takes ${first.toFixed(0)} ms`); if (!big) say(`the ground is read and painted once, in ${first.toFixed(0)} ms`);
     // The same drive in turns of 48 frames, with the map and with only the sums of the ride. The second quickest of each counts, as whatever else this computer does only ever adds
     const frames = (on) => b.run(`const { route, map, goals, marks } = test, times = [], was = map.seen.drawn; let s = window.driven ?? 560; await new Promise((done) => { const f = () => { s += 8 / 60; const [u, v, h] = route.at(s, Math.sin(s / 9)), me = { u, v, h: h + Math.cos(s / 9) * 0.12 }, t = (paint(s), performance.now()); if (${on}) map.step(me, { goal: { ...goals.drop, far: Math.round((1003 - s) / 5) * 5 + ' m' }, marks }); times.push(performance.now() - t); if (times.length < 48) requestAnimationFrame(f); else done(); }; requestAnimationFrame(f); }); if (${on}) window.driven = s; return { times, drawn: map.seen.drawn - was };`);
     const quick = (l) => [...l].sort((a, b) => a - b)[1], what = `${w}x${h} ${big ? 'big' : 'small'}`;
