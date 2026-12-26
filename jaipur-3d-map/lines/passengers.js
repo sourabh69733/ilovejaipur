@@ -1,0 +1,705 @@
+// What your passengers say. This file is only the writing: lines.js picks from it, tools/3d-tiles/check-lines.mjs checks it.
+// What they remember of the ride, and what they say to each other, is in memory.js and exchanges.js.
+//
+// A line is ['the line', 'what it means in English']. The word in [square brackets] is where a horn may land, as a joke.
+// both: fine for everybody. full: with the swearing. shareef: said instead of those when the clean switch is on.
+// They are all grown-ups. The tourist is at the end and never swears, as nobody has taught them yet.
+
+// Anybody who gets in, once their own lines have run out. A third part, 'not groom', says whom a line does not suit. 'not lost', on
+// anybody's line: not once they have lost what they wanted (wishes.js). The aunty
+// borrows only what is under both: she does not swear, she says, and her own swearing has to stay hers
+export const rider = {
+  start: {
+    both: [
+      ['Zinda pahunchana. Baaki sab chalega.', "Get me there alive. I'm not fussy about the rest."],
+      ['Is auto ko fitness kisne di?', 'Who passed this auto as roadworthy?'],
+      ['Darwaza kahan hai? ...Achha. Nahi hai.', "Where's the door? ...I see. There isn't one."],
+    ],
+    full: [
+      ['Brake hai, bhenchod, ya dua se rukta hai?', 'Are there brakes, for fuck\'s sake, or just prayer?'],
+    ],
+    shareef: [
+      ['Seat belt ki jagah rassi hai. Theek hai.', "There's a rope instead of a seat belt. Fine."],
+    ],
+  },
+  nearMiss: {
+    both: [
+      ['License mele mein jeeta tha kya?', 'Did you win your licence at a fair?'],
+      ['Uski moochh ke baal gin liye maine.', 'I counted the hairs in his moustache.'],
+      ['Brake! Beech wali! Koi bhi wali!', 'Brake! The middle one! Any one!'],
+      ['Itna paas? Chumma dena tha kya?', 'That close? Were you going to kiss it?'],
+    ],
+    full: [
+      ['Bhenchod, [please] brake maar!', 'Motherfucker, please brake!'],
+      ['Phat gayi, bhenchod! Abhi bhi phat rahi hai!', "I shat myself, fuck! I'm still at it!"],
+    ],
+    shareef: [
+      ['Teri [himmat] ko salaam hai!', 'I salute your courage!'],
+      ['Main theek hoon. Dil baahar reh gaya.', "I'm fine. My heart is still back there."],
+    ],
+  },
+  bump: {
+    both: [
+      ['Suspension tha isme. Ab yaadein hain.', 'It had suspension once. Now it has memories.'],
+      ['Yeh jhatka kiraye mein shaamil hai?', 'Is that jolt included in the fare?'],
+      ['Kuch nahi hua. Bolte raho, kuch nahi hua.', 'Nothing happened. Keep saying nothing happened.'],
+      ['Ek daant gira hai. Mera nahi hai.', "There's a tooth down here. It isn't mine."],
+    ],
+    full: [
+      ['Itna mat thok, pyaar se kar!', "Don't bang so hard! Be gentle!"],
+      ['Gaand sunn ho gayi. Achha hi hua, bhosdike.', 'My arse has gone numb. Just as well, fucker.'],
+    ],
+    shareef: [
+      ['Teri [driving] ke kya kehne!', 'What can one say about your driving!'],
+    ],
+  },
+  crash: {
+    both: [
+      ['Do sau chhe haddi thi. Ab zyada hain.', 'I had 206 bones. Now I have more.'],
+      ['Airbag? Achha. Main hi hoon.', "The airbag? Ah. That's me."],
+      ['Yeh Hawa Mahal nahi hai.', 'This is not Hawa Mahal.'],
+      ['Auto idhar hai. Pahiya udhar kyun hai?', "The auto's here. Why is the wheel over there?"],
+    ],
+    full: [
+      ['Bhenchod! Bhenchod! BHENCHOD!', 'Fuck! Fuck! FUCK!'],
+      ['Brake naam ki cheez hoti hai, madarchod!', "There's a thing called brakes, motherfucker!"],
+      ['Lag gaye lode. Dono ke.', "Well, we're fucked. Both of us."],
+    ],
+    shareef: [
+      ['Tere [auto] ki aisi ki taisi!', 'A curse on your auto!'],
+      ['Brake naam ki cheez hoti hai, mahashay!', "There's a thing called brakes, good sir!"],
+    ],
+  },
+  fruit: {
+    both: [
+      ['Fruit chaat ban gayi. Masala bhi daal do.', "That's a fruit salad. Now add the spices."],
+      ['Doctor ne roz ek fal bola tha. Ek.', 'The doctor said one fruit a day. One.'],
+    ],
+    full: [
+      ['Santra meri gaand ke neeche hai!', "There's an orange under my arse!"],
+      ['Aam ka season tha, bhosdike. Tha.', 'It was mango season, motherfucker. Was.'],
+    ],
+    shareef: [
+      ['Santra seat pe hai. Main santre pe.', "The orange is on the seat. I'm on the orange."],
+      ['Aam ka season tha. Tha.', 'It was mango season. Was.'],
+    ],
+  },
+  wrongSide: {
+    both: [
+      ['GPS ro raha hai. Suno.', 'The GPS is crying. Listen.'],
+      ['Truck se aankh mat milao!', "Don't stare down the truck!"],
+      ['Saamne wale sab hamein dekh rahe hain.', 'Everyone ahead is looking straight at us.'],
+    ],
+    full: [
+      ['Truck aa raha hai. Bada hai, bhenchod.', "There's a truck coming. It's fucking big."],
+    ],
+    shareef: [
+      ['Janaab, duniya us taraf ja rahi hai.', 'Sir, the world is going the other way.'],
+      ['Truck aa raha hai. Bada hai. Bas bata diya.', "There's a truck coming. A big one. Just saying."],
+    ],
+  },
+  still: {
+    both: [
+      ['Meter chal raha hai, auto nahi.', "The meter's moving. The auto isn't."],
+      ['Auto pe kabootar baith gaya.', 'A pigeon has settled on us.'],
+      ['Itni der mein toh Mahal khud aa jaata.', 'By now the palace could have come to us.', 'not groom'],
+    ],
+    full: [
+      ['Kabootar ne ande de diye, lavde. Chal!', "The pigeon's laid eggs, dickhead. Go!", 'not office'],
+    ],
+    shareef: [
+      ['Kabootar ne ande de diye. Ab mat hilna.', "The pigeon has laid eggs. Don't move now."],
+    ],
+  },
+  speeding: {
+    both: [
+      ['Isko kisi ne bataya nahi ki yeh auto hai.', "Nobody has told this thing that it's an auto."],
+      ['Purse gir gaya. Do mod pehle.', 'My purse fell out. Two bends ago.'],
+    ],
+    full: [
+      ['Gaand mein aag lagi hai kya? Dheere!', 'Is your arse on fire? Slow down!', 'not student'],
+      ['Gaal kaan tak pahunch gaye, bhenchod!', 'My cheeks have reached my ears, fuck!'],
+    ],
+    shareef: [
+      ['Dheere! Pet pichhle mod pe reh gaya!', 'Slow down! I left my stomach at that bend!'],
+    ],
+  },
+  cow: {
+    both: [
+      ['Isko pata hai road kiski hai.', 'She knows whose road this is.'],
+      ['Woh soch rahi hai. Time do.', 'She is thinking. Give her time.'],
+    ],
+    full: [['Gaay ko nahi, tujhe bola, chutiye!', 'Not the cow. I meant you, fucker!']],
+  },
+  baraat: {
+    both: [
+      ['Chacha road pe hi naagin ban gaye.', "Uncle's doing the snake dance, in the road."],
+      ['Dulha kahan hai? Kisi ne dekha hai?', "Where's the groom? Has anybody checked?", 'not groom'],
+    ],
+    full: [['Shaadi iski, maa hamari chud rahi hai.', "His wedding, and we're the ones getting fucked."]],
+    shareef: [['Shaadi iski, band hamara baj gaya.', "His wedding, and we're the ones who got played."]],
+  },
+  vip: {
+    both: [
+      ['Vote maangne toh paidal aaya tha.', 'He came on foot when he wanted votes.'],
+      ['Itni security? Isko darr kis se hai?', 'So much security? Who is he afraid of?'],
+    ],
+    full: [['Kaunsa chutiya itna zaroori hota hai?', 'What fucker is ever that important?']],
+    shareef: [['Bees gaadi. Andar ek aadmi, ek samosa.', 'Twenty cars. Inside, one man and one samosa.']],
+  },
+  pothole: {
+    both: [
+      ['Gaddha purana hai. Udghatan naya hoga.', "Old pothole. There'll be a new opening ceremony."],
+      ['Usme machhli thi. Maine dekhi.', 'There was a fish in there. I saw it.'],
+    ],
+    full: [['Contractor chutiya, gaddha professional.', "The contractor's a fucker. The hole's a pro."]],
+    shareef: [['Road kachchi, gaddha pakka.', 'Shoddy road. First-class pothole.']],
+  },
+  erickshaw: {
+    both: [
+      ['Battery gayi ya biwi ka phone aaya?', 'Dead battery, or did his wife call?'],
+      ['Iska aage jaane ka irada nahi hai.', 'He has no intention of going on.'],
+    ],
+    full: [['Beech raaste mein dhokha de gaya, lavda.', 'Let us down half way, the dickhead.']],
+    shareef: [['Bhaisahab, ghar jaake so jaana.', 'Sir, please sleep at home.']],
+  },
+  monkey: {
+    both: [
+      ['Bandar ne mujhe dekha. Maine bandar ko.', 'The monkey looked at me. I looked at the monkey.'],
+      ['Isse kiraya kyun nahi lete?', "Why doesn't he have to pay?"],
+      ['Chashma jeb mein daalo. Aaram se.', 'Glasses in your pocket. Slowly.'],
+    ],
+    full: [['Bhenchod, yeh bandar vasooli pe nikla hai!', "Fuck, this monkey's out collecting debts!"]],
+    shareef: [['Yeh bandar vasooli pe nikla hai.', 'This monkey is out collecting debts.']],
+  },
+  scooter: { // it comes at you on the wrong side
+    both: [
+      ['Helmet kohni pe hai. Kohni bach jaayegi.', 'His helmet is on his elbow. The elbow will live.'],
+      ['Ulta aa raha hai, aur horn bhi de raha hai!', "He's on the wrong side, and he's honking at US!"],
+    ],
+    full: [['Chutiye, hum sahi side pe hain! Pehli baar!', "Fucker, we're on the right side! For once!"]],
+    shareef: [['Hum sahi side pe hain! Pehli baar!', "We're on the right side! For once!"]],
+  },
+  haggle: {
+    both: [
+      ['Itne mein toh auto khareed loon!', 'I could buy the auto for that!'],
+      ['Meter chhutti pe hai? Kab aayega?', 'The meter is on holiday? When is it back?'],
+      ['Do sau? Petrol mein kesar daalte ho kya?', 'Two hundred? Do you put saffron in the petrol?'],
+    ],
+    full: [['Mere maathe pe chutiya likha hai kya?', "Is there 'fucker' written on my forehead?"]],
+    shareef: [['Mere maathe pe tourist likha hai kya?', "Is there 'tourist' written on my forehead?"]],
+  },
+  quit: {
+    both: [
+      ['Utaro mujhe, paidal theek hoon!', "Let me out, I'm fine on foot!"],
+      ['Kiraya rakh. Jaan mujhe de.', "Keep the fare. I'll keep my life."],
+    ],
+    full: [
+      ['Rok, madarchod! Yahin utaar!', 'Stop, motherfucker! Let me out here!'],
+      ['Apna auto apni gaand mein rakh!', 'Shove your auto up your arse!'],
+    ],
+    shareef: [['Rok do. Mujhe thoda aur jeena hai.', "Stop. I'd like to live a bit longer."]],
+  },
+  dare: { // a gap in the VIP's convoy, and you are in it
+    both: [
+      ['Hum VIP ke beech mein hain. Haath hilao.', "We're in the VIP's convoy. Wave."],
+      ['Peeche wala guard salute kar raha hai.', 'The guard behind us is saluting.'],
+      ['Ab hum bhi zaroori log hain.', 'Now we are important people too.'],
+    ],
+    full: [['Convoy mein ghus gaya, bhenchod! CONVOY!', "You've driven into the convoy, fuck! The CONVOY!"]],
+    shareef: [['Tu convoy mein ghus gaya! CONVOY mein!', "You've driven into the convoy! The CONVOY!"]],
+  },
+  'convoy-gap': { // two to five words, see driver.js
+    both: [
+      ['Peeche gap! Ghus!', 'Gap behind! Get in!'],
+      ['Peeche! Peeche! Jagah hai!', "Behind! Behind! There's room!"],
+    ],
+    full: [['Peeche dekh, chutiye! GAP!', 'Look behind, fucker! A GAP!']],
+    shareef: [['Peeche dekh! GAP!', 'Look behind! A GAP!']],
+  },
+  ambulance: {
+    both: [['Side do. Yeh VIP asli hai.', 'Move over. This is the real VIP.']],
+    full: [['Ambulance hai, bhosdike! Side mein!', "It's an ambulance, motherfucker! Move over!"]],
+    shareef: [['Ambulance hai, bhai! Side mein!', "It's an ambulance, brother! Move over!"]],
+  },
+  'ambulance-through': { both: [['Aaj tu insaan laga. Thodi der.', 'You seemed human today. For a moment.']] },
+  'ambulance-held': {
+    both: [['Hato! Yeh meter wali baat nahi hai!', "Move! This isn't about the fare!"]],
+    full: [['Tu mantri hai kya, chutiye? Hat!', 'Are you a minister, fucker? Move!']],
+    shareef: [['Tu mantri hai kya? Hat!', 'Are you a minister? Move!']],
+  },
+};
+
+// An aunty with a jar of her granny's pickle. She does not swear, she says. What is here is mild for her: how it gets worse in
+// the course of a ride is in memory.js
+export const aunty = {
+  start: {
+    both: [
+      ['Shaadi hui? Chala, dekh ke rishta bataungi.', "Married? Drive. I'll judge, then find a match."],
+      ['Seedha chalana. Main dekh rahi hoon.', "Drive straight. I'm watching you."],
+    ],
+    full: [['Seat geeli kyun hai? Mat bata, kamine.', "Why is the seat wet? Don't tell me, you rascal."]],
+    shareef: [['Seat geeli kyun hai? Mat bata, beta.', "Why is the seat wet? Don't tell me, son."]],
+  },
+  nearMiss: {
+    both: [
+      ['Beta, itne paas toh mere pati nahi aate!', "Son, even my husband doesn't come that close!"],
+      ['Achaar hil gaya. Abhi kuch nahi keh rahi.', "The pickle moved. I'm saying nothing. Yet.", 'not lost'],
+    ],
+    full: [
+      ['Haraami, BP ki goli ghar pe hai!', 'My blood pressure pills are at home, you bastard!'],
+      ['Kutte ke pille! ...Tujhe nahi, truck ko.', 'Son of a dog! ...Not you, the truck.'],
+    ],
+    shareef: [
+      ['Nalayak, BP ki goli ghar pe hai!', 'My blood pressure pills are at home, you pest!'],
+      ['Teri [mummy] ko phone lagaun?', 'Shall I ring your mother?'],
+    ],
+  },
+  bump: {
+    both: [
+      ['Kamar gayi. Achaar theek hai.', 'My back is gone. The pickle is fine.', 'not lost'],
+      ['Kisne sikhaya tujhe? Naam bata uska.', 'Who taught you to drive? Give me his name.'],
+    ],
+    full: [['Kamar hai meri, saale, speed breaker nahi!', "That's my back, you sod, not a speed bump!"]],
+    shareef: [['Ek thappad mein seedha chalega tu.', "One slap and you'll drive straight."]],
+  },
+  crash: {
+    both: [
+      ['Teri mummy ka number de. Abhi ke abhi.', "Give me your mother's number. Right now."],
+      ['Pehle achaar dekh. Phir mujhe.', 'Check the pickle first. Then me.', 'not lost'],
+      ['Achaar bach gaya. Ab tu apni soch.', 'The pickle survived. Now worry about yourself.', 'not lost'],
+    ],
+    full: [
+      ['Kamine, yeh mujhse badla le raha hai kya?', 'You rascal, is this revenge on me for something?'],
+    ],
+    shareef: [
+      ['Maine kya bigaada tha tera, beta?', 'What did I ever do to you, son?'],
+    ],
+  },
+  fruit: {
+    both: [
+      ['Kachche aam utha le! Achaar banega!', "Grab the raw mangoes! I'll pickle them!"],
+      ['Dhaniya bhi gira de, free mein chahiye.', 'Knock over the coriander too, I want it free.'],
+      ['Tamatar daba ke dekha? Pake hue the.', 'Did you feel those tomatoes? They were ripe.'],
+      ['Isse pooch, kal kitne baje aata hai.', 'Ask him what time he is here tomorrow.'],
+    ],
+  },
+  wrongSide: {
+    both: [
+      ['Beta, sab ulte aa rahe hain ya hum?', 'Son, are they all going the wrong way, or us?'],
+      ['Tere pitaji bhi ulte chalte the kya?', 'Did your father drive the wrong way too?'],
+      ['Main aankhein band kar rahi hoon. Bata dena.', "I'm closing my eyes. Tell me when it's over."],
+    ],
+    full: [['Ulta chalega, kamine, toh kiraya bhi tu dega!', 'Wrong way, you rascal? Then you pay the fare!']],
+    shareef: [['Ulta chalega toh kiraya bhi tu dega!', 'Drive the wrong way and you pay the fare!']],
+  },
+  still: {
+    both: [
+      ['Ruk gaya? Chal, rishte ki baat karte hain.', "Stopped? Good. Let's discuss your marriage."],
+      ['Itni der mein sweater bun jaata.', 'I could have knitted a sweater by now.'],
+    ],
+    full: [['Ande de raha hai kya, kamine?', 'Are you laying eggs, you rascal?']],
+    shareef: [['Khada kyun hai, beta? Ande dega?', 'Why have we stopped, son? Are you laying eggs?']],
+  },
+  speeding: {
+    both: [
+      ['Itni jaldi toh bahu bhi nahi bhaagi thi!', "Even my daughter-in-law didn't leave this fast!"],
+      ['Dheere! Achaar ko chakkar aa rahe hain!', 'Slowly! The pickle is feeling dizzy!', 'not lost'],
+      ['Baal kaale the jab baithi thi.', 'My hair was black when I got in.'],
+    ],
+    full: [['Haraami, dheere! Dentures ek hi hain!', 'Slowly, you bastard! I only have one set of teeth!']],
+    shareef: [['Dheere! Dentures ek hi hain!', 'Slowly! I only have one set of teeth!']],
+  },
+  cow: { both: [['Gaay ko kuch mat bolna. Tu hat.', 'Not one word to the cow. You move.']] },
+  baraat: { both: [['Ruk! Khaane mein kya hai, pooch ke aati hoon.', "Stop! I'll just go and ask what's on the menu."]] },
+  vip: { both: [['Mantri ji ko bolo, achaar kharab ho raha hai.', 'Tell the minister my pickle is going off.', 'not lost']] },
+  pothole: { both: [['Gaddha tha? Kamar ko laga kuan tha.', 'A pothole? My back says it was a well.']] },
+  erickshaw: { both: [['Isse tez toh main ghutno pe chal loon.', "I'd be faster on my bad knees."]] },
+  monkey: { both: [['Achaar chhupao. Bandar jaante hain.', 'Hide the pickle. Monkeys know.', 'not lost']] },
+  scooter: { both: [['Iski mummy ko pata hai yeh aise chalata hai?', 'Does his mother know he drives like this?']] },
+  haggle: {
+    both: [
+      ['Itne mein toh dulha mil jaata hai.', 'I could get a groom for that price.'],
+      ['Pachaas. Aur achaar chakha dungi.', 'Fifty. And a taste of the pickle.', 'not lost'],
+    ],
+    full: [['Pehle muh dhoke aa, haramkhor!', 'Go and wash your face first, you crook!']],
+  },
+  quit: {
+    both: [['Utaar mujhe! Aur tera rishta cancel!', 'Let me out! And your marriage match is off!']],
+    full: [['Bhaad mein ja, kamine! Achaar de mera!', 'Go to hell, rascal! And give me my pickle!', 'not lost']],
+    shareef: [['Achaar de mera! Paidal jaungi!', "Give me my pickle! I'm walking!", 'not lost']],
+  },
+  dare: { both: [['Mantri ji! Achaar loge?', 'Minister! Some pickle?', 'not lost']] },
+  'ambulance-held': { both: [['Hat! Maa ne yahi sikhaya tha?', 'Move! Is that what your mother taught you?']] },
+};
+
+// An office man, late, on the phone with his boss, who thinks he is at the dentist. The dentist gets worse in memory.js
+export const office = {
+  start: {
+    both: [
+      ['Boss ko bola hai dentist ke paas hoon.', "I told my boss I'm at the dentist."],
+    ],
+  },
+  nearMiss: {
+    both: [
+      ['Sir, main mute pe hoon! MAIN MUTE PE HOON!', "Sir, I'm on mute! I'M ON MUTE!"],
+      ['Dheere! EMI baaki hai, marna mana hai!', "Slow! My loan isn't paid, I'm not allowed to die!"],
+    ],
+    full: [
+      ['Abe lavde! Nahi sir, network ka naam hai.', "Dickhead! No, sir, that's the network's name."],
+      ['Gaand phat gayi! Haan sir, PPT ready hai.', 'I nearly shat myself! Yes, sir, slides are ready.'],
+      ['Kaleja muh mein, bhenchod. Haan sir, bolo.', 'My heart is in my mouth, fuck. Yes, sir, go on.'],
+    ],
+    shareef: [
+      ['Nalayak! Nahi sir, khud ko bol raha tha.', 'Idiot! No, sir, I was talking to myself.'],
+      ['Jaan nikal gayi! Haan sir, PPT ready hai.', 'I nearly died! Yes, sir, slides are ready.'],
+    ],
+  },
+  bump: {
+    both: [
+      ['Bag mein tiffin tha. Ab bag tiffin mein hai.', 'My lunch was in my bag. Now my bag is in my lunch.'],
+      ['Laptop theek hai. Main? Pata nahi.', "The laptop's fine. Me? No idea."],
+    ],
+    full: [['Kya chutiyapa hai! Nahi sir, aapka plan nahi.', 'What bullshit! No, sir, not your plan.']],
+    shareef: [['Kya bakwaas hai! Nahi sir, aapka plan nahi.', 'What rubbish! No, sir, not your plan.']],
+  },
+  crash: {
+    both: [
+      ['Sick leave pakki! Thank you, bhai!', "That's my sick leave sorted! Thanks, brother!"],
+      ['Tere khilaf ticket raise karunga.', "I'm raising a support ticket against you."],
+    ],
+    full: [
+      ['Sir, main thoda chud gaya hoon. Kal baat?', "Sir, I'm a bit fucked. Can we talk tomorrow?"],
+    ],
+    shareef: [
+      ['Sir, main thoda [gir] gaya hoon. Kal baat?', "Sir, I've had a small fall. Talk tomorrow?"],
+    ],
+  },
+  fruit: {
+    both: [
+      ['Expense mein daal dunga. Client ke kele.', "I'll expense it. Bananas for the client."],
+    ],
+    full: [['Nahi sir, mera kela nahi. Thele ka!', "No, sir, not my banana. The cart's!"]],
+    shareef: [['Sir, main fruit break pe hoon.', "Sir, I'm on a fruit break."]],
+  },
+  wrongSide: {
+    both: [['Career ke baad ab auto bhi ulti disha mein.', 'First my career, now the auto. Wrong direction.']],
+    full: [['Will HR ke paas hai. Chala, bhosdike.', 'HR has my will. Drive on, motherfucker.']],
+    shareef: [['Will HR ke paas hai. Chalao.', 'HR has my will. Drive on.']],
+  },
+  still: {
+    both: [
+      ['Khade rehne ke paise sirf mujhe milte hain.', "I'm the only one who gets paid to stand around."],
+    ],
+    full: [['Meeting mein bhi yahi hota hai, bhenchod.', "It's the same in our fucking meetings."]],
+    shareef: [['Meeting mein bhi bilkul yahi hota hai.', "It's exactly the same in our meetings."]],
+  },
+  speeding: {
+    both: [['Itni tez toh deadline bhi nahi aati!', "Even deadlines don't come at me this fast!"]],
+    full: [['Bhenchod, office jaana hai, upar nahi!', "I'm going to the office, fucker, not to heaven!"]],
+    shareef: [['Office jaana hai bhai, upar nahi!', "I'm going to the office, brother, not to heaven!"]],
+  },
+  cow: { both: [['Sir, woh gaay nahi, doosra patient hai.', "That's not a cow, sir, it's another patient."]] },
+  baraat: { both: [['Nahi sir, dentist ke yahan shaadi hai.', "No, sir, there's a wedding at the dentist's."]] },
+  vip: { both: [['Inki sadak khaali, hamari jeb khaali.', 'An empty road for him, empty pockets for us.']] },
+  pothole: { both: [['Mera road tax yahin gira tha. Mil gaya.', 'So this is where my road tax fell.']] },
+  erickshaw: { both: [['Office ka computer bhi aise hi rukta hai.', 'My office computer stops just like that.']] },
+  monkey: { both: [['Sir, bandar nahi. Dentist ka assistant hai.', "Not a monkey, sir. He's the dentist's assistant."]] },
+  scooter: { both: [['Yeh pakka hamare sales team ka hai.', 'He has to be from our sales team.']] },
+  haggle: { both: [
+    ['Itna toh mera increment nahi tha.', 'My last pay rise was less than that.'],
+  ] },
+  quit: {
+    both: [['Main resign karta hoon. Is auto se.', 'I resign. From this auto.']],
+    full: [['Bhaad mein jaaye meeting! Utaar, bhosdike!', 'To hell with the meeting! Let me out, motherfucker!']],
+    shareef: [['Notice period nahi dunga. Abhi utaar!', "I'm not serving notice. Let me out now!"]],
+  },
+  dare: { both: [['Sir? Minister ke saath hoon. Sach mein.', "Sir? I'm with the minister. No, really."]] },
+};
+
+// A student of 23, in the last year of college for the third time, with 43 rupees
+export const student = {
+  start: {
+    both: [
+      ['UPI mein tetaalis rupaye hain. Chal, bhai.', 'I have 43 rupees in my account. Drive, bro.'],
+      ['Exam hai. Syllabus raaste mein padhunga.', "I've an exam. I'll read the syllabus on the way."],
+    ],
+    full: [['Exam hai, aur aata ghanta kuch nahi.', "I've got an exam and I know fuck all."]],
+  },
+  nearMiss: {
+    both: [
+      ['Phir se kar! Record nahi hua!', "Do it again! I wasn't recording!"],
+      ['Zindagi flashback mein dikhi. Boring thi.', 'My life flashed before my eyes. It was boring.'],
+    ],
+    full: [
+      ['Gaand phat ke flower ho gayi, bhai!', 'My arse just burst into flower, bro!'],
+      ['Lode lag jaate abhi, bhenchod!', 'Fuck, we were nearly finished!'],
+    ],
+    shareef: [
+      ['Mera dil footpath pe gir gaya, bhai!', 'My heart just fell out on the pavement, bro!'],
+      ['Itni close toh meri attendance bhi nahi thi!', "Even my attendance wasn't that close!"],
+    ],
+  },
+  bump: {
+    both: [
+      ['Haddi noodles ki hai, tootegi nahi.', "My bones are made of noodles. They won't break."],
+      ['Reel ke liye achha tha. Ek aur?', 'That was good for the clip. One more?'],
+    ],
+    full: [['Abe chutiye, phone gir jaata!', 'You fucker, I nearly dropped my phone!']],
+    shareef: [['Phone gira! Mujhe chhodo, phone dekho!', 'My phone fell! Never mind me, check the phone!']],
+  },
+  crash: {
+    both: [
+      ['Exam se bach gaya! Best driver ever!', "I'll miss the exam! Best driver ever!"],
+      ['Zoom karke dekha. Galti teri hai.', "I zoomed in. It's your fault."],
+    ],
+    full: [
+      ['Physics mein fail tha, bhosdike. Ab samjha.', 'I failed physics, motherfucker. Now I get it.'],
+      ['Auto toh chud gaya, bhai. Story daal doon?', "The auto's fucked, bro. Can I post it?"],
+    ],
+    shareef: [
+      ['Physics mein fail tha. Aaj samajh aayi.', 'I failed physics. Today I understood it.'],
+      ['Auto ki lanka lag gayi, bhai!', "The auto's gone up in flames, bro!"],
+    ],
+  },
+  fruit: {
+    both: [
+      ['Tetaalis rupaye mein kitne kele aayenge?', 'How many bananas do I get for 43 rupees?'],
+    ],
+    full: [['Kela gir gaya. Breakup ke baad mera bhi.', "The banana's down. Mine too, since the break-up."]],
+    shareef: [['Hostel mein itne fal kabhi nahi dekhe.', 'I never saw this much fruit in the hostel.']],
+  },
+  wrongSide: {
+    both: [['Relax. Meri life bhi wrong side pe hai.', "Relax. My whole life's on the wrong side."]],
+  },
+  still: {
+    both: [
+      ['Ruka kyun? Buffering ho raha hai?', 'Why have we stopped? Buffering?'],
+    ],
+    shareef: [['Chal na! Exam nahi, canteen band hogi!', "Move! Not the exam, the canteen's closing!"]],
+  },
+  speeding: {
+    both: [['Aur tez! Ex ka ghar aane wala hai!', "Faster! We're about to pass my ex's house!"]],
+    full: [['Udaa de, bhenchod! Udaa de!', 'Fly, motherfucker! Fly!']],
+    shareef: [['Udaa de! Assignment peeche aa raha hai!', 'Fly! My assignment is catching up!']],
+  },
+  cow: { both: [['Viva mein yeh wala confidence chahiye.', "I need this cow's confidence in my orals."]] },
+  baraat: { both: [['Muft ka khaana! Shirt theek hai meri?', 'Free food! Is my shirt okay?']] },
+  vip: { both: [['Isne bhi exam nahi diya hoga.', 'I bet he never sat an exam either.']] },
+  pothole: { both: [['Meri percentage bhi yahin giri thi.', 'My marks fell into this one too.']] },
+  erickshaw: { both: [['Low battery. Same, bhai. Same.', 'Low battery. Same, bro. Same.']] },
+  monkey: { both: [['Phone le le. Assignment usi mein hai.', 'Take the phone. My assignment is on it.']] },
+  scooter: { both: [['Yeh mera roommate hai. Rent dena hai iska.', "That's my flatmate. Hide me, I owe him rent."]] },
+  haggle: {
+    both: [['Tetaalis rupaye. Aur ek chewing gum.', '43 rupees. And one chewing gum.']],
+    full: [['Kidney bech doon kya, bhosdike?', 'Shall I sell a kidney, motherfucker?']],
+    shareef: [['Ek kidney chalegi? Do hain mere paas.', 'Would you take a kidney? I have two.']],
+  },
+  quit: { both: [['Bas, bhai. Isse safe toh exam tha.', 'Enough, bro. The exam was safer than this.']] },
+  dare: { both: [['Live ja raha hoon! Mummy, main VIP hoon!', "I'm going live! Mum, I'm a VIP!"]] },
+};
+
+// A groom, late for his own wedding, in a rented suit and with second thoughts
+export const groom = {
+  start: {
+    both: [
+      ['Jaldi, bhai! Shaadi hai. Meri!', "Hurry, brother! There's a wedding. Mine!"],
+      ['Ghodi bhaag gayi. Ab tu hi ghodi hai.', "The wedding horse ran off. You're the horse now."],
+    ],
+    full: [['Chal bhosdike, sasur ke paas bandook hai!', 'Drive, fucker! My father-in-law owns a gun!']],
+    shareef: [['Chal bhai, sasur ke paas bandook hai!', 'Drive, brother! My father-in-law owns a gun!']],
+  },
+  nearMiss: {
+    both: [
+      ['Abhi toh shaadi bhi nahi hui, marun kaise?', "I can't die yet, I'm not even married!"],
+      ['Sehra aage tha, kuch dikha nahi. Shukar hai.', 'My veil was in the way. I saw nothing. Good.'],
+    ],
+    full: [
+      ['Bhenchod, suhaagraat hospital mein manegi?', 'Fuck! Is my wedding night going to be in hospital?'],
+      ['Dulha hoon madarchod, crash test nahi!', "I'm a groom, motherfucker, not a crash test!"],
+      ['Kaleja sehre mein atka hai, bhenchod!', 'My heart is stuck in my veil, fuck!'],
+    ],
+    shareef: [
+      ['Dulha hoon, bhai, crash test nahi!', "I'm a groom, brother, not a crash test!"],
+      ['Honeymoon hospital mein manega kya?', 'Is my honeymoon going to be in hospital?'],
+    ],
+  },
+  bump: {
+    both: [
+      ['Sherwani kiraye ki hai! Deposit gaya!', 'This suit is rented! There goes my deposit!'],
+      ['Anguthi gir gayi! ...Achha, nigal li thi.', 'I dropped the ring! ...Oh, I swallowed it.'],
+    ],
+    full: [['Chutiye, dulhe ko dulhan se pehle mat hila!', "Don't rock the groom before the bride does!"]],
+    shareef: [['Dheere! Mehendi abhi geeli hai!', 'Gently! My henna is still wet!']],
+  },
+  crash: {
+    both: [
+      ['Yeh ishaara hai? Shaadi na karun?', 'Is this a sign? Should I not get married?', 'not lost'],
+      ['Dulha ready hai. Thoda tuta hua.', 'The groom is ready. Slightly broken.', 'not lost'],
+    ],
+    full: [
+      ['Suhaagraat gayi maa chudane!', 'Well, there goes the fucking wedding night!'],
+    ],
+    shareef: [
+      ['Album mein yeh photo mat daalna!', "Don't put this one in the wedding album!"],
+    ],
+  },
+  fruit: {
+    both: [
+      ['Sasur ko bolunga shagun ke fal hain.', "I'll tell her father it's a gift of fruit."],
+      ['Angoor phenk! Varmala toot gayi hai!', 'Throw me the grapes! My garland is torn!'],
+    ],
+    full: [['Kela sambhaal ke! Raat ko kaam hai!', "Careful with the banana! It's needed tonight!", 'not lost']],
+    shareef: [['Sherwani pe papita! Ab design lagta hai.', 'Papaya on my suit! It looks like a design now.']],
+  },
+  wrongSide: {
+    both: [['Mandap udhar hai! Bacha raha hai kya mujhe?', "The wedding's that way! Are you saving me?", 'not lost']],
+    full: [['Ulta kahan, bhosdike? Dulhan udhar hai!', "Wrong way, fucker! The bride's over there!", 'not lost']],
+    shareef: [['Ulta kahan? Dulhan udhar hai!', "Wrong way! The bride's over there!", 'not lost']],
+  },
+  still: {
+    both: [
+      ['Ruk mat! Doosra dulha dhoondh lenge!', "Don't stop! They'll find another groom!", 'not lost'],
+      ['Band wala ghante ke hisaab se leta hai!', 'The band charges by the hour!'],
+      ['Khaana thanda, sasur garam ho raha hai.', "The food's getting cold. Her father's getting hot.", 'not lost'],
+    ],
+    full: [['Abhi se mat ruk, bhosdike! Raat baaki hai!', "Don't stop now, fucker! The night's still ahead!", 'not lost']],
+    shareef: [['Ruk gaya? Bhaagne ka mauka hai kya?', 'We stopped? Is this my chance to run?', 'not lost']],
+  },
+  speeding: {
+    both: [
+      ['Itni jaldi? Shaadi ka soch toh lene de!', 'So fast? Let me at least think it over!', 'not lost'],
+    ],
+    full: [['Dheere! Jaldi khatam karna mera kaam hai!', 'Slow down! Finishing too fast is my job!']],
+    shareef: [['Sehra udd gaya! Dulha kaun hai ab?', "My veil flew off! So who's the groom now?"]],
+  },
+  cow: { both: [['Yeh bhi sasural se hai? Hil nahi rahi.', "Is she from the bride's side? She won't budge."]] },
+  baraat: {
+    both: [
+      ['Yeh MERI baraat hai! Mere bina naach rahe!', "That's MY wedding party! Dancing without me!"],
+      ['Ghodi pe kaun hai? Main toh yahan hoon.', "Who's on the horse? I'm over here."],
+    ],
+    full: [['Meri baraat, aur main auto mein, bhenchod!', "My own wedding party, and I'm in a fucking auto!"]],
+  },
+  vip: { both: [['Aaj VIP main hoon! Sehra nahi dikhta?', "Today I'm the VIP! Can't they see the veil?", 'not lost']] },
+  pothole: { both: [['Pehle pyaar mein gira, ab gaddhe mein.', 'First I fell in love, now in a pothole.']] },
+  erickshaw: { both: [['Yeh bhi shaadi se darr gaya lagta hai.', 'Looks like he got scared of marriage too.']] },
+  monkey: { both: [['Sehra mat chhoona! Kiraye ka hai!', "Don't touch the veil! It's rented!"]] },
+  scooter: { both: [['Dulhan ke bhai hain. Teeno. Ek scooter pe.', 'Those are her brothers. All three. On one scooter.']] },
+  haggle: { both: [
+    ['Jo maange le le! Sasur dega, main nahi.', "Name your price! Her father's paying, not me.", 'not lost'],
+    ['Gyaarah rupaye. Shagun samajh le.', 'Eleven rupees. Call it a wedding gift.', 'not lost'],
+  ] },
+  quit: {
+    both: [['Bas! Baraat paidal le jaunga!', "Enough! I'll walk to my own wedding!", 'not lost']],
+    full: [['Rok, bhenchod! Mujhe kunwara nahi marna!', "Stop, fuck! I'm not dying a virgin!"]],
+    shareef: [['Rok, bhai! Mujhe kunwara nahi marna!', 'Stop, brother! I refuse to die a bachelor!']],
+  },
+  dare: { both: [['Itni badi baraat! Sab mere liye!', 'Such a big wedding procession! All for me!']] },
+};
+
+// A tourist, polite, delighted and lost. Under the line stands what they really think
+export const tourist = {
+  start: { both: [
+    ['Namaste! Are you my airport pickup?', 'The airport was yesterday.'],
+    ['My guidebook says autos are peaceful.', 'The guidebook is from 1974.'],
+    ['Is there a seat belt? No? Lovely.', 'I have made a mistake.'],
+    ['I told my mum that India is very calm.', 'I lied to my mum.'],
+  ] },
+  nearMiss: { both: [
+    ['Oh! He waved! With one finger!', "He wasn't waving."],
+    ['Bhaiya, chalo! No! The opposite of chalo!', 'What is the word for stop?'],
+    ['Is that how buses say hello?', 'I could read its number plate with my nose.'],
+    ['Does the horn also do the braking?', 'I have a theory, and I hate it.'],
+    ['Was that on purpose?', "Please say it wasn't."],
+  ] },
+  bump: { both: [
+    ['Did we park?', 'We did not park.'],
+    ['Was that a speed bump with a number plate?', 'That was a vehicle.'],
+    ['Oh, a massage! Is it included?', 'Please stop the massage.'],
+  ] },
+  crash: { both: [
+    ['Is this Hawa Mahal?', 'This is not Hawa Mahal.'],
+    ['He is drawing around the auto with chalk.', 'I have seen this in films.'],
+    ['Nobody looks worried. Should I be?', 'I am worried.'],
+    ['Do we swap sweets now, or phone numbers?', "I don't know the custom."],
+  ] },
+  fruit: { both: [
+    ['Oh, breakfast is thrown? How fresh!', 'There is papaya in my ear.'],
+    ['One banana, please. Not the whole cart!', 'The whole cart has arrived.'],
+    ['So this is the fruit festival!', 'It is now.'],
+    ['Do we pay, or do we applaud?', 'Some people are applauding.'],
+  ] },
+  wrongSide: { both: [
+    ['Everyone is coming to meet us! So friendly!', 'We are on the wrong side.'],
+    ['Why is that truck getting bigger?', 'The other side. Please. The other side.'],
+    ['I thought you drove on the left here?', 'So did the truck.'],
+  ] },
+  still: { both: [
+    ['Is this the meditation part?', 'I have never been so calm, or so lost.'],
+    ['Here already? I see no palace.', 'We have simply stopped.'],
+    ['Take your time. I have found my pulse.', "Let's never move again."],
+  ] },
+  speeding: { both: [
+    ['Goodbye, hat! He lives here now.', 'The hat is gone.'],
+    ['Is it meant to lean like this?', 'One of the wheels is in the air.'],
+    ['Lovely sights! All of them stripes!', 'Too fast!'],
+  ] },
+  cow: { both: [
+    ['Is the cow a policeman?', 'She is in charge of the traffic.'],
+    ['Should we ask her nicely?', 'I asked. She said no.'],
+  ] },
+  baraat: { both: [
+    ['All this for me? You should not have!', 'It is not for me.'],
+    ['A man on a horse gave me a laddu.', "I think I'm family now."],
+  ] },
+  vip: { both: [
+    ['Is it the king?', "It's a man from the roads department."],
+    ['Why does he need twenty cars?', 'Nobody could tell me.'],
+  ] },
+  pothole: { both: [
+    ['Is that the famous stepwell?', "That's a pothole."],
+    ['Are we allowed to swim in it?', 'Somebody already was.'],
+  ] },
+  erickshaw: { both: [
+    ['Is he broken, or thinking?', 'Nobody knows. Not even him.'],
+    ['Do we go round, or wait for spring?', 'He has stopped for good.'],
+  ] },
+  monkey: { both: [
+    ['Is he with the company?', 'He sat down as if the auto was his.'],
+    ['He took my sunglasses. They suit him.', "I'm not getting them back."],
+  ] },
+  scooter: { both: [
+    ['Is he lost, or are we?', 'He looked very sure.'],
+    ['Four people and a ladder. On one scooter.', 'And a goat, I think.'],
+  ] },
+  haggle: { both: [
+    ['Two hundred? I say... three hundred!', "I haven't understood haggling."],
+    ['And what is the price for locals?', "It's a secret, apparently."],
+  ] },
+  quit: { both: [
+    ["I'll walk. Which way is England?", 'I want my mum.'],
+    ['Thank you! I am full of culture now.', 'Let me out.'],
+  ] },
+  dare: { both: [
+    ['Are we the minister now?', 'People are throwing flowers.'],
+    ['Everyone is waving at us! At last!', 'I waved back. It felt natural.'],
+    ['The men with guns are smiling at me.', 'One of them is not smiling.'],
+  ] },
+  'convoy-gap': { both: [
+    ['Gap! Behind us!', 'What has become of me?'],
+    ['Behind us! Go, go!', 'I am enjoying this.'],
+  ] },
+  ambulance: { both: [
+    ['Is that one for the minister too?', 'No. That one is important.'],
+    ['We move over now, yes? Yes?', 'Please.'],
+  ] },
+  'ambulance-through': { both: [
+    ['Everybody moved! Everybody!', 'So they CAN do it.'],
+    ['That was the best thing today.', 'I mean it.'],
+  ] },
+  'ambulance-held': { both: [
+    ['We should have moved.', 'Nobody is waving now.'],
+    ['I said sorry to everybody. In English.', "It didn't help."],
+  ] },
+};
