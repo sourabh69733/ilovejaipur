@@ -223,6 +223,10 @@ are held up for more than about half a second, the others give way, and after tw
   reads it with them (`walk.room`). What went down is in `company.hits`, `broke` and `bill`, and `smashed()` in `drive.js` shows it. `check-offroad.mjs 8` drives there in Node.
 - The divider is solid but for its gaps (`GAPS` in `route.js`). Cross at one with a hop and the way gets shorter: "Shortcut", and a constable may fine you (`FINE`, `UNSEEN`
   in `ride.js`). The distance to the drop never jumps up. `check-offroad.mjs 8` checks both at every step.
+- A hard crash (`BIG` and `WALL` at the top of `ride.js`) throws the auto: `tumble.js` is a free body that flips and lands on its corners, `me.wreck` while it lasts.
+  The wheel and the gas push it. After about 3 seconds it is put back on its wheels, and nothing throws it again for `RARE` seconds. The first one of a ride is in slow
+  motion (`SLOWMO` in `drive.js`). Vehicles that are hit get a dent for the ride and heel over (`wound` and `heel` in `crash.js`), and what breaks off stays on the road
+  (`shed` in `things.js`). No new meshes. With reduced motion nothing is thrown.
 - Levels: `levels.js`, only sums. The rupees of all rides of a visit are the points, a rank is never lost, and each rank opens a passenger, a kind of street event and
   somebody who fights back. The card at the end shows the rank and how far the next is. Nothing is stored: the level lasts for one visit.
   `drive-rides.mjs 12 levels` adds it up in Node.
@@ -236,7 +240,7 @@ are held up for more than about half a second, the others give way, and after tw
 
 - Turn it off: `data-drive="off"` on `<html>` in index.html. The parked auto goes too.
 - Speed: `CRUISE` and `FAST` at the top of `ride.js`, in metres a second. How much traffic: `many` at the top of `createDrive`.
-- Phones draw the nearest vehicles up to a number of triangles, `left` in `draw`. A busy ride comes to about 191,000 in all and 85 draw calls. The limit is 200,000.
+- Phones draw the nearest vehicles up to a number of triangles, `left` in `draw`. A busy ride comes to about 162,000 in all and 85 draw calls. The limit is 200,000.
 - While you drive, the roads of all tiles are one mesh (`joinStreets` in `map.js`), with only the tiles in view in its index.
 - While you drive, `lent.onRoad` tells `real/soft.js` what is on the road, for the dark patches and the lamps.
 - After a change to `ride.js`, `route.js` or the road, run both. They drive badly in ten ways in automatic and eleven in manual (`drivers.mjs`) and check
