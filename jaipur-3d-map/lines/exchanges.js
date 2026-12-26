@@ -80,4 +80,9 @@ export const exchanges = {
     full: [[['passenger', 'Utaar mujhe, chutiye!', 'Let me out, fucker!'], ['driver', 'Chalti auto se? Theek hai.', 'While we are moving? As you like.']]],
     shareef: [[['passenger', 'Utaar do mujhe!', 'Let me out!'], ['driver', 'Chalti auto se? Theek hai.', 'While we are moving? As you like.']]],
   },
+  'footpath-chai': { both: [[['chaiwala', 'Aur kettle ke paise kaun dega?', 'And who is going to pay for the kettle?'], ['uncles', 'Khaate mein likh de.', 'Put it on the tab.']]] },
+  'footpath-pots': { both: [[['potter', 'Dada ji ke zamane ke matke the!', "Those pots were from my grandfather's time!"], ['driver', 'Tabhi itne kamzor the.', "That's why they were so weak."]]] },
+  'footpath-mojris': { both: [[['shoeman', 'Inke paise kaun dega?', 'Who is going to pay for these?'], ['driver', 'Jiske pair mein aayein.', 'Whoever they fit.']]] },
+  'footpath-balloons': { both: [[['balloonman', 'Ab neeche kaise aaun?', 'And how do I get down now?'], ['driver', 'Ek ek karke phodo.', 'Pop them one at a time.']]] },
+  'footpath-cards': { both: [[['constable', 'Yahan jua ho raha tha?', 'Was there gambling going on here?'], ['uncles', 'Nahi sahab. Dekho, patte hi nahi hain.', 'No, sir. Look, we have no cards.']]] },
 };

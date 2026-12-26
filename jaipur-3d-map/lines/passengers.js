@@ -6,7 +6,7 @@
 // They are all grown-ups. The tourist is at the end and never swears, as nobody has taught them yet.
 
 // Anybody who gets in, once their own lines have run out. A third part, 'not groom', says whom a line does not suit. 'not lost', on
-// anybody's line: not once they have lost what they wanted (wishes.js). The aunty
+// anybody's line: not once they have lost what they wanted (wishes.js). 'not empty': it is said to a passenger, so not while nobody is in the back. The aunty
 // borrows only what is under both: she does not swear, she says, and her own swearing has to stay hers
 export const rider = {
   start: {
