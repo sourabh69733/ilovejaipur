@@ -13,6 +13,7 @@ import { HALF, CLEAR, KERB, GAPS, shortest } from './route.js';
 import { weight, settle } from './sway.js';
 import { createCrash } from './crash.js';
 import { createThings, CARRIES } from './things.js';
+import { createTumble, thrown } from './tumble.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
 export const CRUISE = 8, FAST = 10; // metres a second: 29 and 36 km/h
@@ -24,7 +25,8 @@ const RUN = 7; // metres a second: a passenger you drove past
 const COAST = 1.5, BACKWARDS = 1.8, TIGHTEST = 3.4, ASKEW = 1.15; // manual: how it rolls out, how fast it goes back, metres of its smallest turn, and how far across the road it may stand
 const KERB_AT = 0.07; // metres above the road: here a wheel is on the kerb
 export const BAY = { along: 3.5, aside: 1.3, before: 25 }; // manual: the box on the road, and how far before it you may stop as well. With crashes anywhere across the road will do
-const PAY = { near: 10, oncoming: 20, thing: 5, most: 5, row: 5 }; // rupees for a near miss, one coming at you, a thing knocked over. Near misses in a row count twice, three times and so on, up to most. The row ends after so many seconds. A thing keeps it going and does not add to it, or scraping along the kerb would pay best
+const BIG = 9, WALL = 9, RARE = 9; // metres a second into a vehicle and into a wall: from here you are thrown (tumble.js). Not again for so many seconds after it
+const PAY = { pile: 25, near: 10, oncoming: 20, thing: 5, most: 5, row: 5 }; // rupees for a near miss, one coming at you, a thing knocked over. Near misses in a row count twice, three times and so on, up to most. The row ends after so many seconds. A thing keeps it going and does not add to it, or scraping along the kerb would pay best
 const WILD = { top: 14.5, gain: 5.5, brake: 10, back: 3.2, grip: 6.5 }; // manual with crashes: 52 km/h, and how hard it pulls, brakes and corners
 const GAIN = 2.6, BRAKE = 6.5, HARD = 9;
 const LEFT = -1.45, RIGHT = 1.5; // the two rows of traffic
@@ -169,6 +171,8 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
       score.best = Math.max(score.best, score.row); score.times = clamp(score.row, 1, PAY.most);
       more.times = score.times; more.points = pays * score.times; score.points += more.points;
     }
+    if (me.wreck && more.o?.pace && /crash|bump/.test(what) && !me.wreck.struck.has(more.o)) { me.wreck.struck.add(more.o); score.points += PAY.pile; comesOff(more, false); events.push({ what: 'pile', many: me.wreck.struck.size, points: PAY.pile, at: more.at }); }
+    if (what === 'crash' && wild && !calm && !me.wreck && crash.time > again && more.fast > (more.o ? BIG : WALL) && more.n && more.o?.soft !== true) flung = more; // at the end of this step
     if (what === 'near') score.near++; else if (what === 'crash') score.crashes++; else if (what === 'bump') score.bumps++;
     if (more.o && /crash|bump/.test(what)) score.row = score.times = goes = 0; // you hit a vehicle: it starts again
     if (events.length < 40) events.push({ what, ...more });
@@ -177,6 +181,13 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
   const crash = crashes ? createCrash({ route, me, cars, box, calm, emit, ground }) : null;
   const things = crashes ? createThings({ route, clear: [begins, PICKUP, DROP % L] }) : null;
   const knocked = (o) => { score.broken[o.name] = (score.broken[o.name] ?? 0) + 1; if (o.kind !== 'fruit' && o.kind !== 'brick') emit(o.kind === 'basket' ? 'fruit' : 'knock', { thing: o, at: [o.u, o.v] }); };
+  // What breaks off: of yours only when you are thrown
+  const PAINT = { car: '#E4E1DA', car2: '#B3261E', auto: '#2A7A4B', rickshaw: '#2458A6', scooter: '#3A3A3C', scooter2: '#8A1F2B' }, GLASS = '#CFE4E6';
+  function comesOff({ o, at }, mine) {
+    const go = [me.ku * 0.7, me.kv * 0.7], glass = Array(4).fill(['glass', GLASS]);
+    if (mine) things.shed({ u: me.u, v: me.v }, [['panel', '#E2B93B'], ['mirror', '#2A2A2C'], ['bumper', '#8C8F92'], ['panel', '#2A7A4B'], ...glass], go);
+    if (o?.pace) things.shed({ u: at[0], v: at[1] }, [['panel', PAINT[o.kind]], ...(o.wide > 0.6 ? [['bumper', o.kind === 'auto' ? '#8C8F92' : '#38393B'], ['wheel', '#1D1D1F']] : [['mirror', '#2A2A2C']]), ...glass], [o.ku * 0.6, o.kv * 0.6]);
+  }
   const say = (o, text) => { if (quiet > 0) return; quiet = 3.2; said.push({ from: o, text }); };
 
   /* ---------- you ---------- */
@@ -230,6 +241,32 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     me.pushed = Math.abs(rate - asked) > 0.12 && Math.abs(v) > 0.5; // the kerb steers, not you
     return clamp(rate, -limit, limit);
   }
+  // Thrown (tumble.js): until it stands again the wheel and the pedals only push it, more so in the slow motion of drive.js (more.push)
+  let flung = null, again = 0;
+  const WIDE = 0.95; // lying on its side it takes more room
+  function fling({ fast, n, o, at }) {
+    const { up: high, turn } = thrown(n, fast, me.spin), carry = o ? fast * 0.18 : 0, u = Math.cos(me.h) * me.speed + me.ku + n[0] * carry, v = Math.sin(me.h) * me.speed + me.kv + n[1] * carry;
+    const body = createTumble({ height: ground ? (a, b) => clamp(ground.height(a, b), 0, 0.5) : () => 0, u: me.u, v: me.v, y: me.y, h: me.h, go: [u, high, v], turn });
+    me.wreck = Object.assign(body, { struck: new Set(o?.pace ? [o] : []), came: me.h, from: [me.u, me.v], fast });
+    Object.assign(me, { speed: 0, turning: 0, ku: u, kv: v, wide: WIDE, tip: 0, air: false }); up = 0; veer = null;
+    comesOff({ o, at }, true); score.big = (score.big ?? 0) + 1; emit('big', { fast, n, at, thrower: o ?? null });
+  }
+  function stand() { // on its wheels again
+    if (!me.wreck) return;
+    me.h = me.wreck.heading; me.wreck = null; delete me.wide; me.y = 0; me.stun = 0; me.speed = me.turning = 0; crash.still(); crash.pause(1); again = crash.time + RARE; pocket = [me.u, me.v, 0]; held_up = 0; from = [me.u, me.v, 0];
+  }
+  function tumbling(dt, hand, people, push) {
+    const b = me.wreck, pose = [me.u, me.v, me.h], fast = hypot(b.speed[0], b.speed[2]), way = fast > 0.5 ? Math.atan2(b.speed[2], b.speed[0]) : b.came, side = clamp(hand.steer, -1, 1) * 8 * push, on = hand.gas ? 2.5 * push : 0;
+    const was = b.phase, hit = b.step(dt, [Math.cos(way) * on - Math.sin(way) * side, Math.sin(way) * on + Math.cos(way) * side]);
+    if (hit > 1.6) emit('thud', { fast: hit, at: [b.at[0], b.at[2]] });
+    [me.u, , me.v] = b.at; me.ku = b.speed[0]; me.kv = b.speed[2]; me.spin = 0; me.speed = 0; me.h = b.heading; me.y = 0; me.stun = 0.2;
+    if (b.phase === 'fly') { const u = me.ku, v = me.kv; crash.mine(dt, false, false, false, others); const du = me.ku - u, dv = me.kv - v; me.h = b.heading; b.speed[0] = me.ku; b.speed[2] = me.kv; b.spin[1] -= clamp(me.spin, -2, 2); if (hypot(du, dv) > 2) { b.spin[0] -= dv * 0.35; b.spin[2] += du * 0.35; } } else crash.mine(dt, false, false, false, others);
+    crash.spare(people, dt, false, pose); if (others.length) crash.apart(others);
+    b.at[0] = me.u; b.at[2] = me.v; if (b.phase === 'fly') { b.speed[0] = me.ku; b.speed[2] = me.kv; }
+    if (was !== 'lie' && b.phase === 'lie') { const road = route.at(me.s)[2], turned = Math.cos(b.came - road) < 0 ? road + Math.PI : road; if (me.away < 1.5) b.aim(turned); emit('lies', { at: [me.u, me.v], far: hypot(me.u - b.from[0], me.v - b.from[1]) }); }
+    if (b.phase === 'done') { const { struck, fast: f } = b; stand(); emit('up', { many: struck.size, points: struck.size * PAY.pile, fast: f }); }
+    held_up = 0; from = [me.u, me.v, 0]; pocket = [me.u, me.v, 0]; wedged = 0;
+  }
   // Up and down with the real ground. The kerb throws you up if you come fast
   let up = 0, onKerb = false, hopped = -9;
   function rise(dt) {
@@ -267,7 +304,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     return false;
   }
   // Manual with crashes: the wheel and the pedals do what you ask, and what you hit is hit
-  function wildly(dt, hand, people) {
+  function steering(dt, hand, people) {
     const pose = [me.u, me.v, me.h], [u0, w0] = pose, driving = me.stun ? { steer: 0 } : hand, asks = !me.stun && (hand.gas || backing);
     drive(dt, driving, me.speed, WILD.top, -WILD.back);
     const v = me.speed, rate = clamp(me.stun || me.air ? 0 : me.steer * Math.min(1 / (Math.abs(v) < 3.5 ? 2.3 : TIGHTEST), WILD.grip / (v * v || 1)) * v, -Math.abs(v) / 2.2, Math.abs(v) / 2.2);
@@ -291,7 +328,11 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
       const held = pocket[2] > 2.8 && [...cars, ...others].some((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 9 + o.long && gapOf(box(me), box(o)) < 0.4); // by somebody who may still move on
       if (pocket[2] > (!held ? 2.8 : me.away > 0.5 ? 5 : 10) && home(people)) { pocket[2] = 0; emit('home'); } // no way out: back on the road
     }
-    crash.passing((o) => route.driven(me.s, o.s, me.d), others.filter((o) => o.key));
+  }
+  function wildly(dt, hand, people, push) {
+    if (me.wreck) tumbling(dt, hand, people, push); else steering(dt, hand, people);
+    if (flung) { const f = flung; flung = null; if (!me.wreck && /pickup|ride/.test(stage)) fling(f); }
+    if (!me.wreck) crash.passing((o) => route.driven(me.s, o.s, me.d), others.filter((o) => o.key));
     const movers = [[box(me), Math.cos(me.h) * me.speed + me.ku, Math.sin(me.h) * me.speed + me.kv, true], ...cars.filter((o) => Math.abs(o.u - me.u) + Math.abs(o.v - me.v) < 45).map((o) => [box(o), o.loose ? o.ku : Math.cos(o.h) * o.speed, o.loose ? o.kv : Math.sin(o.h) * o.speed, false, o.loose])];
     me.speed *= things.step(dt, me, movers, (o) => { things.shake(o); knocked(o); }, gravity);
     for (const o of things.holes) { // one wheel in the hole
@@ -311,7 +352,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     sums++;
     said = [];
     manual = !!hand.manual; backing &&= manual;
-    if (wild && !(manual && crash)) { crash.still(); settling = true; }
+    if (wild && !(manual && crash)) { stand(); crash.still(); settling = true; }
     wild = manual && !!crash;
     if (!wild && me.away > 0.5 && !home(people)) { me.speed = 0; moveCars(dt); return; } // no room there yet
     quiet = Math.max(0, quiet - dt);
@@ -330,7 +371,7 @@ export function createRide({ route, rnd, many, crash: crashes = false, calm = fa
     const v0 = me.speed, bend = route.bend(me.s), [u0, w0, h0] = [me.u, me.v, me.h], road = route.at(me.s)[2], off = shortest(me.h - road), rest = left(), stops = hand.brake || hand.halt;
 
     let now;
-    if (wild) wildly(dt, hand, people); else {
+    if (wild) wildly(dt, hand, people, more.push ?? 1); else {
     // How far you can go to either side: the edges, a little ahead too, and whoever is beside you
     const [a0, b0] = route.sides(me.s), [a1, b1] = route.sides(me.s + 2 + v0 * 0.5), extra = Math.abs(bend) * 0.9;
     let lo = Math.max(a0, a1), hi = Math.min(b0, b1) - KERB, may = hand.fast || manual ? FAST : CRUISE, first = null, free = may, behind = -BACKWARDS;

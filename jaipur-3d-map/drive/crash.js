@@ -13,6 +13,9 @@ const AGAIN = 0.8; // seconds after you have your wheel back in which nothing is
 const MASS = { scooter: 0.45, scooter2: 0.45, auto: 0.9, car: 1.35, car2: 1.35, rickshaw: 0.5 }, MINE = 1.1;
 const ROUND = 0.72, SHAPE = [[0.61, 0, ROUND], [0, 0, ROUND], [-0.61, 0, ROUND], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [a * 1.23, b * 0.61, 0.16])]; // what you are on the real ground: three circles in a row, and small ones for the corners
 const GRIP = 6.5; // how quickly what is thrown comes to a stop
+// How a vehicle heels over when it is hit: from this angle on it falls on its side, lies there, and is put up again. Whoever sits in the open never falls, they only wobble
+const FALLS = { auto: 0.6, car: 0.85, car2: 0.85 }, WOBBLE = 0.4, SIDE = 1.45, LAID = 1.8;
+const OVER = 1.35; // metres off the ground: so high you are over the others while you are thrown (tumble.js)
 
 // Two boxes [u, v, heading, half length, half width]. Nothing if they do not touch, else how deep, the way out from a to b, and where
 export function contact(a, b) {
@@ -44,6 +47,25 @@ export function createCrash({ route, me, cars, box, calm, emit, ground = null })
   const speedOf = (o) => (o.loose ? [o.ku, o.kv] : [Math.cos(o.h) * (o.came ?? o.speed) + (o.ku ?? 0), Math.sin(o.h) * (o.came ?? o.speed) + (o.kv ?? 0)]);
   const onRoute = (o) => { const p = route.find(o.u, o.v, o.s, 8), [u, v, h] = route.at(p.s, p.d); o.s = route.wrap(p.s + ((o.u - u) * Math.cos(h) + (o.v - v) * Math.sin(h)) / Math.max(0.4, 1 - route.bend(p.s) * p.d)); o.d = p.d; o.drift = shortest(o.h - route.at(o.s)[2]); o.soft = 2; if (Math.abs(o.drift) > 0.06) o.shaken = true; };
 
+  // A dent stays for the ride: [how much shorter, how much narrower, and to which side]. It also stands a little crooked from then on
+  function wound(o, at, n, fast) {
+    const c = Math.cos(o.h), e = Math.sin(o.h), on = ((at[0] - o.u) * c + (at[1] - o.v) * e) / o.long, off = ((at[1] - o.v) * c - (at[0] - o.u) * e) / o.wide, by = clamp(fast * 0.011, 0.05, 0.17), d = o.dent ??= { long: 0, wide: 0, on: 0, off: 0, lean: 0 };
+    if (Math.abs(on) >= Math.abs(off)) { d.long = Math.min(0.24, d.long + by); d.on = Math.sign(on); } else { d.wide = Math.min(0.24, d.wide + by); d.off = Math.sign(off); }
+    d.lean = clamp(d.lean + (off < 0 ? 1 : -1) * by * 0.35, -0.08, 0.08);
+    if (!calm) o.heels = (o.heels ?? 0) + (n[1] * c - n[0] * e) * fast * 0.34 / o.mass ** 0.5 + (Math.abs(n[1] * c - n[0] * e) < 0.4 ? (off < 0 ? 1 : -1) * fast * 0.12 : 0);
+  }
+  function heel(o, dt) { // o.heel: how far it is over, to its right above 0. heels: how fast
+    if (!o.heel && !o.heels) return;
+    const falls = FALLS[o.kind]; let a = o.heel ?? 0;
+    if (o.laid > 0) { if ((o.laid -= dt) <= 0) o.laid = -1; o.angry = Math.max(o.angry, 0.4); return; }
+    if (o.laid < 0) { a -= Math.sign(a) * 2.4 * dt * Math.min(1, 0.3 + Math.abs(a)); if (Math.abs(a) < 0.04) { a = 0; o.laid = 0; } o.heel = a; o.heels = 0; o.angry = Math.max(o.angry, 0.3); return; }
+    const s = Math.sign(a) || Math.sign(o.heels), over = Math.abs(a), was = a;
+    o.heels += s * (falls && over > falls ? 9 : -9 * Math.min(1, 0.35 + over)) * dt; a += o.heels * dt;
+    if (!falls && Math.abs(a) > WOBBLE) { a = WOBBLE * Math.sign(a); o.heels *= -0.2; }
+    if (falls && Math.abs(a) > SIDE) { a = SIDE * Math.sign(a); o.heels = 0; o.laid = LAID; emit('falls', { o, at: [o.u, o.v] }); }
+    if (was && was * a <= 0) { a = 0; o.heels = Math.abs(o.heels) > 1.2 ? o.heels * 0.25 : 0; if (!o.heels) a = 0; }
+    o.heel = a;
+  }
   function throwIt(o, u, v, spin) { // a vehicle of the traffic
     o.loose = true; o.shaken = true; o.slid = 0; o.speed = 0; o.came = null;
     o.ku = u; o.kv = v; o.spin = clamp(o.spin + spin, -6, 6);
@@ -107,6 +129,7 @@ export function createCrash({ route, me, cars, box, calm, emit, ground = null })
       clock += dt;
       if (!safe && (looked += dt) > 0.25) { looked = 0; for (const [i, o] of cars.entries()) for (let j = i + 1; j < cars.length; j++) if (near(o, cars[j]) && !(o.soft && cars[j].soft) && contact(box(o), box(cars[j]))) o.soft = cars[j].soft = 2; }
       for (const o of cars) {
+        heel(o, dt);
         o.flee = Math.max(0, o.flee - dt); o.pushed = Math.max(0, (o.pushed ?? 0) - dt / 2);
         if (o.loose) {
           o.u += o.ku * dt; o.v += o.kv * dt; o.h += o.spin * dt; o.slid += dt;
@@ -132,7 +155,7 @@ export function createCrash({ route, me, cars, box, calm, emit, ground = null })
         if (fence(o) || moved) onRoute(o);
       }
     },
-    get quiet() { return !cars.some((o) => o.loose || o.shaken || o.soft); }, // everybody drives on as before
+    get quiet() { return !cars.some((o) => o.loose || o.shaken || o.soft || o.heel); }, // everybody drives on as before
     // You have moved. shove: you have been held up for a while, so everything gives way. slip: that did not help either, so for a moment nothing is in your way. Whoever is on foot is in ride.js
     // others: what is on the road from outside and gives way to nobody
     mine(dt, shove, backing, slip, others = []) {
@@ -140,11 +163,11 @@ export function createCrash({ route, me, cars, box, calm, emit, ground = null })
       for (let n = 0; n < 4; n++) {
         let calmNow = true;
         if (!slip) for (const o of cars) {
-          if (!near(me, o)) continue;
+          if (!near(me, o) || (me.wreck && me.wreck.low > OVER)) continue; // you fly over it
           const c = contact(box(me), box(o));
           if (!c) continue;
           calmNow = false;
-          const fast = n || (shove && Math.abs(me.speed) < 2.5) ? 0 : knock(me, o, c, clock < until), k = shove ? 0 : n ? 1 : o.mass / (o.mass + me.mass), [nx, ny] = c.n;
+          const fast = n || (shove && Math.abs(me.speed) < 2.5) ? 0 : knock(me, o, c, clock < until && !me.wreck), k = shove ? 0 : n ? 1 : o.mass / (o.mass + me.mass), [nx, ny] = c.n;
           me.u -= nx * c.deep * k; me.v -= ny * c.deep * k; o.u += nx * c.deep * (1 - k); o.v += ny * c.deep * (1 - k);
           if (!n) o.pushed = (o.pushed ?? 0) + dt; // you push it along: soon it has had enough and drives off, however it stands
           if (o.pushed > 0.8 || (shove && !o.flee)) { o.pushed = 0; o.flee = 2.5; o.angry = 0; if (o.loose && fast < LIGHT) { o.loose = false; o.ku = o.kv = o.spin = 0; } }
@@ -152,10 +175,10 @@ export function createCrash({ route, me, cars, box, calm, emit, ground = null })
           if (shove) { const h = route.at(o.s)[2], way = (o.d >= me.d ? 1 : -1) * dt; o.u -= Math.sin(h) * way * 1.5; o.v += Math.cos(h) * way * 1.5; me.u += Math.sin(h) * way; me.v -= Math.cos(h) * way; } // past each other
           fence(o); onRoute(o);
           o.near = -1; // no near miss any more
-          if (fast > LIGHT && clock > until && clock - o.hitAt > 0.7) {
+          if (fast > LIGHT && (clock > until || me.wreck) && clock - o.hitAt > 0.7) {
             o.hitAt = clock; o.hop = fast > HARD ? Math.min(0.55, fast * 0.045 / o.mass ** 0.6) : 0;
             me.stun = Math.max(me.stun, fast > HARD ? Math.min(1.2, 0.6 + (fast - HARD) * 0.09) : fast > HARD / 2 ? 0.3 : 0);
-            if (fast > HARD) until = clock + me.stun + AGAIN;
+            if (fast > HARD) { until = clock + me.stun + AGAIN; wound(o, c.at, c.n, fast); }
             emit(fast > HARD ? 'crash' : 'bump', { o, fast, at: c.at, n: c.n });
           } else if (!n) emit('scrape', { o, at: c.at, n: c.n });
         }
@@ -250,6 +273,7 @@ export function createCrash({ route, me, cars, box, calm, emit, ground = null })
         }
       }
     },
+    pause(seconds) { until = clock + seconds; }, // nothing is a crash for so long
     still() { me.ku = me.kv = me.spin = me.stun = 0; },
   };
 }
