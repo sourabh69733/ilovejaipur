@@ -338,7 +338,7 @@ export async function createDrive({ crash = false, hour = () => 12, box, stretch
       back = Math.min(to ? under : over, eye.gone + dt * 7); eye.low += clamp(to - eye.low, -dt * 1.8, dt * 6);
       if (back < 0 || street.wall(...place(Math.max(back, 0.2)))) eye.low = to; // no time for that
       while (back > 0.3 && street.wall(...place(back))) back -= 0.1; // something thin between two looks
-      if (back < 0) { back = 0.2; if (street.wall(...place(back))) eye.low = full - 5.1; } // shut in: from right above it all
+      back = Math.max(0.2, back); if (street.wall(...place(back))) eye.low = full - 5.1; // shut in: from right above it all
       eye.gone = back; // close at once, and back again little by little
     } else back = Math.max(0.2, reach(full));
     camera.position.set(...place(back));
