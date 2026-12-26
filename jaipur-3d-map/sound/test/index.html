@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sound test</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="test.css">
+  <script type="module" src="test.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Sounds of the ride</h1>
+    <p class="top"><button type="button" id="mute" aria-pressed="false">Mute</button> <button type="button" id="rest">Rest</button> <output id="state">Tap any sound to begin</output></p>
+
+    <h2>Your auto</h2>
+    <p><button type="button" id="horn">Horn: tap or hold</button></p>
+    <p><label><input type="checkbox" id="engine"> Engine</label></p>
+    <p><label for="speed">Speed <output id="speed-is"></output></label><input type="range" id="speed" min="-1.8" max="10" step="0.1" value="0"></p>
+    <p><label for="gas">Gas <output id="gas-is"></output></label><input type="range" id="gas" min="0" max="1" step="0.01" value="0"></p>
+    <p><button type="button" id="ride" aria-pressed="false">A made-up ride</button></p>
+    <p><button type="button" id="footpath" aria-pressed="false">Along the footpath</button> <button type="button" id="crash" aria-pressed="false">A heavy crash</button> <button type="button" id="fight" aria-pressed="false">A fight, won and lost</button></p>
+
+    <h2>The street</h2>
+    <p><label><input type="checkbox" id="street"> Street</label></p>
+    <p><label for="hour">Hour <output id="hour-is"></output></label><input type="range" id="hour" min="0" max="23.9" step="0.1" value="18"></p>
+    <p><label for="busy">Busy <output id="busy-is"></output></label><input type="range" id="busy" min="0" max="1" step="0.01" value="0.8"></p>
+    <p><button type="button" id="band" aria-pressed="false">The band comes and goes, 30 seconds</button> <span id="beat" aria-hidden="true">○</span></p>
+
+    <h2>One at a time</h2>
+    <p><label for="loud">Loud <output id="loud-is"></output></label><input type="range" id="loud" min="0.05" max="1" step="0.01" value="1"></p>
+    <p><label for="side">Side <output id="side-is"></output></label><input type="range" id="side" min="-1" max="1" step="0.05" value="0"></p>
+    <div id="all"></div>
+  </main>
+</body>
+</html>
