@@ -7,6 +7,7 @@ import horns from './horns.js';
 import hits from './hits.js';
 import wrecks from './wrecks.js';
 import footpath from './footpath.js';
+import fight from './fight.js';
 import beings from './beings.js';
 import band from './band.js';
 
@@ -15,7 +16,7 @@ import band from './band.js';
 // stays: asked for again while it plays, it goes on and moves. linger: seconds it goes on after nobody asks. duck: engine and street step back
 // for it, to this share. group: one of these at a time.
 // close: right beside you, so the houses do not answer
-export const SOUNDS = { ...horns, ...hits, ...wrecks, ...footpath, ...beings, ...band };
+export const SOUNDS = { ...horns, ...hits, ...wrecks, ...footpath, ...fight, ...beings, ...band };
 export const MOST = 8; // at once, without engine and street
 const LEVELS = { engine: 0.26, hum: 0.06 }, TRIM = 0.6, CEILING = 0.82;
 const number = (x, or) => (Number.isFinite(x) ? x : or), DUMB = Object.freeze({ on: false, end: 0, set() {}, stop() {} });
