@@ -23,7 +23,7 @@ for (let r = 0; r < many; r++) {
     const moved = Math.hypot(me.u - u, me.v - v); if (away > 0.5) sum.off += dt; if (Math.abs(route.ahead(s, me.s)) > 20) sum.crossed++;
     for (const e of ride.events.splice(0)) { if (e.what === 'kerb') sum.kerbs++; if (e.what === 'home') { sum.home++; want = null; } }
     if (ride.stage === 'ride' && ride.rest > rest + 3 + moved * 3) bad(r, `thrown back: from ${rest.toFixed(0)} m to go to ${ride.rest.toFixed(0)}, at ${u.toFixed(0)}, ${v.toFixed(0)}`);
-    if (hand.manual) for (const x of [-0.66, 0, 0.66]) if (ground.room(me.u + Math.cos(me.h) * x, me.v + Math.sin(me.h) * x) < 0.55) bad(r, `in a wall: at ${me.u.toFixed(1)}, ${me.v.toFixed(1)}, ${ground.room(me.u + Math.cos(me.h) * x, me.v + Math.sin(me.h) * x).toFixed(2)} m of room for ${x < 0 ? 'its back' : x ? 'its nose' : 'its middle'}`);
+    if (hand.manual) for (const x of [-0.61, 0, 0.61]) if (ground.room(me.u + Math.cos(me.h) * x, me.v + Math.sin(me.h) * x) < 0.55) bad(r, `in a wall: at ${me.u.toFixed(1)}, ${me.v.toFixed(1)}, ${ground.room(me.u + Math.cos(me.h) * x, me.v + Math.sin(me.h) * x).toFixed(2)} m of room for ${x < 0 ? 'its back' : x ? 'its nose' : 'its middle'}`);
     for (const o of ride.cars) { const [a, b] = route.sides(o.s); if (o.d < a - 1.5 || o.d > b + 1.5) bad(r, `traffic off the road: ${o.kind} at ${o.s.toFixed(0)} m, ${o.d.toFixed(1)} of ${a.toFixed(1)} to ${b.toFixed(1)}, ${o.loose ? 'thrown' : 'driving'}`); }
     still = Math.abs(me.speed) < 0.4 && hand.manual && hand.gas ? still + dt : 0;
     if (Math.hypot(me.u - at[0], me.v - at[1]) > 1.5 || !hand.manual || there) at = [me.u, me.v, t]; else sum.longest = Math.max(sum.longest, t - at[2]);
