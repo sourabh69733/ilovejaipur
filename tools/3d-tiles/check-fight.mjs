@@ -4,7 +4,7 @@
 //   node tools/3d-tiles/check-fight.mjs chrome   only the test page in Chrome. The two halves can run at the same time
 // Whether it is funny no script can say.
 import { FIGHTERS, UNCLES, WHO } from '../../jaipur-3d-map/fight/words.js';
-import { createBout } from '../../jaipur-3d-map/fight/bout.js';
+import { createBout, SLAP } from '../../jaipur-3d-map/fight/bout.js';
 import { createScene } from '../../jaipur-3d-map/fight/scene.js';
 
 let checks = 0; const problems = new Map();
@@ -26,15 +26,15 @@ function look(l, most, where) {
   }
   const key = JSON.stringify(l); right(!seen.has(key), 'the same line twice', where); seen.set(key, where);
 }
-let lines = 0;
+let lines = 0; const OFTEN = ['car', 'scooter', 'auto']; // whom you hit most: three fights without hearing anything twice
 for (const [who, f] of Object.entries(FIGHTERS)) {
-  right(f.rounds.length >= 6, 'fewer than 6 rounds', who); right(f.win.length >= 2 && f.lose.length >= 2, 'fewer than two ways to end', who); right(f.name.length <= 22, 'a long name', who);
+  const often = OFTEN.includes(who); right(f.rounds.length >= (often ? 9 : 6), 'too few rounds', who); right(Math.min(f.win.length, f.lose.length) >= (often ? 3 : 2), 'too few ways to end', who); right(f.name.length <= 22, 'a long name', who);
   f.rounds.forEach((r, k) => { const at = `${who} ${k + 1}`; look(r.says, 40, at); look(r.good, 38, at); for (const w of Array.isArray(r.weak[0]) ? r.weak : [r.weak]) look(w, 38, at); lines += 3; });
   for (const w of f.win) { right(['pays', 'leaves', 'laughs'].includes(w.how), 'an unknown way to win', who); look(w.line, 40, `${who} win`); }
   for (const l of f.lose) look(l, 40, `${who} lose`);
 }
 for (const k of ['won', 'lost', 'ran']) UNCLES[k].forEach((l) => look(l, 40, `uncles ${k}`));
-for (const k of ['roar', 'flop', 'late']) for (const t of UNCLES[k]) right(t.length <= 16 && !SWEARS.test(t), 'a shout that is long or not clean', t);
+for (const k of ['hit', 'roar', 'flop', 'late']) for (const t of UNCLES[k]) right(t.length <= 16 && !SWEARS.test(t), 'a shout that is long or not clean', t);
 for (const who of Object.values(WHO)) right(FIGHTERS[who], 'a vehicle without a fighter', who);
 console.log(`words     ${Object.keys(FIGHTERS).length} fighters, ${lines} lines in rounds, ${seen.size} in all`);
 
@@ -42,31 +42,35 @@ console.log(`words     ${Object.keys(FIGHTERS).length} fighters, ${lines} lines 
 const KINDS = Object.keys(WHO), SIZE = { car: [1.96, 0.85], car2: [1.96, 0.85], suv: [2.2, 0.95], scooter: [0.95, 0.36], scooter2: [0.95, 0.36], auto: [1.32, 0.7], erickshaw: [1.4, 0.55], rickshaw: [1.35, 0.5] };
 const PLAYERS = { // when they answer, and which: 1 or 2, or null for nothing
   good: (t, now) => (t > 2 ? 1 + now.replies.findIndex((r) => r.good) : null), weak: (t, now) => (t > 2 ? 1 + now.replies.findIndex((r) => !r.good) : null), quick: (t, now) => (t > 0.9 ? 1 + now.replies.findIndex((r) => r.good) : null),
-  asleep: () => null, coin: (t, now, rnd) => (t > 2.2 ? 1 + Math.floor(rnd() * 2) : null), slow: (t, now, rnd) => (t > 3.2 ? 1 + Math.floor(rnd() * 2) : null), runs: () => null,
+  asleep: () => null, coin: (t, now, rnd) => (t > 2.2 ? 1 + Math.floor(rnd() * 2) : null), slow: (t, now, rnd, limit) => (t > limit - 0.06 ? /* the last moment */ 1 + Math.floor(rnd() * 2) : null), runs: () => null,
 };
+const SOUNDS = ['horn-car', 'horn-scooter', 'horn-bulb', 'crowd-comes', 'crowd-roar', 'crowd-ooh', 'crowd-laugh', 'chappal-fly', 'chappal-slap', 'dhol-win', 'trumpet-loss', 'coins', 'talk-uncle', 'talk-aunty', 'talk-driver']; // as they are called in sound/
 const time = {}, how = {}; let nearest = 9, fights = 0;
 for (let seed = 1; seed <= 1400 && process.argv[2] !== 'chrome'; seed++) {
   const rnd = random(seed), name = Object.keys(PLAYERS)[seed % 7], mode = seed % 3 ? 'full' : 'shareef', dt = [1 / 60, 1 / 30, 0.05][seed % 3], bout = createBout({ rnd, mode }), kind = KINDS[seed % KINDS.length], heard = new Set();
   const wall = rnd() < 0.5 ? 2.8 + rnd() * 4 : 99, free = (u, v) => Math.abs(v) < wall, scene = createScene({ rnd, people: seed % 2 ? 14 : 22, free });
-  for (let ride = 0; ride < 2; ride++) {
+  for (let ride = 0; ride < (OFTEN.includes(WHO[kind]) ? 3 : 2); ride++) {
     const at = `${kind}, ${name}, seed ${seed}, ride ${ride + 1}`, me = { u: 0, v: 0, h: rnd() * 6.28, speed: 0 }, way = rnd() * 6.28, [long, wide] = SIZE[kind], other = { u: Math.cos(way) * (1.7 + long), v: Math.sin(way) * (1.7 + long), h: rnd() * 6.28, long, wide };
     bout.rest(); right(bout.start(kind, rnd()), 'does not start', at); right(!bout.start(kind), 'starts twice in a ride', at); scene.start(other, me, bout.who);
-    let t = 0, held = 0, told = 0; const quits = name === 'runs' ? 0.75 + rnd() * 7 : 99, run = rnd() < 0.8 ? me.h : me.h + 2;
+    let t = 0, held = 0, told = 0, still = null; const rang = []; const quits = name === 'runs' ? 0.75 + rnd() * 7 : 99, run = rnd() < 0.8 ? me.h : me.h + 2;
     const watched = scene.actors.filter((a) => a !== scene.you && a !== scene.them);
     right(watched.length >= (wall < 3.5 ? 3 : 5), 'too few come to watch', at); // two vehicles across a lane of less than 7 m leave little room
     right(watched.every((a) => ![other, { ...me, long: 1.32, wide: 0.7 }].some((b) => { const x = a.goal[0] - b.u, y = a.goal[1] - b.v, c = Math.cos(b.h), s = Math.sin(b.h); return Math.abs(x * c + y * s) < b.long + 0.1 && Math.abs(y * c - x * s) < b.wide + 0.1; })), 'somebody stands in a vehicle', at);
     while (bout.state !== 'idle' && t < 40) {
-      if (bout.state === 'ask') { const n = PLAYERS[name](bout.time, bout.now, rnd); if (n) bout.answer(n); }
+      if (bout.state === 'ask') { const n = PLAYERS[name](bout.time, bout.now, rnd, bout.limit); if (n) bout.answer(n); }
       if (t > quits && bout.holds) right(bout.leave(), 'you cannot leave', at);
       if (!bout.holds) { me.speed = Math.min(8, me.speed + 5 * dt); me.h += (run - me.h) * dt; me.u += Math.cos(me.h) * me.speed * dt; me.v += Math.sin(me.h) * me.speed * dt; }
       const was = bout.holds; bout.step(dt); scene.step(dt, bout, me); t += dt; if (was) held += dt;
-      for (const s of bout.said) if (s.moment === 'fight-says') { told++; right(!heard.has(s.text), 'the same insult again in the second fight', at); heard.add(s.text); }
+      for (const s of bout.said) if (s.moment === 'fight-says') { told++; right(!heard.has(s.text), 'the same insult again in the next fight', at); heard.add(s.text); }
+      for (const h of bout.heard) { right(SOUNDS.includes(h.name), 'a sound that does not exist', h.name); rang.push([h.name, bout.state === 'end' ? bout.time : -1]); }
+      if (scene.frozen(bout)) { const now = JSON.stringify(scene.actors.map((a) => [a.u, a.v].map((x) => Math.round(x * 4)))), at_ = scene.time(bout); right(still === null || still === at_, 'the time goes on when the chappal lands', at); still = at_; right(now.length > 2, 'nobody is there', at); }
       for (const a of scene.actors) {
         right([a.u, a.v, a.h, a.y].every(Number.isFinite), 'somebody is nowhere', at);
         if (Math.abs(me.speed) > 0.3 && a !== scene.you) { const x = a.u - me.u, y = a.v - me.v, c = Math.cos(me.h), s = Math.sin(me.h), gap = Math.hypot(Math.max(0, Math.abs(x * c + y * s) - 1.32), Math.max(0, Math.abs(y * c - x * s) - 0.7)); nearest = Math.min(nearest, gap); right(gap > 0.1, 'the auto touches somebody', at); }
       }
     }
     const r = bout.result; fights++;
+    if (name !== 'runs') { const order = rang.filter(([, when]) => when >= 0).map(([n]) => n).filter((n) => /slap|laugh|trumpet|dhol|coins/.test(n)).join(' '); right(order === (r.won ? 'dhol-win coins' : 'chappal-slap crowd-laugh trumpet-loss'), 'the end sounds wrong', `${at}: ${order}`); if (!r.won) { right(still !== null, 'no still moment', at); right(Math.abs((rang.find(([n]) => n === 'chappal-slap')?.[1] ?? 9) - SLAP) < 0.06, 'the slap is not heard when it lands', at); } }
     right(bout.state === 'idle' && !scene.actors.length && !scene.flies.length, 'something is left over', at);
     right(r && (r.left ? r.rupees === 0 : r.won ? r.rupees >= 200 && r.rupees <= 700 : r.rupees < 0 && r.rupees > -1100), 'odd money', `${at}: ${r?.rupees}`);
     if (name === 'good' || name === 'quick') right(r.won && r.best?.text, 'good answers do not win', at); if (name === 'weak' || name === 'asleep') right(!r.won, 'weak answers win', at); if (name === 'runs') right(r.left || held < 12, 'leaving does not work', at);
@@ -74,8 +78,8 @@ for (let seed = 1; seed <= 1400 && process.argv[2] !== 'chrome'; seed++) {
     how[r.how] = (how[r.how] ?? 0) + 1; const [least, sum, most, n] = time[name] ?? [99, 0, 0, 0]; time[name] = [Math.min(least, held), sum + held, Math.max(most, held), n + 1];
   }
 }
-if (fights) for (const name of ['good', 'weak', 'quick', 'asleep', 'coin']) right(time[name][2] <= 14, `a fight takes longer than 14 s`, `${name}: ${time[name][2].toFixed(1)}`);
-if (fights) right(time.slow[2] <= 17, 'a slow fight takes longer than 17 s', time.slow[2].toFixed(1));
+if (fights) for (const name of ['good', 'weak', 'quick', 'asleep', 'coin']) right(time[name][2] <= 13, 'a fight takes longer than 13 s', `${name}: ${time[name][2].toFixed(1)}`);
+if (fights) right(time.slow[2] <= 13, 'a slow fight takes longer than 13 s', time.slow[2].toFixed(1));
 if (fights) console.log(`fights    ${fights}, ended: ${Object.entries(how).map(([k, n]) => `${k} ${n}`).join(', ')}. The auto came within ${nearest.toFixed(2)} m of somebody`);
 for (const [name, [least, sum, most, n]] of Object.entries(time)) console.log(`  ${name.padEnd(8)}you stand still ${least.toFixed(1)} to ${most.toFixed(1)} s, ${(sum / n).toFixed(1)} on average`);
 for (const [what, where] of problems) console.log(`  NOT RIGHT  ${what} (${where})`);
@@ -101,28 +105,29 @@ await main(async (b) => {
         out.ends[fight.result.how] = 1; }
       out.bad = [...new Set(out.bad)].slice(0, 4); out.ends = Object.keys(out.ends).length; return out;`);
     console.log(`${`${w}x${h}`.padEnd(10)}at most ${r.calls} draw calls, ${r.triangles} triangles, buttons at least ${Math.round(r.small)} px high`);
-    if (w < 1000) { check(r.calls <= 6, `${w}x${h}: ${r.calls} draw calls`); check(r.triangles <= 30000, `${w}x${h}: ${r.triangles} triangles`); }
+    if (w < 1000) { check(r.calls <= 6, `${w}x${h}: ${r.calls} draw calls`); check(r.triangles <= 14000, `${w}x${h}: ${r.triangles} triangles`); }
+    else check(r.calls <= 6, `laptop: ${r.calls} draw calls`);
     check(!r.bad.length, `${w}x${h}: ${r.bad.join(' | ')}`); check(r.small >= 48, `${w}x${h}: a button is ${r.small} px high`); check(r.ends === 4, `${w}x${h}: ${r.ends} of 4 endings seen`);
   }
 
   // Keys, in real time
-  await load(1280, 740, ''); const state = () => b.run('return test.fight.state'), press = async (key, more = {}) => { for (const type of ['keyDown', 'keyUp']) await b.send('Input.dispatchKeyEvent', { type, key, code: more.code ?? key, windowsVirtualKeyCode: more.vk ?? 0, ...(more.text && type === 'keyDown' ? { text: more.text } : {}) }); };
+  await load(1280, 740, ''); const state = () => b.run('return test.fight.state'), answered = () => b.run('return test.fight.bout.marks.length'), press = async (key, more = {}) => { for (const type of ['keyDown', 'keyUp']) await b.send('Input.dispatchKeyEvent', { type, key, code: more.code ?? key, windowsVirtualKeyCode: more.vk ?? 0, ...(more.text && type === 'keyDown' ? { text: more.text } : {}) }); };
   await b.run("document.querySelector('#kinds button').focus(); test.crash('auto')");
   await b.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'w', code: 'KeyW', autoRepeat: true }); check(await state() === 'out', 'the gas still held from the crash ends the fight');
   await b.until("test.fight.state === 'ask'", 'the first question', 5);
   const heard = await b.run("return document.querySelector('#fight [role=status]').textContent"); check(/1: .+2: /.test(heard), `a screen reader does not hear the answers: ${heard}`);
   await wait(900); await press('Tab', { vk: 9 }); const tabbed = await b.run("return { on: document.activeElement.closest('.replies') !== null, time: test.fight.bout.time }"); check(tabbed.on, 'Tab does not go to the answers'); check(tabbed.time < 0.7, 'the time does not start again for Tab');
-  await wait(300); await press('Enter', { vk: 13, text: '\r' }); check(await state() === 'react', 'Enter on an answer does nothing');
-  await b.until("test.fight.state === 'ask' || test.fight.state === 'end'", 'the second question', 5); await wait(450); await press('2'); check(await state() === 'react', 'the key 2 does nothing');
-  if (await b.run("return test.fight.state !== 'end'")) { await press('Escape', { vk: 27 }); check(await state() === 'chase', 'Escape does not leave'); }
-  check(await b.run("return document.querySelector('#fight').hidden"), 'the panel stays after leaving'); await b.until('!document.querySelector("#menu").hidden', 'the end', 12);
+  await wait(300); await press('Enter', { vk: 13, text: '\r' }); check(await answered() === 1, 'Enter on an answer does nothing');
+  await b.until("test.fight.state === 'ask' || test.fight.state === 'end'", 'the second question', 5); await wait(450); await press('2'); check(await answered() === 2, 'the key 2 does nothing');
+  const ended = await state() === 'end'; await press('Escape', { vk: 27 }); check(await state() === (ended ? 'over' : 'chase'), 'Escape does not leave');
+  await b.until("document.querySelector('#fight').hidden", 'the panel is gone', 3); await b.until('!document.querySelector("#menu").hidden', 'the end', 12);
   // A finger on the way out
-  await b.run("test.crash('car')"); await wait(1000); await b.run("document.querySelector('#fight .run').click()"); check(await state() === 'chase', 'the button does not leave'); check(await b.run('return test.fight.result.left && test.fight.result.rupees === 0'), 'leaving costs money');
+  await b.run("test.crash('car')"); await wait(1000); await b.run("document.querySelector('#fight .run').click()"); check(await state() === 'chase', 'the button does not leave'); check(await b.run("return document.querySelector('#fight').hidden"), 'the panel stays after leaving'); check(await b.run('return test.fight.result.left && test.fight.result.rupees === 0'), 'leaving costs money');
 
   // Calm: nothing spins, twice the time
   await load(390, 844, '&phone&calm');
   const calm = await b.run(`test.crash('scooter2'); test.stop(); const { fight } = test; let limit = 0, moved = 0, last = null; for (let t = 0; t < 40 && fight.state !== 'idle'; t += 1 / 30) { test.step(1 / 30); test.draw(1 / 30); if (fight.state === 'ask') limit = Math.max(limit, fight.bout.limit); if (fight.holds) { const e = JSON.stringify(fight.view(.46)); if (last && e !== last) moved++; last = e; } } return { limit, moved, how: fight.result.how }`);
-  check(calm.limit > 7 && !calm.moved && calm.how === 'slap', `calm: ${JSON.stringify(calm)}`);
+  check(calm.limit > 6 && !calm.moved && calm.how === 'slap', `calm: ${JSON.stringify(calm)}`);
   const rest = await b.run(`test.crash('car'); test.stop(); test.step(1); test.fight.rest(); const a = test.draw(0).calls; test.fight.group.visible = false; return { extra: a - test.draw(0).calls, panel: document.querySelector('#fight').hidden, kept: localStorage.length + sessionStorage.length + document.cookie.length, hidden: document.querySelector('meta[name=robots]').content }`);
   check(!rest.extra && rest.panel && !rest.kept && /noindex/.test(rest.hidden), `at rest: ${JSON.stringify(rest)}`);
 
