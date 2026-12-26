@@ -143,7 +143,7 @@ export const constable = {
   },
   bump: {
     both: [['Chhoti takkar. Bada challan.', 'Small bump. Big fine.']],
-    full: [['Chutiya samjha hai? Sab dekha maine!', 'You think I was born fucking yesterday? I saw it!']],
+    full: [['Chutiya samjha hai? Sab dekha maine!', 'Do you take me for a fucker? I saw it all!']],
     shareef: [['Sab dekha maine! Chai bhi gir gayi!', 'I saw it all! And I spilled my tea!']],
   },
   crash: {
@@ -179,16 +179,16 @@ export const constable = {
       ['Hato, yeh meri jagah hai. Chhaon wali.', "Move, that's my spot. The shady one."],
       ['Yahan rukna mana hai. Mere siwa.', 'No stopping here. Except for me.'],
     ],
-    full: [['Hata le, ya gaand pe challan chipkaun?', "Move it, or I'll stick the fine on your arse!"]],
-    shareef: [['Hata le, ya maathe pe challan chipkaun?', "Move it, or I'll stick the fine on your forehead!"]],
+    full: [['Hata le, warna challan gaand pe chipkaunga!', "Move it, or I'll stick the fine on your arse!"]],
+    shareef: [['Hata le, warna challan maathe pe chipkaunga!', "Move it, or I'll stick the fine on your forehead!"]],
   },
   speeding: {
     both: [
       ['Camera band tha. Ek baar phir karo.', 'The camera was off. Do that again.'],
       ['Speed gun nahi hai. Andaaza: bahut.', 'I have no speed gun. My estimate: lots.'],
     ],
-    full: [['Itna tez kahan gaand marane ja raha hai?', 'Where the fuck are you going at that speed?']],
-    shareef: [['Itna tez? Sasural mein halwa bana hai?', 'So fast? Did the in-laws make dessert?']],
+    full: [['Marne ki itni jaldi, saale? Form bharna padega.', 'In a hurry to die, you sod? There is a form for that.']],
+    shareef: [['Marne ki itni jaldi? Form bharna padega.', 'In a hurry to die? There is a form for that.']],
   },
   cow: { both: [['Gaay ka challan nahi hota. Tera hota hai.', "I can't fine the cow. I can fine you."]] },
   baraat: { both: [['Baraat legal hai. Tu nahi.', "The wedding is legal. You're not."]] },
@@ -201,6 +201,8 @@ export const constable = {
     shareef: [['Hilna mat! Palak bhi mat jhapakna!', "Don't move! Don't even blink!"]],
   },
   pothole: { both: [['Gaddhe ka challan kiske naam kaatun?', 'And who do I fine for the pothole?']] },
+  monkey: { both: [['Bandar mera nahi hai. Main usko jaanta hoon, bas.', "He's not my monkey. We just know each other."]] },
+  scooter: { both: [['Aaj ek saath do. Pen ki ink khatam hogi.', "Two of you at once. I'll run out of ink."]] },
   erickshaw: { both: [['Rukna mana hai. Chalna bhi. Jao.', 'No stopping. No going either. Off you go.']] },
   haggle: {
     both: [
@@ -269,7 +271,7 @@ export const uncles = {
       ['Kai hoyo? Petrol khatam?', 'What happened? Out of petrol?'],
     ],
     full: [['Khada hai, par kisi kaam ka nahi.', "It's standing up, but it's no use to anyone."]],
-    shareef: [['Parking hai ya hartaal?', 'Is he parked, or on strike?']],
+    shareef: [['Isko koi hawa do. Diye ki tarah bujh gaya.', 'Give him some air. He went out like a lamp.']],
   },
   speeding: {
     both: [['Jaane do. Khamba rok lega.', 'Let him go. A lamp post will stop him.']],
@@ -283,6 +285,7 @@ export const uncles = {
   baraat: { both: [['Khaana kab khulega, yeh batao.', 'Just tell us when the food opens.']] },
   vip: { both: [['Pachaas saal mein road aaj dhuli hai.', "It's the first time in fifty years they washed it."]] },
   pothole: { both: [['Yeh gaddha humse bhi purana hai.', 'That pothole is older than we are.']] },
+  monkey: { both: [['Bandar ne achha chalaya hota.', 'The monkey would have driven better.']] },
   erickshaw: { both: [['Shart laga, ab ulta jaayega.', "Bet you he'll go backwards next."]] },
   arriveGood: { both: [['Theek tha. Par mazaa nahi aaya.', 'It was fine. No fun, though.']] },
   arriveBad: { both: [
