@@ -20,7 +20,7 @@ let turnOf = 0, way = null, manual = null; // whose turn it is to ride, the way 
 // crash: whether you can hit things in manual. traffic: how busy the hour is, 0 to 1. wake(): draw again after a rest. onLeave(where): put the page back, you at [u, v, turn, tilt]. onCard(): make a postcard of it
 // hour(): 0 to 24, for the sound of the street. What people say, what you hear, what happens on the street, the small map and the fight come through company.js
 // ground(): the shapes of the map around you, for the small map. What you earn over the rides is in levels.js
-export async function createDrive({ crash = false, hour = () => 12, ground = null, box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
+export async function createDrive({ crash = false, hour = () => 12, ground: shapes = null, box, stretch, street, camera, canvas, nav, crowd, phone, touch, traffic, reduced, announce, wake, onLeave, onCard }) {
   if (!style.isConnected) document.head.append(style);
   await styled;
   manual ??= crash;
@@ -28,7 +28,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
   const worldTurn = (h) => { const [x, z] = street.world(Math.cos(h), Math.sin(h)), [x0, z0] = street.world(0, 0); return Math.atan2(-(x - x0), -(z - z0)) * 180 / Math.PI; };
   const facing = (h) => (worldTurn(h) + 180) * Math.PI / 180; // for somebody on foot
   lent.group.add(group);
-  const company = await createCompany({ street: crash, route, group, phone, calm: still, hour, busy: clamp(traffic, 0, 1), keep: createRide({ route, rnd: Math.random, many: 0 }).keep, site: street, ground, fights: (kind) => levels.fights(kind) }), fight = company.fight;
+  const company = await createCompany({ street: crash, route, group, phone, calm: still, hour, busy: clamp(traffic, 0, 1), keep: createRide({ route, rnd: Math.random, many: 0 }).keep, site: street, ground: shapes, fights: (kind) => levels.fights(kind) }), fight = company.fight;
 
   /* ---------- what is drawn ---------- */
   const matrix = new Matrix4(), ONE = new Matrix4(), fleet = {};
@@ -71,11 +71,12 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
 
   /* ---------- a ride ---------- */
   let ride, fare, wish, person, stage, told, gone = false, clock = 0, rested = 0, shown = 0, lines = [];
-  const eye = { back: 6, first: true };
+  const eye = { back: 6, up: 0, low: 0, first: true }; // up: 0 on the road to 1 off it, where it looks from higher up. low: metres it is lower, under an awning
+  const ground = crash ? { room: (u, v) => street.walk.room(...street.world(u, v)), height: (u, v) => street.walk.height(...street.world(u, v)) } : null; // where you can drive: wherever one can walk
   let sway;
   const SEAT = -0.62, DOOR = 1.15; // metres behind the middle, and to the kerb side
   function begin() {
-    ride = createRide({ route, rnd: Math.random, many, crash, calm: still, aboard: crash && manual });
+    ride = createRide({ route, rnd: Math.random, many, crash, calm: still, aboard: crash && manual, ground });
     wreck?.reset(); hold = 0; popped = 0; pop.hidden = true; lastSaid = [-9, 0];
     sway = createSway({ still });
     { const open = crash ? FARES.filter((f) => levels.rides(f.who)) : FARES; fare = open[turnOf++ % open.length]; } // who gets in yet
@@ -145,6 +146,8 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
       if (e.what === 'bump') { wreck.puff(e.at, 7, false, 2.5); wreck.jolt(e.fast, way, e.fast > 2.5 ? 0.3 : 0); if (!still && e.fast > 2.5) hold = 0.05; company.hear('bump', { ...facts, name: e.o ? '' : 'kerb' }); react('bump', facts); }
       if (e.what === 'crash') { wreck.puff(e.at, 26, false, 5); wreck.puff(e.at, 12, true, 3); wreck.jolt(e.fast, way, 0.8); wreck.dent(from, [-way[0], -way[1]], e.fast); if (!still) hold = 0.09; show('Crash!', true); company.hear('crash', facts); react('crash', fight.crashed(e, ride) ? { ...facts, quiet: true } : facts); } // if their driver gets out, he has the word
       if (e.thing) { const heavy = e.thing.kind === 'barricade'; wreck.puff(e.at, 5, true, 2.5); wreck.jolt(heavy ? 4 : 1.2, [1, 0], heavy ? 0.2 : 0); if (heavy) wreck.puff(e.at, 8, false, 3); if (popped < 0.5) show(`+₹${e.points}`); company.hear('broke', { ...facts, name: e.thing.name }); react('broke', { ...facts, victim: undefined, what: e.thing.name }); }
+      if (e.what === 'kerb') { wreck.puff(e.at, 6, true, 2); wreck.jolt(Math.min(9, e.fast) * 0.5, [1, 0.3], 0.3); company.hear('bump', { ...facts, name: 'kerb' }); if (e.fast > 4) react('bump', { ...facts, victim: null }); }
+      if (e.what === 'land') { wreck.puff(e.at, 10, true, 3); wreck.jolt(e.fast * 1.6, [1, 0.2], 0.4); company.hear('bump', { ...facts, name: 'kerb' }); }
       if (e.what === 'hole') { wreck.puff(e.at, 8, true, 2); wreck.jolt(e.fast * 0.6, [1, 0.4], 0.4); company.hear('bump', { ...facts, name: 'kerb' }); react('bump', { ...facts, victim: null }); }
       if (e.what === 'stopped' && e.fast > 3) company.hear('tyres', facts);
       if (e.what === 'wrong') react('wrongSide', facts);
@@ -332,11 +335,17 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
     if (eye.first) eye.back = long;
     eye.first = false;
     eye.back += ((still ? long : long + (me.speed - sway.pull) * 0.12 + fast * 0.5) - eye.back) * (still ? 1 : 1 - Math.exp(-dt * 4));
-    let back = eye.back;
-    const place = (b) => { const [x, z] = street.world(me.u - Math.cos(view) * b - Math.sin(view) * aside, me.v - Math.sin(view) * b + Math.cos(view) * aside); return [x, high + company.lift * 0.4, z]; };
-    for (let b = 0.4; ; b = Math.min(b + 0.3, back)) { if (street.wall(...place(b))) { back = Math.max(0.2, b - 0.4); break; } if (b >= back) break; } // up to right above it, when it stands with its back to something
+    eye.up += (clamp(me.away / 1.5, 0, 1) - eye.up) * (1 - Math.exp(-dt * 2.2));
+    let back = eye.back + eye.up * 1.3;
+    const place = (b) => { const [x, z] = street.world(me.u - Math.cos(view) * b - Math.sin(view) * aside, me.v - Math.sin(view) * b + Math.cos(view) * aside); return [x, high + eye.up * 1.5 - eye.low + company.lift * 0.4, z]; };
+    if (ground) { // under an awning or a branch: below it, and up again slowly
+      const was = eye.low, most = high + eye.up * 1.5 - 2.15, shut = () => street.wall(...place(0.2)) || street.wall(...place(0.8)) || street.wall(...place(1.4));
+      eye.low = Math.max(0, was - dt * 1.6); while (eye.low < most && shut()) eye.low = Math.min(most, eye.low + 0.2);
+      if (eye.low === most && shut()) eye.low = most - 2.95; // shut in: from right above it all
+    }
+    for (let b = 0.4; ; b = Math.min(b + 0.3, back)) { if (street.wall(...place(b))) { back = Math.max(0.2, b - 0.3); break; } if (b >= back) break; } // up to right above it, when it stands with its back to something
     camera.position.set(...place(back));
-    const lead = 7 + fast * 2, [x, z] = street.world(me.u + Math.cos(view) * lead, me.v + Math.sin(view) * lead);
+    const lead = 7 + fast * 2 - eye.up * 2.2, [x, z] = street.world(me.u + Math.cos(view) * lead, me.v + Math.sin(view) * lead);
     camera.fov = (tall ? 66 : 52) + fast * 7;
     camera.lookAt(...fight.aim(camera, [x, tall ? 0.75 : 1.05, z], dt)); // to a fight while it holds, and back
     if (wreck) { const [roll, pitch, yaw] = wreck.shake; if (roll || pitch || yaw) { camera.rotateY(yaw); camera.rotateX(pitch); camera.rotateZ(roll); } }
@@ -377,7 +386,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
     if (wreck) sum += wreck.draw(manual ? ride.things : null, camera, ride.me.speed / 6);
     lent.drawn(sum + company.triangles);
     const { me } = ride;
-    mine.position.set(me.v, 0, -me.u);
+    mine.position.set(me.v, me.y, -me.u);
     mine.rotation.y = Math.atan2(Math.cos(me.h), Math.sin(me.h));
     put(underMine, matrix.makeRotationY(mine.rotation.y).setPosition(mine.position));
   }
@@ -385,7 +394,7 @@ export async function createDrive({ crash = false, hour = () => 12, ground = nul
   function lean(dt) {
     const { me } = ride;
     sway.step(dt, me, route.at(me.s)[2], route.at(me.s + me.speed * 0.4)[2]);
-    body.rotation.set(sway.roll, 0, sway.pitch);
+    body.rotation.set(sway.roll, 0, sway.pitch + me.tip);
     body.position.y = sway.lift + company.lift;
     if (wreck) { wreck.step(dt); body.rotation.x += wreck.roll; body.rotation.z += wreck.pitch; body.position.y += wreck.lift; }
     fork.rotation.y += (-clamp(me.steer * 0.42 + me.turning * 0.15, -0.6, 0.6) - fork.rotation.y) * Math.min(1, dt * 12);

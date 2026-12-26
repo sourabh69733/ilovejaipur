@@ -11,6 +11,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hypot = Math.hypot;
 export const HARD = 5, LIGHT = 1.2, CLOSE = 0.6; // metres a second into something: from here a crash, from here a bump. And how near is a near miss
 const AGAIN = 0.8; // seconds after you have your wheel back in which nothing is a crash again
 const MASS = { scooter: 0.45, scooter2: 0.45, auto: 0.9, car: 1.35, car2: 1.35, rickshaw: 0.5 }, MINE = 1.1;
+const ROUND = 0.66, SHAPE = [[ROUND, 0, ROUND], [0, 0, ROUND], [-ROUND, 0, ROUND], ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [a * 1.23, b * 0.61, 0.16])]; // what you are on the real ground: three circles in a row, and small ones for the corners
 const GRIP = 6.5; // how quickly what is thrown comes to a stop
 
 // Two boxes [u, v, heading, half length, half width]. Nothing if they do not touch, else how deep, the way out from a to b, and where
@@ -32,7 +33,8 @@ export function contact(a, b) {
 }
 
 // calm: with reduced motion you are hardly turned round. emit(what, more): something happened
-export function createCrash({ route, me, cars, box, calm, emit }) {
+// ground: the real street, { room(u, v), height(u, v) }: with it you can go wherever there is room, and only the traffic is held on the road
+export function createCrash({ route, me, cars, box, calm, emit, ground = null }) {
   Object.assign(me, { ku: 0, kv: 0, spin: 0, stun: 0, mass: MINE });
   for (const o of cars) Object.assign(o, { mass: MASS[o.kind], loose: false, shaken: false, angry: 0, ku: 0, kv: 0, spin: 0, slid: 0, flee: 0, soft: 0, hitAt: -9 });
   const marks = new Map(); let before = 0; // for how long somebody has stood before you
@@ -75,6 +77,25 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
       if (o === me) give(u1, v1, 0); else if (o.loose) { o.ku = u1; o.kv = v1; }
     }
     return side * Math.max(out, 0.01);
+  }
+  // What stands there on the real ground, for you alone: shops, trees, posts, the divider, the pool. You are the circles of SHAPE.
+  // Pushes you out of it, and says how fast you came and which way it is. { fast, n }, or nothing
+  let free = null; // the last place where nothing touched you
+  function walls() {
+    let hit = null;
+    for (let k = 0; k < 7; k++) {
+      let deep = 0.02, at = null;
+      for (const [x, y, r] of SHAPE) { const u = me.u + Math.cos(me.h) * x - Math.sin(me.h) * y, v = me.v + Math.sin(me.h) * x + Math.cos(me.h) * y, d = r - ground.room(u, v); if (d > deep) { deep = d; at = [u, v]; } }
+      if (!at) { free = [me.u, me.v, me.h]; return hit; }
+      const [u, v] = at, e = 0.12, x = ground.room(u - e, v) - ground.room(u + e, v), y = ground.room(u, v - e) - ground.room(u, v + e), l = hypot(x, y);
+      if (l < 0.02) break;
+      const n = [x / l, y / l], [a, b] = speedOf(me), on = a * n[0] + b * n[1];
+      me.u -= n[0] * deep; me.v -= n[1] * deep;
+      if (on > 0) give(a - n[0] * on * 1.3, b - n[1] * on * 1.3, 0);
+      if (!hit || on > hit.fast) hit = { fast: Math.max(on, 0.01), n };
+    }
+    if (free) { [me.u, me.v, me.h] = free; me.speed = me.ku = me.kv = me.spin = 0; } // wedged between two things: back to where it still fitted
+    return hit;
   }
   const slow = (o, dt) => { const v = hypot(o.ku, o.kv), k = v > GRIP * dt ? 1 - GRIP * dt / v : 0; o.ku *= k; o.kv *= k; o.spin *= Math.exp(-dt * 3.2); };
 
@@ -151,9 +172,9 @@ export function createCrash({ route, me, cars, box, calm, emit }) {
           if (o.soft) { if (clock - stopped > 2) emit('stopped', { box: o, fast, at: c.at, n: c.n }); stopped = clock; } // you stand in front of it, no more
           else if (fast > LIGHT && clock > until && clock - stopped > 0.7) { stopped = clock; if (fast > HARD) { me.stun = 0.6; until = clock + me.stun + AGAIN; } emit(fast > HARD ? 'crash' : 'bump', { o, fast, at: c.at, n: c.n }); }
         }
-        const f = fence(me);
+        const w = ground && walls(), f = ground ? w?.fast : fence(me);
         if (f) {
-          const side = Math.sign(f), fast = Math.abs(f), h = route.at(me.s)[2], x = -Math.sin(h) * side, y = Math.cos(h) * side, at = [me.u + x * HALF.wide, me.v + y * HALF.wide];
+          const side = Math.sign(f), fast = Math.abs(f), h = w ? Math.atan2(-w.n[0], w.n[1]) : route.at(me.s)[2], x = -Math.sin(h) * side, y = Math.cos(h) * side, at = [me.u + x * HALF.wide, me.v + y * HALF.wide];
           if (!n) {
             if (fast > 2.2 && clock > until) { if (fast > HARD + 1) { me.stun = 0.5; until = clock + me.stun + AGAIN; } emit(fast > HARD + 1 ? 'crash' : 'bump', { fast, at, n: [x, y] }); } else emit('scrape', { at, n: [x, y] });
             // It turns along the edge, whichever way it is nearer to, or where you steer: so you can turn round on a narrow road
