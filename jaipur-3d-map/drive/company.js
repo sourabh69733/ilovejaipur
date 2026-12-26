@@ -61,7 +61,7 @@ export async function createCompany({ street, route, group, phone, calm, hour, b
     fighting(dt, you, stage) { if (!quarrel) return; me = you; quarrel.step(dt, you, stage); show(); },
 
     /* ---------- the small map ---------- */
-    get map() { return map?.el ?? null; }, // first in the box, or what lies beside it makes no room
+    get map() { return map?.el ?? null; }, get minimap() { return map; }, // first in the box, or what lies beside it makes no room
     // Every frame. goal: { u, v, kind: 'pickup' or 'drop', name, far }, or null if there is nowhere to go
     chart(you, goal) { if (map) try { map.step(you, { goal, marks: events ? events.boxes.filter((b) => MARKS.has(b.kind)) : [] }); } catch (error) { console.error(error); map.el.remove(); map = null; } },
 

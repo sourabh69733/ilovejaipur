@@ -2,7 +2,7 @@
 // button and not the road ahead, that a tap and a drag do what they should, what it costs, and that it rests.
 //   node tools/3d-tiles/check-minimap.mjs            all of it, about a minute
 //   node tools/3d-tiles/check-minimap.mjs sums       one part only: sums (no browser), page (the test page), cost, or ride (in the real 3D ride)
-// Needs Node 22 and Google Chrome. In the real ride the map is joined in this browser only, so this also works before drive/ knows of it.
+// Needs Node 22 and Google Chrome. In the real ride it looks at the ride's own map, and joins one in this browser if drive/ has none.
 import { check, wait, main, open, walk, BASE } from './browser.mjs';
 import { createRoute } from '../../jaipur-3d-map/drive/route.js';
 import { createWay, onMap, kept, NORTH } from '../../jaipur-3d-map/minimap/way.js';
@@ -121,22 +121,23 @@ async function cost(b) {
 /* ---------- in the real ride ---------- */
 export const JOIN = `const { createMinimap } = await import('${BASE}minimap/minimap.js'), { readGround } = await import('${BASE}minimap/ground.js'), D = jaipur.places.drive(), S = jaipur.nav.street, tiles = [];
   jaipur.scene.traverse((m) => { if (m.isMesh && m.geometry.attributes.position?.array instanceof Int16Array && m.geometry.attributes.tint) tiles.push(m); });
-  const t0 = performance.now(), ground = readGround({ city: tiles.filter((m) => m.geometry.attributes.wall), streets: tiles.filter((m) => !m.geometry.attributes.wall), stretch: jaipur.places.traffic().group.children, local: (x, z) => S.local(x, z) }), took = performance.now() - t0, map = window.mini = createMinimap({ route: D.route, buildings: ground });
-  document.querySelector('#drive').prepend(map.el);
-  window.ministep = () => { const { ride } = D, on = { pickup: 'pickup', ride: 'drop' }[ride.stage]; let goal = null; if (on) { const s = ride.stops[on], [a] = D.route.sides(s), [u, v] = D.route.at(s, a - 1.2); goal = { u, v, kind: on, name: on === 'pickup' ? 'Pick up' : 'Hawa Mahal', far: document.querySelector('#drive .where b').textContent }; } map.step(ride.me, { goal }); };`;
+  const t0 = performance.now(), ground = readGround({ city: tiles.filter((m) => m.geometry.attributes.wall), streets: tiles.filter((m) => !m.geometry.attributes.wall), stretch: jaipur.places.traffic().group.children, local: (x, z) => S.local(x, z) }), took = performance.now() - t0, own = D.company.minimap, map = window.mini = own ?? createMinimap({ route: D.route, buildings: ground });
+  if (!own) document.querySelector('#drive').prepend(map.el); // the ride has its own by now (drive/company.js): then that one is looked at, and the ride steps it
+  window.ministep = own ? () => {} : () => { const { ride } = D, on = { pickup: 'pickup', ride: 'drop' }[ride.stage]; let goal = null; if (on) { const s = ride.stops[on], [a] = D.route.sides(s), [u, v] = D.route.at(s, a - 1.2); goal = { u, v, kind: on, name: on === 'pickup' ? 'Pick up' : 'Hawa Mahal', far: document.querySelector('#drive .where b').textContent }; } map.step(ride.me, { goal }); };`;
 async function ride(b) {
   await b.size(390, 844, true); await open(b, 'hawa-mahal'); await walk(b); await b.run("document.querySelector('#map').classList.add('touch'); jaipur.places.goDrive()");
   if (!await b.until('jaipur.places.drive()', 'the auto', 20)) return;
   // The real wheel, with real touches: a drag that begins on the map steers, a tap on it with the other finger does not
-  const joined = await b.run(`const had = performance.getEntriesByType('resource').length; ${JOIN} window.loaded = () => performance.getEntriesByType('resource').slice(had).map((e) => new URL(e.name).pathname).filter((p) => !p.includes('/minimap/') && !p.endsWith('/drive/route.js')); ministep(); await new Promise((r) => setTimeout(r, 400)); const q = map.el.getBoundingClientRect(); return { took, x: q.left + 50, y: q.top + 40 };`), { x, y } = joined;
+  const joined = await b.run(`const had = performance.getEntriesByType('resource').length; ${JOIN} window.loaded = () => performance.getEntriesByType('resource').slice(had).map((e) => new URL(e.name).pathname).filter((p) => !p.includes('/minimap/') && !p.endsWith('/drive/route.js') && !p.startsWith('/img/icon-')); /* the icon of the tab is the browser's own, whenever it likes */ ministep(); await new Promise((r) => setTimeout(r, 400)); const q = map.el.getBoundingClientRect(); return { took, x: q.left + 50, y: q.top + 40 };`), { x, y } = joined;
   await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const touch = (type, ...points) => b.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, px, py]) => ({ id, x: px, y: py })) }), hand = () => b.run('return jaipur.places.drive().hand.steer'), wide = () => b.run("return mini.el.classList.contains('big')");
   await touch('touchStart', [1, x, y]); await touch('touchMove', [1, x + 60, y]); check(await hand() > 0.5, 'a drag that begins on the map does not steer'); await touch('touchEnd'); check(!await wide() && await hand() === 0, 'a drag that begins on the map makes it big');
   await touch('touchStart', [1, 200, 560]); await touch('touchStart', [1, 200, 560], [2, x, y]); await touch('touchEnd', [2, x, y]); check(await wide(), 'a tap with the other finger while steering does nothing'); await touch('touchEnd');
   await wait(800); await touch('touchStart', [1, x, y]); await touch('touchEnd'); await wait(100); check(!await wide(), 'a tap does not make it small again');
   const o = await b.run(`const D = jaipur.places.drive(), S = jaipur.nav.street, map = mini, dt = 1 / 30; let t = 0, most = 0, n = 0, there = null, spot = 0;
+    D.choose(false); D.begin(); // in automatic: it drives itself, and somebody is picked up first
     ministep(); await new Promise((r) => setTimeout(r, 200));
-    while (D.ride.stage !== 'done' && t < 300) { D.frame(dt); jaipur.places.crowd.move(dt, { camera: jaipur.camera, y: 0, sun: null }); const was = map.seen.drawn; ministep(); t += dt;
+    while (D.ride.stage !== 'done' && t < 300) { const was = map.seen.drawn; D.frame(dt); jaipur.places.crowd.move(dt, { camera: jaipur.camera, y: 0, sun: null }); ministep(); t += dt;
       const { me, stage } = D.ride, g = map.seen; if (stage === 'pickup' && g.goal && g.drawn > was) { // this runs faster than it draws. the passenger as drawn in 3D, against the sign on the map
         const [u, v] = S.local(D.person.x, D.person.z), [w, h] = g.size, c = Math.cos(g.up), s = Math.sin(g.up), cy = Math.round(Math.min(h * .6, h - 46)), x = w / 2 + ((v - me.v) * c - (u - me.u) * s) * g.scale, y = cy - ((u - me.u) * c + (v - me.v) * s) * g.scale; n++; if (!g.goal.off) most = Math.max(most, Math.hypot(g.goal.x - x, g.goal.y - y) / g.scale); }
       if (stage === 'ride') there = [me.u, me.v]; }
