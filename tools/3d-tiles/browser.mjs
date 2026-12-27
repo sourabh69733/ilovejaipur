@@ -13,7 +13,7 @@ const problems = [], began = Date.now();
 export const check = (ok, what) => { checks++; if (!ok) { problems.push(what); console.log(`  NOT RIGHT  ${what}`); } return ok; };
 
 /* ---------- the site, with the content policy it has when published ---------- */
-export const site = { switches: {} }; // attributes of <html> to change, as you would in index.html
+export const site = { switches: {}, also: [], flags: [] }; // attributes of <html> to change, as you would in index.html. also: other addresses a page may load from, flags: more for Chrome
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 const policy = /Content-Security-Policy: (.*)/.exec(readFileSync(join(ROOT, '_headers'), 'utf8'))[1];
 const server = createServer((q, a) => {
@@ -32,9 +32,16 @@ export const BASE = `http://127.0.0.1:${server.address().port}/jaipur-3d-map/`;
 /* ---------- Chrome ---------- */
 const chromePath = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 try { statSync(chromePath); } catch { console.log(`No Chrome at ${chromePath}. Set CHROME to where it is.`); process.exit(2); }
+// A check that ends takes its Chrome and the profile folder with it: at the end, by Ctrl+C, a time limit or an error. If it is killed so hard that it
+// cannot do anything any more, a small shell script notices within a second and does it. That one ends by itself as soon as its Chrome is gone.
+const open_ = new Map(), WATCH = 'while kill -0 "$1" 2>/dev/null && kill -0 "$2" 2>/dev/null; do sleep 1; done; kill "$2" 2>/dev/null; for i in 1 2 3 4 5 6; do kill -0 "$2" 2>/dev/null || break; sleep 0.5; done; kill -9 "$2" 2>/dev/null; sleep 0.5; rm -rf "$3"';
+const drop = (profile) => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch { /* the script removes it a moment later */ } };
+process.on('exit', () => { for (const [profile, chrome] of open_) { chrome.kill('SIGKILL'); drop(profile); } });
+for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(signal, () => process.exit(code));
 export async function browser() {
   const profile = mkdtempSync(join(tmpdir(), 'check-screen-'));
-  const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--mute-audio', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--mute-audio', '--ignore-gpu-blocklist', ...site.flags, ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), 'about:blank'], { stdio: 'ignore' });
+  open_.set(profile, chrome); spawn('/bin/sh', ['-c', WATCH, 'watch-chrome', process.pid, chrome.pid, profile], { stdio: 'ignore', detached: true }).unref();
   let port; for (let k = 0; k < 100 && !port; k++) { await wait(100); try { port = +readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { /* not yet */ } }
   const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
   const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; });
@@ -44,7 +51,7 @@ export async function browser() {
     if (m.id) { waiting.get(m.id)?.(m); waiting.delete(m.id); }
     if (m.method === 'Runtime.exceptionThrown') check(false, `an error on the page: ${(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text).slice(0, 300)}`);
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') check(false, `an error on the page: ${m.params.args.map((x) => x.value ?? x.description).join(' ').slice(0, 300)}`);
-    if (m.method === 'Network.requestWillBeSent' && !/^(blob|data|about):/.test(m.params.request.url) && !m.params.request.url.startsWith(new URL(BASE).origin)) check(false, `a request to another site: ${m.params.request.url}`);
+    if (m.method === 'Network.requestWillBeSent' && !/^(blob|data|about):/.test(m.params.request.url) && ![new URL(BASE).origin, ...site.also].some((o) => m.params.request.url.startsWith(o))) check(false, `a request to another site: ${m.params.request.url}`);
   };
   const send = (method, params = {}) => new Promise((r) => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
   const run = async (js) => {
@@ -61,7 +68,7 @@ export async function browser() {
   // Nothing is spoken aloud by a check: the lines of the ride are read by the computer's own voice (sound/speech.js), and that ignores --mute-audio
   await send('Page.addScriptToEvaluateOnNewDocument', { source: "if (window.speechSynthesis && !window.quiet) { window.quiet = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { u.volume = 0; window.quiet(u); }; }" });
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  return { send, run, until, size, go, key, travel, async close() { ws.close(); chrome.kill(); await wait(500); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } };
+  return { send, run, until, size, go, key, travel, async close() { ws.close(); const gone = new Promise((r) => { chrome.once('exit', r); }); chrome.kill(); await Promise.race([gone, wait(3000)]); drop(profile); open_.delete(profile); } };
 }
 export const click = (sel, text) => `const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.getClientRects().length${text ? ` && e.textContent.trim() === ${JSON.stringify(text)}` : ''}); if (!b) throw new Error('no button ${sel} ${text ?? ''}'); b.focus(); b.click();`;
 export const IDLE = "document.querySelector('#busy').hidden && !jaipur.nav.flying && !jaipur.nav.me.speed";
